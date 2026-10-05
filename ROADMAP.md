@@ -1,37 +1,23 @@
-# Roll & Rally Roadmap
+# Roll & Rally roadmap
 
-## Milestone A — Game-feel vertical slice (current)
-- [x] Auto-forward movement
-- [x] Steering / jump / drift boost
-- [x] Four wisp archetypes and visible stats
-- [x] Two cosmetic mounts
-- [x] Fate D20 item tiers
-- [x] Prototype spells and selective saving throw
-- [x] Gerald commentary
-- [x] Race countdown / finish / rematch
+## 0.3 — 3D game presentation
+- [x] Dedicated title/main/profile/racer/course/settings/results menus
+- [x] Original synthesized soundtrack and sound effects
+- [x] Procedural 3D elemental wisps and mount models
+- [x] Exportable GLB racer and environment assets
+- [x] Three scenic 3D course variants
+- [x] Two-lap solo races, AI riders, spells, drift, hazards, pause and rematch
+- [x] Device-local profiles and preferences
 - [x] Desktop and touch controls
 
-## Milestone B — Multiplayer foundation (next)
-- [ ] Create room / join room by short code
-- [ ] 2–6 connected players
-- [ ] Lobby racer/mount selection and ready state
-- [ ] Server-authoritative synchronized countdown
-- [ ] Networked racer snapshots + interpolation
-- [ ] Authoritative Fate Die pickups and item rolls
-- [ ] Authoritative item hits / major effects
-- [ ] Agreed finish order
-- [ ] Results and rematch synchronization
-- [ ] Reconnect / player-left handling
+## Next — connected game
+- [ ] Authenticated shared accounts and cloud profiles
+- [ ] Room codes / 2–6 connected players
+- [ ] Authoritative race state, countdown, rolls, hits and finish order
+- [ ] Reconnect / rematch handling
 
-## Milestone C — P2 public build
-- [ ] Public deployment
-- [ ] Test on iPhone/iPad + desktop
-- [ ] Shareable room URL/code
-- [ ] One complete fantasy course
-- [ ] Full v0.1 magic pool
-- [ ] Basic cosmetic unlock/local storage
-- [ ] Audio/feedback polish
-- [ ] Gerald contextual line pass
-
-## Architecture rule
-Do not trust individual clients for outcomes that other players must agree on. Room state, countdown, Fate rolls, item hits, major status effects, and finish order need an authoritative shared source of truth.
+## Art and production
+- [ ] Hand-painted textures and authored landmark/course layouts
+- [ ] Richer racer animation, projectile effects and environmental interactions
+- [ ] Recorded fantasy soundtrack and Gerald voice lines
+- [ ] Dedicated physical iPad/iPhone/desktop playtests and performance tuning

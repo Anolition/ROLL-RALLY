@@ -1,63 +1,46 @@
-# Roll & Rally — Prototype 0.2
-Fantasy arcade racer prototype for desktop + mobile browsers.
+# Roll & Rally — 3D Playtest 0.3.0
+A fantasy arcade racer for desktop, phones, and tablets.
 
-## Current playable slice
-- Auto-forward racing feel
-- Steering, jump, drift-charge boost
-- Touch controls and keyboard controls
-- Placeholder Wisp + Rune Shield rendering
-- Fate D20 pickups
-- Haste, Magic Missile, Immovable Rod, Enlarge prototype spells
-- Gerald contextual commentary
-- Replaceable procedural/placeholder art
+Play: https://roll-and-rally.anolition.chatgpt.site
 
-## Desktop controls
-- A/D or arrows: steer
-- Shift: drift
-- Space: jump
-- E: cast held spell
+## This rebuild
+- A cinematic 3D title screen and a dedicated main menu.
+- Separate rider profile, racer selection, course selection, settings, instructions, pause, and results screens.
+- Four modeled elemental wisps: Ember, Ripple, Zephyr, and Flint.
+- Animated spirits, orbiting particles, expressive faces, and modeled rune shield / broom mounts.
+- Three selectable procedural 3D circuits: Lanternwood Circuit, Skyfall Ruins, and Cinder Crown.
+- Stone roads with curves and elevation, gateways, pine forests, towers, track lanterns, crystals, and fireflies.
+- Chase camera, two-lap races, three computer rivals, jumps, drift boosts, Fate dice, spells, hazards, and visible Ward shields.
+- Original synthesized menu/race music and gameplay sound effects. The entry click starts audio, as required by browser autoplay restrictions.
+- Local rider names, race totals, wins, best time, racer/mount selection, audio settings, and graphics preferences.
+- Keyboard and touch controls, pause/restart, automatic pause on lost focus, and a lower graphics setting for mobile.
 
-## Next milestone
-1. Proper lobby and room codes
-2. Authoritative multiplayer race state
-3. Networked racer snapshots and interpolation
-4. Synced D20 rolls/items/hits
-5. Synchronized finish order + rematch
-6. Course biome progression
-
-This is deliberately dependency-free for the first feel prototype. Multiplayer will require a persistent realtime backend rather than relying on stateless request handlers alone.
-
-## Prototype 0.2 update
-- Pre-race racer selection for Fire, Water, Wind, and Earth wisps
-- Visible DEX / STR / CON / ARC / Weight cards
-- Rune Shield and Broom mount selection
-- Countdown, finish, results, and rematch flow
-- Fate Die roll tiers now influence the item awarded
-- Natural 1 Wild Magic and Natural 20 Critical Surge
-- Expanded prototype magic pool
-- Automatic visible DEX saving throw for track hazards
-- Racer DEX affects handling; ARC affects spell strength/duration
-- Responsive touch UI retained for phones/tablets
-
-## Run locally
-Use Node.js 22 or newer:
+## Run and build
+Requires Node.js 22 or newer.
 
 ```sh
+npm ci
+npm run build
+npm test
 npm start
 ```
 
-Open http://localhost:8080. The game is a solo practice prototype with three simulated rivals. Online rooms are planned, not implemented yet.
+Open http://localhost:8080. No external CDN assets are needed at runtime.
 
-## Validate
+## Controls
+- A/D or arrow keys: steer.
+- Shift while steering: charge a drift; release to boost.
+- Space: jump.
+- E: cast your spell.
+- Escape: pause/resume.
+- Touch buttons provide the same actions on phones/tablets.
 
-```sh
-npm test
-```
+## Source and assets
+`src/core.js` owns race simulation. `src/models.js` generates reusable 3D models. `src/scene.js` builds the circuits and renders the chase camera. `src/audio.js` composes the soundtrack with Web Audio. `src/app.js` owns menu navigation and profile/settings state.
 
-No package installation is required. Tests cover Fate roll tiers, race flow, spell consumption, Ward expiration/rematch cleanup, and keyboard/touch input cleanup.
+The build exports eight racer/mount combinations and five environment assets into `dist/models/*.glb`, suitable for Blender or other glTF-compatible tools. They use the same geometry as the in-game models. The scene animates those generated meshes at runtime.
 
-## GitHub update fixes
-- Clear Ward and held controls at the start of every race.
-- Release controls when the browser loses focus or a touch is canceled.
-- Ignore repeated jump/cast key events and prevent gameplay keys scrolling.
-- Keep touch buttons in one row, including narrow phone screens.
+Three.js is bundled during build; its MIT license is included in `dist/vendor/THREE-LICENSE.txt`.
+
+## Playtest limits
+This is solo practice. Profiles are device-local, not authenticated shared accounts. Online room codes, synchronized multiplayer, cross-device saves, bespoke painted textures, recorded music/voices, and further art polish remain future work. WebGL 2 and browser hardware acceleration are required. First-load downloads include the bundled 3D engine.
