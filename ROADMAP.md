@@ -12,6 +12,14 @@ Next validation: real-device visual, audio and handling playtests; performance p
 
 # Roll & Rally roadmap
 
+## 0.7 — drift direction and camera stability
+- [x] Same-direction steering through drift, with no countersteering requirement
+- [x] Damped chase camera follow and smoother look-ahead
+- [x] Elevated course selection map view
+- [x] More detailed rider shading and visible D20 palette previews
+- [x] Spell-specific synthesized timbres
+- [ ] Validate steering and camera feel with a real playtest
+
 ## 0.4 — handling, wardrobe and magic
 - [x] Manual throttle / coasting / braking / reverse
 - [x] Actual lateral drift with countersteering and tiered boosts

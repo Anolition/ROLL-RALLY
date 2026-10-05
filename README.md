@@ -1,4 +1,4 @@
-# Roll & Rally — Weather, Drift & Telemetry 0.6.0
+# Roll & Rally — Weather, Drift & Telemetry 0.7.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -26,7 +26,7 @@ Play: https://roll-and-rally.anolition.chatgpt.site
 | Cycle target | Q / Tab | Touch TARGET |
 | Pause/resume | Escape | Pause button |
 
-Enter a bend at speed, press Shift while turning, then countersteer to hold the slide. Charge only builds in a bend with the throttle held and enough room from the edges. Release Shift after charging to boost. Holding drift on a straight or running into the shoulder will not reward a boost.
+Enter a bend at speed, press Shift while turning, and keep holding the direction you want to travel through the slide. Drift charge builds while you hold the slide in that direction. Release Shift after charging to boost. Holding drift on a straight or running into the shoulder will not reward a boost.
 
 Magic Missile keeps its spell if no rider is in range. Q selects a rider within 110 m; casting launches a traveling projectile. Other spells retain their area, self, or dropped-hazard behavior.
 
@@ -64,3 +64,7 @@ Validation: automated game simulation, menu integration, Three.js geometry and c
 
 ### 0.6 — controls, weather and race HUD
 Fixed slide lean to match the actual drift direction and moved the chase camera behind the rider's facing direction through corners. Fate dice now respawn at a random road section after a short cooldown. Four course-specific sky domes, weather and cloud details; more finely tessellated rider models; angled broom straw; distinct grease puddles and rune rod; trick ramps and hoops with airtime boosts; Gerald's animated race-call sprite and a live course minimap. Parchment panels and dark selected states restore menu contrast across full screens.
+
+
+### 0.7 — direct-control drift and steadier camera
+Drifting now follows the direction held during the slide, including an immediate left/right change without countersteering. The chase camera damps both follow position and look direction, averages the road tangent ahead and recenters behind the rider at race start. Course selection uses an elevated map view. Rider surfaces use finer meshes and clearcoat response; Fate D20 palettes show as swatches and preview on the rider, HUD die and cosmetic showcase. Spell casts use a distinct synthesized voice for each D20 result. Drift prompts explain which direction to keep holding.
