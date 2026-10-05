@@ -1,4 +1,4 @@
-# Roll & Rally — Weather, Drift & Telemetry 0.7.0
+# Roll & Rally — Weather, Drift & Folklore 0.8.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -68,3 +68,7 @@ Fixed slide lean to match the actual drift direction and moved the chase camera 
 
 ### 0.7 — direct-control drift and steadier camera
 Drifting now follows the direction held during the slide, including an immediate left/right change without countersteering. The chase camera damps both follow position and look direction, averages the road tangent ahead and recenters behind the rider at race start. Course selection uses an elevated map view. Rider surfaces use finer meshes and clearcoat response; Fate D20 palettes show as swatches and preview on the rider, HUD die and cosmetic showcase. Spell casts use a distinct synthesized voice for each D20 result. Drift prompts explain which direction to keep holding.
+
+
+### 0.8 — the battered field guide
+Fixed the live bundle path so publishing runs the local build and ships the complete runtime, including app modules, Three.js and generated models. The loader now reports a recoverable failure instead of hanging forever. Reworked all screens around aged vellum, ink, wax seals, scuffed brass, course-specific plates and more expressive typography. Replaced the lightweight loop with a fuller original score: stronger bass and percussion, bell harmonics, distinct course instruments, tactile drift and pickup sounds, and a more brassy starting horn.

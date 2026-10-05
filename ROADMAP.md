@@ -1,3 +1,9 @@
+# 0.8 — The battered field guide
+
+Shipped: complete runtime files now ship with the static game; timed loader recovery; stained vellum and wax-seal visual system; richer original course scores, spell cues and movement effects.
+
+Playtest next: confirm the site opens on desktop and mobile, then tune music balance and UI readability.
+
 # 0.6 — Weather, drift and telemetry
 
 Shipped: drift-lean direction fix, heading-follow chase camera, reappearing random Fate dice, unique course skies/weather, higher-resolution wisps, legible ink-and-parchment menus, angled broom bristles, separate Grease and Rod models, trick-gate launches, an animated Gerald announcer and course minimap.

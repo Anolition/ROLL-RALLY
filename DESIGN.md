@@ -1,4 +1,4 @@
-# Roll & Rally — 0.7 design
+# Roll & Rally — 0.8 design
 
 Preserve the warm Arcane Grand Prix title and green/brass menus. Add specificity through gameplay and model changes rather than recoloring the same track.
 
@@ -25,3 +25,6 @@ Single-device profiles and solo racing remain. The curve-following simulation mo
 Race scale: 0.38 × individual spirit size. Right-hand track normal matches chase-camera screen direction. Roadside footprints reject placement against all route segments. Music uses per-course synthesis and a horn-style GO cue.
 
 0.6: Drift presentation follows lateral travel sign. Camera follows rider heading through turns. Pickups globally cool down and respawn at a random lane/section after 5–13 seconds. Air time can be tricked by holding drift in midair; trick gates place repeatable launch ramps/hoops. Race HUD positions announcer at upper left and route radar upper right. Weather is course-keyed for falling snow, ember ash, forest particles, and high cloud cover.
+
+
+0.8: static publishing must run the app build before packaging, then preserve all generated modules, vendor runtime and models in the archive. The loading screen has a timed recovery state for module failures. Interface treatment uses stained parchment, carved borders, wax marks and course-specific color plates. Audio adds a dynamic-compressed master, richer percussion and bell layers, per-course voices, tactile movement effects and a harmonically richer race call.
