@@ -1,3 +1,9 @@
+# 0.6 — Weather, drift and telemetry
+
+Shipped: drift-lean direction fix, heading-follow chase camera, reappearing random Fate dice, unique course skies/weather, higher-resolution wisps, legible ink-and-parchment menus, angled broom bristles, separate Grease and Rod models, trick-gate launches, an animated Gerald announcer and course minimap.
+
+Playtest next: confirm drift entry / countersteer feel, camera centering through each course, radar legibility and weather performance on a phone.
+
 # 0.5 — Little spirits, larger world
 
 Shipped: corrected steering, smaller spirit sizes, individual faces, fitted hats, four detailed mounts, separate metal colors, selectable Fate dice palettes, shared consumed pickups, free-fired missiles, faster bots, longer elevated routes, town/castle scenery, foliage, sky dome, parchment surfaces, differentiated music and GO horn.

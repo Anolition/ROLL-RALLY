@@ -1,4 +1,4 @@
-# Roll & Rally — Little Spirits, Larger World 0.5.0
+# Roll & Rally — Weather, Drift & Telemetry 0.6.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -60,3 +60,7 @@ Fixed chase-camera steering directions. Riders use 38% base race scale with indi
 Four mounts include the translucent rune shield, detailed broom, physical bulwark surfing shield and woven carpet. Customize headwear metal separately from mount trim, trail geometry and D20 palettes. Faces and hat heights are fitted per spirit. Weathered parchment menus, differentiated course arrangements, special natural-one/twenty stingers and a synthesized goat-horn-style starting call.
 
 Validation: automated game simulation, menu integration, Three.js geometry and camera projection. Rendering, audio audition and handling still need testing on real browsers/devices.
+
+
+### 0.6 — controls, weather and race HUD
+Fixed slide lean to match the actual drift direction and moved the chase camera behind the rider's facing direction through corners. Fate dice now respawn at a random road section after a short cooldown. Four course-specific sky domes, weather and cloud details; more finely tessellated rider models; angled broom straw; distinct grease puddles and rune rod; trick ramps and hoops with airtime boosts; Gerald's animated race-call sprite and a live course minimap. Parchment panels and dark selected states restore menu contrast across full screens.
