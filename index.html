@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Roll & Rally — Prototype 0.2</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<canvas id="game"></canvas>
+<section id="menu" class="panel">
+  <div class="eyebrow">GERALD'S GRAND ARCANE RALLY</div><h1>ROLL <span>&</span> RALLY</h1>
+  <p class="lead">Pick a wisp. Pick a mount. Then survive Gerald's idea of organized competition.</p>
+  <div id="racers" class="cards"></div>
+  <div class="mount-row"><b>MOUNT</b><button class="mount active" data-mount="Rune Shield">Rune Shield</button><button class="mount" data-mount="Broom">Broom</button></div>
+  <div class="menu-actions"><button id="start" class="primary">START PRACTICE RACE</button><span>Prototype 0.2 • multiplayer next</span></div>
+</section>
+<div id="countdown"></div>
+<div id="hud" class="hidden">
+  <div class="brand">ROLL <span>&</span> RALLY <small id="racerName"></small></div><div id="place">1st / 4</div>
+  <div class="stats"><span id="speed">0</span><small>ARCANE MPH</small></div>
+  <div id="die" class="die">D20</div><div id="item">No spell</div>
+  <div id="gerald"><b>GERALD</b><span id="geraldLine">“Riders! Questionable magical entities! Take your positions!”</span></div>
+</div>
+<div id="results" class="panel hidden"><div class="eyebrow">RACE COMPLETE</div><h2 id="resultTitle">You finished!</h2><p id="resultLine"></p><button id="rematch" class="primary">REMATCH</button><button id="change">CHANGE RACER</button></div>
+<div id="mobile" class="hidden"><div class="steer"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="actions"><button data-key="drift">DRIFT</button><button data-key="jump">JUMP</button><button data-key="item">CAST</button></div></div>
+<script src="game.js"></script></body></html>
