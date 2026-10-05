@@ -1,3 +1,9 @@
+# 0.5 — Little spirits, larger world
+
+Shipped: corrected steering, smaller spirit sizes, individual faces, fitted hats, four detailed mounts, separate metal colors, selectable Fate dice palettes, shared consumed pickups, free-fired missiles, faster bots, longer elevated routes, town/castle scenery, foliage, sky dome, parchment surfaces, differentiated music and GO horn.
+
+Next validation: real-device visual, audio and handling playtests; performance profiling on low-end phones.
+
 # Roll & Rally roadmap
 
 ## 0.4 — handling, wardrobe and magic

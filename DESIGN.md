@@ -1,4 +1,4 @@
-# Roll & Rally — 0.4 design
+# Roll & Rally — 0.5 design
 
 Preserve the warm Arcane Grand Prix title and green/brass menus. Add specificity through gameplay and model changes rather than recoloring the same track.
 
@@ -21,3 +21,5 @@ Each course has a distinct faster melody, harmony and tempo, with percussion and
 
 ## Boundaries
 Single-device profiles and solo racing remain. The curve-following simulation models lateral slides on an authored track rather than a general-purpose vehicle physics engine. Visual and audio presentation still needs real-browser and physical-device playtests.
+
+Race scale: 0.38 × individual spirit size. Right-hand track normal matches chase-camera screen direction. Roadside footprints reject placement against all route segments. Music uses per-course synthesis and a horn-style GO cue.

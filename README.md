@@ -1,4 +1,4 @@
-# Roll & Rally — Handling & Magic Playtest 0.4.0
+# Roll & Rally — Little Spirits, Larger World 0.5.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -9,7 +9,7 @@ Play: https://roll-and-rally.anolition.chatgpt.site
 - Device-local cosmetic wardrobe: crowns, wizard hats, antler charms, gold/silver/copper trim, and three particle trails. All are free for this playtest and do not modify stats.
 - Numbered 3D D20 dice tumble above riders, settle toward the camera, and reveal the spell after the animation.
 - Target cycling, visible lock marker, traveling Magic Missiles, delayed impact, cast gestures, spell pulses, Ward shields, drift lean and boost exhaust.
-- Four separate 1.04–1.23 km route layouts, each with two laps, named sections, narrow bridges, ramps, boost pads and themed obstacles.
+- Four separate 1.51–1.78 km route layouts, each with two laps, named sections, narrow bridges, ramps, boost pads and themed obstacles.
 - Lanternwood switchbacks / mill bridge / log tunnel; Skyfall climbs / pillars / floating ruins; Cinder volcanic hairpins / lava pools; new Frostveil ice cave / frozen lake / low-grip descent.
 - Four original synthesized upbeat race arrangements at 148–164 BPM, layered percussion and bass, plus distinct tones for every spell.
 - Clearer back buttons, return to title, and a confirmation before abandoning a race.
@@ -40,7 +40,7 @@ npm test
 npm start
 ```
 
-Open http://localhost:8080. Runtime assets are bundled locally, with no CDN dependency. The build exports 16 racer/mount GLB combinations and five environment models into `dist/models/`.
+Open http://localhost:8080. Runtime assets are bundled locally, with no CDN dependency. The build exports 32 racer/mount GLB combinations and seven environment models into `dist/models/`.
 
 ## Architecture
 `src/core.js`: distance-sampled authored routes, driving physics, outcomes and race state.
@@ -52,3 +52,11 @@ Open http://localhost:8080. Runtime assets are bundled locally, with no CDN depe
 
 ## Playtest boundaries
 Still solo with simulated opponents. Names, cosmetics and results are local to the device; shared accounts and networked rooms are not implemented. The models, textures, animations and soundtrack are procedural. Handling and physical-device performance need further player testing. WebGL 2 is required. Three.js is MIT-licensed; its license is bundled.
+
+
+### 0.5 — Little spirits, larger world
+Fixed chase-camera steering directions. Riders use 38% base race scale with individual spirit sizes. The four courses are 45% longer, with 18–64m of elevation variation, grounded roadside villages / castle approaches, a gradient sky dome and footprint-based road clearance for scenery. Bots anticipate bends and avoid hazards. Collected Fate dice disappear for everyone; untargeted missiles fire and consume normally.
+
+Four mounts include the translucent rune shield, detailed broom, physical bulwark surfing shield and woven carpet. Customize headwear metal separately from mount trim, trail geometry and D20 palettes. Faces and hat heights are fitted per spirit. Weathered parchment menus, differentiated course arrangements, special natural-one/twenty stingers and a synthesized goat-horn-style starting call.
+
+Validation: automated game simulation, menu integration, Three.js geometry and camera projection. Rendering, audio audition and handling still need testing on real browsers/devices.
