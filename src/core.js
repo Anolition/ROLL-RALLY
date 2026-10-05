@@ -1,65 +1,76 @@
-export const VERSION='0.3.0';
+export const VERSION='0.4.0';
 export const RACERS={
- fire:{name:'Ember',element:'Fire Wisp',color:0xff7841,hex:'#ff944d',dex:1,str:0,con:0,arc:3,weight:'Light',description:'A bright spark with a dangerous streak. Strong magic, explosive boosts.'},
- water:{name:'Ripple',element:'Water Wisp',color:0x40bce9,hex:'#69dcff',dex:2,str:0,con:2,arc:1,weight:'Medium',description:'A steady current in a chaotic race. Balanced handling and resilient saves.'},
- wind:{name:'Zephyr',element:'Wind Wisp',color:0x93e6bc,hex:'#b7f1d7',dex:3,str:-2,con:-1,arc:2,weight:'Feather',description:'A mischievous breeze that never sits still. Nimble turns, delicate defenses.'},
- earth:{name:'Flint',element:'Earth Wisp',color:0xc6a16a,hex:'#e2bb7d',dex:-1,str:3,con:3,arc:0,weight:'Heavy',description:'A stubborn little mountain. Heavy, durable, and difficult to throw off course.'}
+ fire:{name:'Ember',element:'Fire Wisp',color:0xff7841,hex:'#ff944d',dex:1,str:0,con:0,arc:3,weight:'Light',maxSpeed:34,accel:17,grip:1,description:'A living flame with strong spell power and explosive acceleration.'},
+ water:{name:'Ripple',element:'Water Wisp',color:0x40bce9,hex:'#69dcff',dex:2,str:0,con:2,arc:1,weight:'Medium',maxSpeed:33,accel:15,grip:1.15,description:'A flowing spirit with steady traction and forgiving recovery.'},
+ wind:{name:'Zephyr',element:'Wind Wisp',color:0x93e6bc,hex:'#b7f1d7',dex:3,str:-2,con:-1,arc:2,weight:'Feather',maxSpeed:36,accel:18,grip:.9,description:'Quick to accelerate and turn. Very fast, very easy to throw off balance.'},
+ earth:{name:'Flint',element:'Earth Wisp',color:0xc6a16a,hex:'#e2bb7d',dex:-1,str:3,con:3,arc:0,weight:'Heavy',maxSpeed:32,accel:12,grip:1.35,description:'A rock-armored spirit with exceptional stability and powerful saves.'},
+ ice:{name:'Rime',element:'Ice Wisp',color:0xa6e6ff,hex:'#bbecff',dex:2,str:0,con:1,arc:2,weight:'Light',maxSpeed:35,accel:15,grip:.85,description:'A crystalline skater. Long graceful slides, but little grip when pushed.'},
+ storm:{name:'Volt',element:'Storm Wisp',color:0xffdf63,hex:'#ffe780',dex:1,str:1,con:-1,arc:3,weight:'Light',maxSpeed:35,accel:20,grip:.95,description:'Charged with restless lightning. The fastest launch in the rally.'},
+ nature:{name:'Briar',element:'Nature Wisp',color:0x74bc60,hex:'#a9dd76',dex:1,str:1,con:3,arc:1,weight:'Medium',maxSpeed:33,accel:14,grip:1.25,description:'A woodland guardian with vines, leaves, and dependable traction.'},
+ shadow:{name:'Nyx',element:'Shadow Wisp',color:0x807ac9,hex:'#b9aaf5',dex:3,str:-1,con:0,arc:3,weight:'Feather',maxSpeed:36,accel:16,grip:.92,description:'A veiled little phantom. Precise handling and potent arcane tricks.'}
+};
+export const COSMETICS={
+ hats:[{id:'none',name:'Bare spirit'},{id:'crown',name:'Rally crown'},{id:'wizard',name:'Starfall hat'},{id:'horns',name:'Antler charm'}],
+ trims:[{id:'gold',name:'Antique gold',color:0xd8b16b},{id:'silver',name:'Moon silver',color:0xc3e6ec},{id:'copper',name:'Cinder copper',color:0xe98b55}],
+ trails:[{id:'element',name:'Elemental',color:null},{id:'starlight',name:'Starlight',color:0xffe9a1},{id:'aurora',name:'Aurora',color:0x73f0cf}]
 };
 export const COURSES=[
- {id:'wildwood',name:'Lanternwood Circuit',region:'THE EMERALD WILDS',description:'Race beneath towering pines, ancient stone arches, and hundreds of drifting fireflies.',terrain:0x223d2a,trees:0x315c35,sky:0x91ada0,fog:0x91ada0,sun:0xffdf9b,road:0x77766b,accent:0xe9b965,difficulty:'Gentle bends',laps:2},
- {id:'sky',name:'Skyfall Ruins',region:'THE SHATTERED KINGDOM',description:'A forgotten kingdom above the clouds. Pale stone, floating islands, and luminous blue crystals.',terrain:0x496575,trees:0x5a8890,sky:0xaccfe1,fog:0xaccfe1,sun:0xf7f2d5,road:0x91a3ad,accent:0x65d6ff,difficulty:'Sweeping turns',laps:2},
- {id:'ember',name:'Cinder Crown',region:'THE ASHEN HIGHLANDS',description:'A twilight circuit through volcanic rock, copper towers, and rivers of glowing embers.',terrain:0x382e2d,trees:0x644332,sky:0x69504e,fog:0x69504e,sun:0xffba75,road:0x68605a,accent:0xff8a42,difficulty:'Quick rivals',laps:2}
+ {id:'wildwood',name:'Lanternwood Circuit',region:'THE EMERALD WILDS',description:'Forest switchbacks, the narrow Old Mill Bridge, and a fallen-tree tunnel. Watch the roots at Mossbend.',terrain:0x223d2a,trees:0x315c35,sky:0x91ada0,fog:0x91ada0,sun:0xffdf9b,road:0x77766b,accent:0xe9b965,difficulty:'Forest switchbacks',laps:2,grip:1,points:[[145,0],[125,75],[70,120],[25,85],[-25,130],[-100,100],[-145,40],[-110,-5],[-155,-75],[-85,-130],[0,-100],[75,-150],[135,-95]],sections:['Lanternwatch Start','Mossbend Switchbacks','Old Mill Bridge','Fallen Giant Tunnel','Firefly Straight'],features:[{f:.22,type:'boost',lane:0},{f:.42,type:'bridge'},{f:.64,type:'tunnel'},{f:.8,type:'ramp'}]},
+ {id:'sky',name:'Skyfall Ruins',region:'THE SHATTERED KINGDOM',description:'Climb the Cloudspire, leap the Starfall Ramp, then cross a narrow sky bridge over floating ruins.',terrain:0x496575,trees:0x5a8890,sky:0xaccfe1,fog:0xaccfe1,sun:0xf7f2d5,road:0x91a3ad,accent:0x65d6ff,difficulty:'Climbs and sky bridges',laps:2,grip:.95,points:[[180,0],[150,115],[70,160],[30,90],[-65,120],[-175,55],[-140,-65],[-75,-160],[0,-105],[105,-170],[180,-100]],sections:['Cloudspire Gate','Cloudspire Ascent','Starfall Ramp','Skyglass Bridge','Ruined Observatory'],features:[{f:.2,type:'boost',lane:0},{f:.38,type:'ramp'},{f:.56,type:'bridge'},{f:.85,type:'boost',lane:-3}]},
+ {id:'ember',name:'Cinder Crown',region:'THE ASHEN HIGHLANDS',description:'Brake for Furnace Hairpin, ride the basalt ridge, and launch past lava pools and a smoking caldera.',terrain:0x382e2d,trees:0x644332,sky:0x69504e,fog:0x69504e,sun:0xffba75,road:0x68605a,accent:0xff8a42,difficulty:'Tight volcanic hairpins',laps:2,grip:.93,points:[[145,0],[175,65],[115,110],[70,45],[10,90],[-85,135],[-150,100],[-165,5],[-90,-65],[-35,-35],[5,-110],[85,-150],[165,-105]],sections:['Crown Foundry','Furnace Hairpin','Basalt Ridge','Caldera Crossing','Ember Launch'],features:[{f:.24,type:'tunnel'},{f:.45,type:'bridge'},{f:.69,type:'ramp'},{f:.87,type:'boost',lane:3}]},
+ {id:'frost',name:'Frostveil Run',region:'THE NORTHERN MIRROR',description:'Snowbanks, a frozen-lake sweep, the crystal ice cave, and a slippery descent beneath an aurora.',terrain:0xd4e5e9,trees:0x718f9a,sky:0x91b6c9,fog:0x91b6c9,sun:0xe5f8ff,road:0x91bdcf,accent:0x8af0ef,difficulty:'Low grip · ice sweeps',laps:2,grip:.64,points:[[150,0],[115,90],[25,150],[-55,100],[-145,140],[-190,45],[-130,-40],[-160,-125],[-55,-150],[10,-75],[115,-145],[170,-70]],sections:['Frostveil Lodge','Mirror Lake','Crystal Ice Cave','Aurora Descent','Snowbell Straight'],features:[{f:.19,type:'boost',lane:0},{f:.4,type:'tunnel'},{f:.62,type:'bridge'},{f:.84,type:'ramp'}]}
 ];
-export const LENGTH=600;
 export function seeded(seed=1){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function spline(points,t){const n=points.length,q=((t%1)+1)%1*n,i=Math.floor(q),f=q-i,p=[points[(i+n-1)%n],points[i],points[(i+1)%n],points[(i+2)%n]];return [0,1].map(k=>.5*((2*p[1][k])+(-p[0][k]+p[2][k])*f+(2*p[0][k]-5*p[1][k]+4*p[2][k]-p[3][k])*f*f+(-p[0][k]+3*p[1][k]-3*p[2][k]+p[3][k])*f*f*f));}
+for(const c of COURSES){c.table=[];let length=0,previous=null;for(let i=0;i<=1024;i++){const [x,z]=spline(c.points,i/1024);if(previous)length+=Math.hypot(x-previous.x,z-previous.z);c.table.push({x,z,s:length});previous={x,z};}c.length=length;}
+export const LENGTH=COURSES[0].length;
+export function getCourse(id){return COURSES.find(c=>c.id===id)||COURSES[0];}
+export function track(s,id='wildwood'){const c=getCourse(id),pos=((s%c.length)+c.length)%c.length,f=pos/c.length;let lo=0,hi=c.table.length-1;while(lo<hi-1){const mid=(lo+hi)>>1;if(c.table[mid].s<=pos)lo=mid;else hi=mid;}const a=c.table[lo],b=c.table[hi],t=(pos-a.s)/(b.s-a.s||1);const y=c.id==='sky'?12+Math.sin(f*Math.PI*2)*9+Math.sin(f*Math.PI*6)*4:c.id==='ember'?5+Math.sin(f*Math.PI*4)*5:c.id==='frost'?4+Math.sin(f*Math.PI*2)*6:3+Math.sin(f*Math.PI*4)*2;return{x:a.x+(b.x-a.x)*t,y,z:a.z+(b.z-a.z)*t};}
+export function basis(s,id){const p=track(s,id),q=track(s+.3,id),dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz)||1;return{...p,tx:dx/len,tz:dz/len,nx:dz/len,nz:-dx/len};}
+export function curvature(s,id){const a=basis(s-1,id),b=basis(s+1,id);return Math.atan2(a.tz*b.tx-a.tx*b.tz,a.tx*b.tx+a.tz*b.tz)/2;}
+export function widthAt(s,id){const c=getCourse(id),f=((s/c.length)%1+1)%1;return c.features.some(x=>x.type==='bridge'&&Math.abs(f-x.f)<.04)?4.2:c.id==='ember'?5.5:6.5;}
+export function sectionAt(s,id){const c=getCourse(id),f=((s/c.length)%1+1)%1;const bounds={wildwood:[0,.15,.36,.6,.78],sky:[0,.12,.3,.5,.78],ember:[0,.13,.35,.6,.8],frost:[0,.12,.35,.55,.8]}[c.id];let i=0;while(i<4&&f>=bounds[i+1])i++;return c.sections[i];}
+export function layout(id){const c=getCourse(id);return{pickups:Array.from({length:32},(_,i)=>({s:35+i*(c.length-70)/32,lane:[-3,0,3][i%3]})),hazards:Array.from({length:16},(_,i)=>({s:80+i*(c.length-160)/16,lane:[3,-3,0][i%3]}))};}
 export function fateItem(roll,random=Math.random){if(roll===1)return'Wild Magic';if(roll===20)return'Critical Surge';const tiers=roll<=5?['Immovable Rod','Reduce']:roll<=10?['Haste','Magic Missile']:roll<=15?['Ward','Grease','Blink']:['Enlarge','Thunderwave'];return tiers[Math.floor(random()*tiers.length)];}
 export function ordinal(n){return n+(n===1?'st':n===2?'nd':n===3?'rd':'th');}
-export function track(s,course='wildwood'){
- const t=s/LENGTH*Math.PI*2,k=course==='sky'?1.15:course==='ember'?.95:1;
- return {x:Math.cos(t)*100*k+Math.sin(t*3)*9,y:3+Math.sin(t*2)*3+(course==='sky'?Math.sin(t*3)*2:0),z:Math.sin(t)*78*k};
-}
-export function basis(s,course){const p=track(s,course),q=track(s+.1,course),dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);return{...p,tx:dx/len,tz:dz/len,nx:dz/len,nz:-dx/len};}
+function rider(id,name,racer,mount,progress,lane,cosmetics={}){return{id,name,racer,mount,cosmetics,progress,lane,vx:0,y:0,vy:0,speed:0,heading:0,travelAngle:0,boost:0,stun:0,ward:0,enlarge:0,drift:0,drifting:false,driftSign:0,driftHeld:false,driftCooldown:0,attack:0,roll:0,rollTimer:0,rollDuration:1.1,pendingItem:null,item:null,finished:false};}
 export class Race{
- constructor({racer='fire',mount='shield',name='Rider',course='wildwood',random=Math.random}={}){
-  this.course=COURSES.find(c=>c.id===course)||COURSES[0];this.random=random;this.time=0;this.phase='countdown';this.countdown=3;this.events=[];this.finishers=[];this.rods=[];
-  this.riders=[{id:'you',name,racer,mount,progress:0,lane:0,vx:0,y:0,vy:0,boost:0,stun:0,ward:0,enlarge:0,drift:0,item:null,roll:0,finished:false},...['water','wind','earth'].map((r,i)=>({id:'ai'+i,name:['Mosswick','Fenn','Aster'][i],racer:r,mount:i===1?'broom':'shield',progress:-3*(i+1),lane:[-3,0,3][i],vx:0,y:0,boost:0,stun:0,ward:0,enlarge:0,drift:0,item:null,finished:false,pace:21.3+i*.45+(course==='ember'?1.5:0)}))];
-  this.pickups=Array.from({length:24},(_,i)=>({s:30+i*23,lane:[-3,0,3][i%3],used:new Set()}));
-  this.hazards=Array.from({length:12},(_,i)=>({s:70+i*43,lane:[3,-3,0][i%3],used:new Set()}));
- }
- get player(){return this.riders[0]};
- emit(type,text,data={}){this.events.push({type,text,...data});}
- roll(){return 1+Math.floor(this.random()*20)}
- jump(){const p=this.player;if(this.phase==='race'&&!p.finished&&p.y===0&&p.stun<=0){p.vy=10;this.emit('jump','');}}
- cast(){const p=this.player;if(this.phase!=='race'||p.finished||!p.item)return;const item=p.item,arc=RACERS[p.racer].arc;p.item=null;this.emit('cast',item,{item});
-  if(item==='Haste'||item==='Critical Surge'){p.boost=item==='Haste'?2.8+arc*.15:4;}
-  else if(item==='Ward')p.ward=5+arc*.2;
-  else if(item==='Blink'){p.progress=Math.min(this.course.laps*LENGTH,p.progress+24+arc*3);}
-  else if(item==='Enlarge')p.enlarge=4;
-  else if(item==='Reduce')p.enlarge=-4;
-  else if(item==='Immovable Rod'||item==='Grease')this.rods.push({s:p.progress-5,lane:p.lane,grease:item==='Grease',used:new Set(['you'])});
-  else if(item==='Wild Magic'){if(this.random()<.5)p.boost=3;else p.stun=1.2;}
-  else if(item==='Magic Missile'){const targets=this.riders.filter(r=>r!==p&&!r.finished&&r.progress>p.progress).sort((a,b)=>a.progress-b.progress);const r=targets[0];if(r){r.stun=1.5+arc*.1;this.emit('hit',`${r.name} caught the missile.`); }else{p.boost=1;this.emit('hit','Clear road. The missile grants a small surge.');}}
-  else if(item==='Thunderwave')this.riders.filter(r=>r!==p&&!r.finished&&Math.abs(r.progress-p.progress)<25).forEach(r=>{r.stun=1.1;r.lane=Math.max(-5,Math.min(5,r.lane+Math.sign(r.lane-p.lane||1)*3));});
- }
- step(dt,input={}){
-  if(this.phase==='countdown'){this.countdown-=dt;if(this.countdown<=0){this.phase='race';this.emit('go','Riders! Let the questionable decisions begin!');}return;}
-  if(this.phase!=='race')return;this.time+=dt;
-  for(const r of this.riders){if(r.finished)continue;const old=r.progress;
-   for(const key of ['boost','stun','ward'])r[key]=Math.max(0,r[key]-dt);r.enlarge=r.enlarge>0?Math.max(0,r.enlarge-dt):Math.min(0,r.enlarge+dt);
-   let speed=22+(r.boost>0?12:0)-(r.stun>0?13:0);
-   if(r===this.player){const dex=RACERS[r.racer].dex,steer=r.stun>0?0:input.steer||0;r.vx+=(steer*(22+dex*1.4)-r.vx*5)*dt;r.lane=Math.max(-5.6,Math.min(5.6,r.lane+r.vx*dt));if(Math.abs(r.lane)>5.1)speed*=.72;
-    if(input.drift&&steer&&r.stun<=0){r.drift=Math.min(2,r.drift+dt);speed*=.95;}else{if(r.drift>.45){r.boost=Math.max(r.boost,Math.min(2.2,r.drift));this.emit('boost','Drift surge!');}r.drift=0;}
-   }else{speed=r.pace+Math.sin(this.time*.8+Number(r.id.slice(2)))*1.2+(r.boost>0?8:0)-(r.stun>0?13:0);r.lane+=Math.sin(this.time*.6+Number(r.id.slice(2)))*.7*dt;r.lane=Math.max(-4.3,Math.min(4.3,r.lane));}
-   r.vy=(r.vy||0)-24*dt;r.y=Math.max(0,r.y+(r.vy||0)*dt);if(r.y===0)r.vy=0;
-   r.progress+=Math.max(3,speed)*dt;r.speed=speed;
-   const lap=Math.floor(old/LENGTH);
-   for(const pickup of this.pickups){const key=`${r.id}:${lap}`;const pos=pickup.s+lap*LENGTH;if(!pickup.used.has(key)&&old<=pos&&r.progress>=pos&&Math.abs(pickup.lane-r.lane)<1.9){pickup.used.add(key);if(r===this.player){r.roll=this.roll();r.item=fateItem(r.roll,this.random);this.emit('pickup',r.roll===20?'A NATURAL TWENTY! Now that is more like it!':r.roll===1?'Wild magic. Oh dear.':`Fate rolled ${r.roll}. ${r.item} is yours.`,{roll:r.roll,item:r.item});}else r.boost=1.2;}}
-   const obstacles=[...this.hazards.map(h=>({...h,s:h.s+lap*LENGTH})),...this.rods];
-   for(const h of obstacles){const key=`${r.id}:${lap}`;if(!h.used.has(key)&&old<=h.s&&r.progress>=h.s&&Math.abs(h.lane-r.lane)<1.35&&r.y<.9){h.used.add(key);const roll=this.roll(),save=roll+RACERS[r.racer].dex>=12;if(r.ward>0){if(r===this.player)this.emit('save','Ward absorbed the hit. Responsible magic. How dull.');}else if(!save){r.stun=h.grease?.8:1.2;if(r===this.player)this.emit('hit',`DEX save ${roll} ${RACERS[r.racer].dex>=0?'+':''}${RACERS[r.racer].dex}: failed!`);}else if(r===this.player)this.emit('save',`DEX save ${roll} ${RACERS[r.racer].dex>=0?'+':''}${RACERS[r.racer].dex}: saved!`);}}
-   if(r.progress>=this.course.laps*LENGTH){r.progress=this.course.laps*LENGTH;r.finished=true;r.finishTime=this.time-dt+dt*Math.max(0,Math.min(1,(r.progress-old)/Math.max(.0001,speed*dt)));this.finishers.push(r);}
-  }
-  this.finishers.sort((a,b)=>a.finishTime-b.finishTime);
-  if(this.player.finished){this.phase='finished';this.emit('finish','The finish line! And remarkably little property damage.');}
- }
+ constructor({racer='fire',mount='shield',name='Rider',course='wildwood',cosmetics={},random=Math.random}={}){this.course=getCourse(course);this.length=this.course.length;this.total=this.length*this.course.laps;this.random=random;this.time=0;this.phase='countdown';this.countdown=3;this.events=[];this.finishers=[];this.rods=[];this.projectiles=[];this.targetId=null;
+ const others=Object.keys(RACERS).filter(k=>k!==racer),chosen=[others[1%others.length],others[3%others.length],others[5%others.length]];this.riders=[rider('you',name,racer,mount,0,0,cosmetics),...chosen.map((r,i)=>({...rider('ai'+i,['Mosswick','Fenn','Aster'][i],r,i===1?'broom':'shield',-4*(i+1),[-3,0,3][i],{hat:['crown','none','wizard'][i],trim:'gold',trail:'element'}),pace:27+i*.55}))];
+ const l=layout(course);this.pickups=l.pickups.map(p=>({...p,used:new Set()}));this.hazards=l.hazards.map(p=>({...p,used:new Set()}));this.featureUses=new Set();}
+ get player(){return this.riders[0];}emit(type,text,data={}){this.events.push({type,text,...data});}roll(){return 1+Math.floor(this.random()*20);}
+ jump(){const p=this.player;if(this.phase==='race'&&!p.finished&&p.y===0&&p.stun<=0){p.vy=8.5;this.emit('jump','');}}
+ targets(){const p=this.player;return this.riders.filter(r=>r!==p&&!r.finished&&r.progress>p.progress-4&&r.progress-p.progress<110).sort((a,b)=>Math.abs(a.progress-p.progress)-Math.abs(b.progress-p.progress));}
+ cycleTarget(){const list=this.targets();if(!list.length){this.targetId=null;this.emit('target','No rider in range.');return;}const i=list.findIndex(r=>r.id===this.targetId);this.targetId=list[(i+1)%list.length].id;this.emit('target',`Target: ${list[(i+1)%list.length].name}`);}
+ cast(){const p=this.player;if(this.phase!=='race'||p.finished||p.rollTimer>0||!p.item)return;const item=p.item,arc=RACERS[p.racer].arc,list=this.targets(),target=list.find(r=>r.id===this.targetId)||list[0];if(item==='Magic Missile'&&!target){this.emit('target','No target in range. Your missile is still held.');return;}p.item=null;p.attack=.55;this.emit('cast',item,{item,actor:p.id,target:target?.id});
+ if(item==='Haste'||item==='Critical Surge')p.boost=item==='Haste'?2.8+arc*.15:4;
+ else if(item==='Ward')p.ward=5+arc*.2;
+ else if(item==='Blink')p.progress=Math.min(this.total,p.progress+30+arc*3);
+ else if(item==='Enlarge')p.enlarge=4;else if(item==='Reduce')p.enlarge=-4;
+ else if(item==='Immovable Rod'||item==='Grease')this.rods.push({s:p.progress-5,lane:p.lane,grease:item==='Grease',used:new Set(['you:all'])});
+ else if(item==='Wild Magic'){if(this.random()<.5)p.boost=3;else p.stun=1.2;}
+ else if(item==='Magic Missile'){this.targetId=target.id;this.projectiles.push({actor:p.id,target:target.id,life:.55,duration:.55,item,hit:false});}
+ else if(item==='Thunderwave')this.riders.filter(r=>r!==p&&!r.finished&&Math.abs(r.progress-p.progress)<22).forEach(r=>{r.stun=1.2;r.vx+=Math.sign(r.lane-p.lane||1)*5;});}
+ step(dt,input={}){if(this.phase==='countdown'){this.countdown-=dt;if(this.countdown<=0){this.phase='race';this.emit('go','Riders! Put your foot down. Figuratively, of course.');}return;}if(this.phase!=='race')return;this.time+=dt;
+ for(const projectile of this.projectiles){if(projectile.hit)continue;projectile.life-=dt;if(projectile.life<=0){projectile.hit=true;const r=this.riders.find(r=>r.id===projectile.target);if(r&&!r.finished){if(r.ward<=0){r.stun=1.6;r.speed*=.6;}this.emit('hit',`${r.name} caught the missile.`,{actor:r.id,item:projectile.item});}}}
+ for(const r of this.riders){if(r.finished)continue;const old=r.progress,stats=RACERS[r.racer];for(const key of ['boost','stun','ward','attack','driftCooldown'])r[key]=Math.max(0,r[key]-dt);r.enlarge=r.enlarge>0?Math.max(0,r.enlarge-dt):Math.min(0,r.enlarge+dt);if(r.rollTimer>0){r.rollTimer=Math.max(0,r.rollTimer-dt);if(r.rollTimer===0){r.item=r.pendingItem;r.pendingItem=null;if(r===this.player)this.emit('roll-result',r.roll===20?'A natural twenty! Critical surge!':r.roll===1?'Wild magic. Oh dear.':`${r.roll}! ${r.item} is yours.`,{roll:r.roll,item:r.item,actor:r.id});}}
+ const curve=curvature(r.progress,this.course.id),width=widthAt(r.progress,this.course.id);let throttle,steer,hold;
+ if(r===this.player){throttle=clamp(input.throttle||0,-1,1);steer=r.stun>0?0:clamp(input.steer||0,-1,1);hold=!!input.drift;}
+ else{throttle=1;steer=clamp(([-2.7,0,2.7][Number(r.id.slice(2))]-r.lane)*.23+curve*r.speed*.2,-.55,.55);hold=false;}
+ const max=stats.maxSpeed+(r.boost>0?15:0);if(r.stun>0){r.speed+=(0-r.speed)*dt*4;}else if(throttle>0)r.speed=Math.min(max,r.speed+stats.accel*(r.boost>0?1.45:1)*dt);else if(throttle<0)r.speed=Math.max(-9,r.speed-(r.speed>0?26:11)*dt);else{r.speed*=Math.exp(-1.4*dt);if(Math.abs(r.speed)<.07)r.speed=0;}if(r.speed>max)r.speed=Math.max(max,r.speed-12*dt);if(r!==this.player)r.speed=Math.min(r.speed,r.pace/(1+Math.abs(curve)*25));
+ if(hold&&!r.driftHeld&&!r.drifting&&r.speed>17&&Math.abs(steer)>.15&&r.y===0&&r.driftCooldown===0){r.drifting=true;r.driftSign=Math.sign(steer);r.drift=0;r.vy=2.6;if(r===this.player)this.emit('drift-start','Countersteer to hold the slide.');}
+ if(r.drifting&&(!hold||r.speed<12||r.stun>0)){if(!hold&&r.drift>=.8&&Math.abs(r.lane)<width-.7&&r.stun<=0){const tier=r.drift>=2.1?3:r.drift>=1.4?2:1;r.boost=Math.max(r.boost,.6+tier*.55);if(r===this.player)this.emit('boost',`${['','Blue','Gold','Arcane'][tier]} drift boost!`,{tier,actor:r.id});}r.drifting=false;r.drift=0;r.driftCooldown=.35;}
+ r.driftHeld=hold;
+ const targetHeading=r.drifting?r.driftSign*.56+steer*.48:steer*.26;r.heading+=(targetHeading-r.heading)*(r.drifting?4:7)*dt;const grip=stats.grip*this.course.grip;r.travelAngle+=(r.heading-r.travelAngle)*(r.drifting?1.1*grip:8*grip)*dt;
+ const lateral=r.speed*Math.sin(r.travelAngle)-curve*r.speed*Math.abs(r.speed)*(r.drifting?.13:.07)/grip;r.vx+=(lateral-r.vx)*Math.min(1,dt*(r.drifting?3:8));r.lane+=r.vx*dt;
+ const validSlide=r.drifting&&r.y<.25&&r.speed>17&&throttle>0&&steer*r.driftSign<-.15&&Math.abs(curve)>.003&&Math.abs(r.lane)<width-1&&Math.abs(r.heading)>.04;if(validSlide)r.drift=Math.min(2.5,r.drift+dt*(.85+Math.min(1,Math.abs(curve)*25)));else if(r.drifting)r.drift=Math.max(0,r.drift-dt*.45);
+ if(Math.abs(r.lane)>width-.35){r.lane=clamp(r.lane,-width+.35,width-.35);r.speed*=Math.exp(-dt*3);r.vx*=-.25;if(r.drifting){r.drifting=false;r.drift=0;r.driftCooldown=.9;if(r===this.player)this.emit('drift-fail','Slide lost. Give yourself room on the next bend.');}}
+ r.vy-=24*dt;r.y=Math.max(0,r.y+r.vy*dt);if(r.y===0)r.vy=0;const forward=r.speed*Math.max(.65,Math.cos(r.travelAngle));r.progress=Math.max(-12,r.progress+forward*dt);
+ const lap=Math.max(0,Math.floor(old/this.length));for(const pickup of this.pickups){const key=`${r.id}:${lap}`,pos=pickup.s+lap*this.length;if(!pickup.used.has(key)&&old<=pos&&r.progress>=pos&&Math.abs(pickup.lane-r.lane)<1.8){pickup.used.add(key);if(r===this.player&&!r.item&&!r.rollTimer){r.roll=this.roll();r.pendingItem=fateItem(r.roll,this.random);r.rollTimer=r.rollDuration;this.emit('pickup','Fate is rolling…',{roll:r.roll,actor:r.id});}else if(r!==this.player){r.boost=1;r.roll=this.roll();r.rollTimer=r.rollDuration;r.pendingItem=null;}}}
+ for(const h of [...this.hazards.map(h=>({...h,s:h.s+lap*this.length})),...this.rods]){const key=`${r.id}:${lap}`;if(!h.used.has(key)&&!h.used.has(`${r.id}:all`)&&old<=h.s&&r.progress>=h.s&&Math.abs(h.lane-r.lane)<1.25&&r.y<.9){h.used.add(key);const roll=this.roll(),ok=roll+stats.dex>=12;if(r.ward>0){if(r===this.player)this.emit('save','The ward held.');}else if(!ok){r.stun=h.grease?.8:1;r.speed*=.6;r.drifting=false;r.drift=0;if(r===this.player)this.emit('hit',`DEX save ${roll}${stats.dex>=0?'+':''}${stats.dex}: failed!`,{actor:r.id});}else if(r===this.player)this.emit('save',`DEX save ${roll}${stats.dex>=0?'+':''}${stats.dex}: saved!`);}}
+ for(const f of this.course.features){if(!['ramp','boost'].includes(f.type))continue;const pos=f.f*this.length+lap*this.length,key=`${r.id}:${lap}:${f.f}`;if(!this.featureUses.has(key)&&old<=pos&&r.progress>=pos){this.featureUses.add(key);if(f.type==='ramp'&&r.speed>12){r.vy=12;if(r===this.player)this.emit('ramp','Clean launch!',{actor:r.id});}else if(f.type==='boost'&&Math.abs(r.lane-(f.lane||0))<2){r.boost=1.3;if(r===this.player)this.emit('boost','Runic boost pad!',{actor:r.id});}}}
+ if(r.progress>=this.total){r.progress=this.total;r.finished=true;r.finishTime=this.time-dt+dt*clamp((this.total-old)/Math.max(.0001,forward*dt),0,1);this.finishers.push(r);}}
+ this.finishers.sort((a,b)=>a.finishTime-b.finishTime);if(this.targetId&&!this.targets().some(r=>r.id===this.targetId))this.targetId=null;if(this.player.finished){this.phase='finished';this.emit('finish','The finish line! Excellent use of momentum.');}}
  standings(){return [...this.riders].sort((a,b)=>a.finished&&b.finished?a.finishTime-b.finishTime:a.finished?-1:b.finished?1:b.progress-a.progress);}
 }

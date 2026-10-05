@@ -1,21 +1,23 @@
-# Roll & Rally — 0.3 visual and gameplay design
+# Roll & Rally — 0.4 design
 
-The Arcane Grand Prix is a warm, storybook fantasy rally: tiny elemental spirits racing past pine forests, amber lanterns, worn stone, blue crystals and distant towers. The presentation uses restrained brass borders, cream serif titles, deep green menu surfaces and large, clear choices.
+Preserve the warm Arcane Grand Prix title and green/brass menus. Add specificity through gameplay and model changes rather than recoloring the same track.
 
-## Navigation
-Title / music entry → main menu → racer and mount selection → course selection → race → results.
-The main menu also opens the device-local rider ledger, settings and controls. Escape pauses gameplay. Visibility/focus loss pauses the race and releases controls.
+## Driving
+Riders start at rest. Positive throttle accelerates, releasing it coasts, and negative throttle brakes into reverse. Steering changes visual heading and the lateral travel direction. Each wisp has its own speed, acceleration and grip.
 
-## Models and world
-Four procedural 3D spirits use distinct shapes: a flame, a droplet, a wind spirit with orbit rings, and a faceted stone spirit. Each has eyes, a small smile, floating hands and animated motes. Mounts are a hexagonal runic shield or a wooden broom. Shared geometry is exported into GLB model assets during build.
+Drift entry needs a turn at speed and a new drift-button press. A short hop initiates the slide. Heading and momentum separate while grip falls; countersteering manages that slide. Charge requires throttle, a real bend, a grounded rider, and margin from the track edge. Release produces a blue/gold/arcane tier boost. The shoulder slows the rider and cancels the slide; a cooldown prevents instant re-entry.
 
-Curved, elevated circuits are generated from track coordinates. Road geometry, shoulders, lanterns, dice and hazards use the same coordinate frame as the race simulation. Forests use instanced meshes; environment modules include gateways, crystals, pines, towers and lanterns. Course variants change palette, elevation and environment details.
+## Routes
+Each circuit has its own closed control-point route and measured arc length. Simulation and rendering sample the same distance table. Bridge segments narrow the driveable road, boost pads are lane-specific, ramps launch at speed, and hazards use per-lap visit tracking. No outcomes depend on frame rate.
 
-## Racing
-Two laps with auto-forward movement. Racer stats affect handling, saves and spell power. Holding drift during steering charges a release boost. Shoulders slow the rider. Jumping and Ward can avoid hazards. Fate dice award tiered items including critical surges and wild magic. AI riders remain simulated practice opponents.
+## Spirits and wardrobe
+Fire, water, wind, earth, ice, storm, nature and shadow have distinct geometry and animated elemental details. Cosmetics add visible headwear, mount trim and particle colors without affecting stats. Cosmetic and racer choices persist in the existing local profile.
 
-## Sound
-An original Web Audio arrangement layers plucked arpeggios, flute-like melody, softened string-like tones, low notes and room reverb. Racing adds faster timing and percussion. Pickup, cast, hit, jump and finish cues are synthesized. A user gesture is required to begin audio.
+## Magic
+A Fate pickup begins a visible 3D roll above the rider. The held item becomes available only after the roll resolves. The numbered die settles its result face toward the camera. Target selection identifies a nearby rider; a Magic Missile travels to that rider and applies its effect on impact. Self spells use expanding rings and state effects, while cast hands, drift lean and boost exhaust communicate actions.
 
-## Current boundaries
-The local ledger is not an authenticated account. Multiplayer is not implemented. The GLB assets are original procedural models, not hand-sculpted production art. Recorded audio, detailed textures and authored course routes can replace these foundations in later passes.
+## Sound and navigation
+Each course has a distinct faster melody, harmony and tempo, with percussion and bass. Each spell has a named tone sequence. Back buttons are visible bordered controls. Abandoning a race requires confirmation; Escape pauses instead of leaving the race.
+
+## Boundaries
+Single-device profiles and solo racing remain. The curve-following simulation models lateral slides on an authored track rather than a general-purpose vehicle physics engine. Visual and audio presentation still needs real-browser and physical-device playtests.
