@@ -14,6 +14,8 @@ import {
   createBulwark,
 } from "./models.js";
 import { buildWorld, sunDirection } from "./world.js";
+import { tickWisps } from "./wisps.js";
+import { buildTavern } from "./tavern.js";
 import { Trail, Sparks, SpeedLines, driftTier, TIER_COLORS } from "./fx.js";
 import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
@@ -130,6 +132,7 @@ function magicMissile() {
   }
   return g;
 }
+const TAVERN_SHOTS = { title: "title", hub: "hub", cosmetics: "cosmetics", profile: "hub", settings: "hub", controls: "hub", results: "results" };
 export class RallyScene {
   constructor(canvas, settings) {
     this.settings = settings;
@@ -165,7 +168,8 @@ export class RallyScene {
     this.course = "";
     this.initWizardPortrait();
     this.buildCourse("wildwood");
-    this.setShowcase("fire", "shield");
+    this.tavern = buildTavern();
+    this.tavern.setHero("fire", "shield", {});
     addEventListener("resize", () => this.resize());
     this.resize();
   }
@@ -176,7 +180,8 @@ export class RallyScene {
     try {
       const size = new T.Vector2(innerWidth, innerHeight);
       this.composer = new EffectComposer(this.renderer);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.renderPass = new RenderPass(this.scene, this.camera);
+      this.composer.addPass(this.renderPass);
       // Half-resolution bloom: wisps, lanterns, dice, sun and drift sparks glow without costing much.
       this.bloom = new UnrealBloomPass(size.clone().multiplyScalar(0.5), 0.55, 0.55, 0.82);
       this.composer.addPass(this.bloom);
@@ -193,29 +198,38 @@ export class RallyScene {
     if (!canvas) return;
     try {
       this.wizardScene = new T.Scene();
-      this.wizardScene.add(new T.HemisphereLight(0xf0dfc2, 0x29372d, 2.1));
-      const key = new T.DirectionalLight(0xffe3ad, 3.2);
-      key.position.set(-3, 5, 5);
-      this.wizardScene.add(key);
-      const rim = new T.DirectionalLight(0x839c80, 1.3);
-      rim.position.set(3, 2, -3);
-      this.wizardScene.add(rim);
+      // Painted backdrop: a candlelit study, brushy and warm, like an oil portrait.
+      const bg = document.createElement("canvas");
+      bg.width = 256; bg.height = 320;
+      const x = bg.getContext("2d"), g = x.createRadialGradient(150, 120, 10, 128, 160, 220);
+      g.addColorStop(0, "#7a5a2a"); g.addColorStop(0.45, "#3b2a1c"); g.addColorStop(1, "#140c08");
+      x.fillStyle = g; x.fillRect(0, 0, 256, 320);
+      for (let i = 0; i < 9; i++) { x.fillStyle = `hsla(${20 + i * 25},40%,${18 + (i % 3) * 6}%,.8)`; x.fillRect(8 + i * 26, 40 + (i % 2) * 6, 20, 70); }
+      for (let i = 0; i < 2600; i++) { const a = Math.random() * Math.PI; x.strokeStyle = `rgba(${200 + Math.random() * 55},${140 + Math.random() * 60},80,${Math.random() * 0.05})`; x.lineWidth = 2 + Math.random() * 4; const px = Math.random() * 256, py = Math.random() * 320; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 10, py + Math.sin(a) * 10); x.stroke(); }
+      const cg = x.createRadialGradient(214, 70, 0, 214, 70, 60); cg.addColorStop(0, "rgba(255,210,120,.9)"); cg.addColorStop(1, "rgba(255,180,80,0)"); x.fillStyle = cg; x.fillRect(150, 10, 120, 120);
+      const tex = new T.CanvasTexture(bg); tex.colorSpace = T.SRGBColorSpace;
+      this.wizardScene.background = tex;
+      this.wizardScene.add(new T.HemisphereLight(0xffe0b8, 0x2a1a10, 1.6));
+      const key = new T.DirectionalLight(0xffd29a, 3.2); key.position.set(3, 4, 5); this.wizardScene.add(key);
+      const rim = new T.DirectionalLight(0x8fb4ff, 1.6); rim.position.set(-3, 2, -3); this.wizardScene.add(rim);
       this.wizard = createWizard();
       this.wizardScene.add(this.wizard);
-      this.wizardCamera = new T.PerspectiveCamera(31, 0.74, 0.1, 30);
-      this.wizardCamera.position.set(2.2, 2.65, 8.8);
-      this.wizardCamera.lookAt(0, 1.72, 0);
-      this.wizardRenderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-      this.wizardRenderer.setClearColor(0x000000, 0);
-      this.wizardRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.settings.quality === "low" ? 1 : 1.35));
-      this.wizardRenderer.setSize(185, 250, false);
-      this.wizard.scale.setScalar(1.05);
-      this.wizard.position.y = -0.02;
+      this.wizardCamera = new T.PerspectiveCamera(30, 220 / 280, 0.1, 30);
+      this.wizardCamera.position.set(0.45, 2.15, 4.6);
+      this.wizardCamera.lookAt(0, 1.95, 0);
+      this.wizardRenderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+      this.wizardRenderer.toneMapping = T.ACESFilmicToneMapping;
+      this.wizardRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.settings.quality === "low" ? 1 : 1.5));
+      this.wizardRenderer.setSize(220, 280, false);
     } catch (error) {
       console.warn("Wizard portrait renderer unavailable; race scene remains active.", error);
       this.wizardRenderer?.dispose();
       this.wizardRenderer = null;
     }
+  }
+  gerald(mode, talking) {
+    if (mode) this.geraldMode = mode;
+    if (talking !== undefined) this.geraldTalking = talking;
   }
   resize() {
     this.renderer.setSize(innerWidth, innerHeight);
@@ -824,30 +838,8 @@ export class RallyScene {
     this.sunDir = sunDirection(id);
     this.worldFx = buildWorld(this, config, id, { world: this.world, groundHeight, createTower });
   }
-  setShowcase(type, mount, cosmetics = {}, showDice = false) {
-    if (this.showcase) {
-      this.scene.remove(this.showcase);
-      this.disposeGroup(this.showcase);
-    }
-    if (this.previewDie) {
-      this.scene.remove(this.previewDie);
-      this.disposeGroup(this.previewDie);
-      this.previewDie = null;
-    }
-    this.showcase = createWisp(type, mount, cosmetics);
-    this.showcase.scale.setScalar(this.showcaseScale());
-    this.scene.add(this.showcase);
-    const p = basis(120, this.course);
-    this.showcase.position.set(p.x - p.nx * 1, p.y + 1, p.z - p.nz * 1);
-    if (showDice) {
-      this.previewDie = createD20(COSMETICS.dice.find((c) => c.id === cosmetics.dice)?.color);
-      this.previewDie.scale.setScalar(1.1);
-      this.previewDie.position.set(p.x + p.nx * 5, p.y + 3.2, p.z + p.nz * 5);
-      this.scene.add(this.previewDie);
-    }
-  }
-  showcaseScale() {
-    return innerWidth < 600 ? 0.85 : 1.55;
+  setHero(type, mount, cosmetics = {}) {
+    this.tavern.setHero(type, mount, cosmetics);
   }
   startRace(race) {
     const palette = COSMETICS.dice.find((c) => c.id === race.player.cosmetics.dice)?.color;
@@ -885,12 +877,11 @@ export class RallyScene {
       return t;
     });
     this.landed = race.riders.map(() => true);
-    this.showcase.visible = false;
     this.chaseYaw = undefined;
     const start = basis(0, this.course),
       yaw = Math.atan2(start.tx, start.tz);
-    this.camera.position.set(start.x - Math.sin(yaw) * 5.8, start.y + 2.8, start.z - Math.cos(yaw) * 5.8);
-    this.focus.set(start.x + Math.sin(yaw) * 6.8, start.y + 0.8, start.z + Math.cos(yaw) * 6.8);
+    this.camera.position.set(start.x - Math.sin(yaw) * 3.9, start.y + 1.95, start.z - Math.cos(yaw) * 3.9);
+    this.focus.set(start.x + Math.sin(yaw) * 6.2, start.y + 0.95, start.z + Math.cos(yaw) * 6.2);
     this.race = race;
     this.rodMeshes?.forEach((m) => {
       this.scene.remove(m);
@@ -998,13 +989,17 @@ export class RallyScene {
     }
   }
   update(time, screen, race, dt) {
+    tickWisps(time);
     this.flash = (this.flash || 0) * Math.exp(-dt * 8);
     this.renderer.toneMappingExposure = 1.2 + this.flash;
-    if (this.previewDie) {
-      this.previewDie.visible = screen === "cosmetics";
-      this.previewDie.rotation.x = time * 0.8;
-      this.previewDie.rotation.y = time * 1.05;
+    const shot = TAVERN_SHOTS[screen];
+    if (shot) {
+      // Menus live in the tavern: its own scene and camera, same renderer and bloom.
+      this.tavern.update(time, dt, shot, { snap: this.snapCamera, heroIdle: this.heroIdle });
+      this.present(this.tavern.scene, this.tavern.camera, dt);
+      return;
     }
+    if (this.renderPass) { this.renderPass.scene = this.scene; this.renderPass.camera = this.camera; }
     this.fireflies.rotation.y = Math.sin(time * 0.1) * 0.05;
     if (this.weatherPoints) {
       const a = this.weatherPoints.geometry.attributes.position;
@@ -1030,7 +1025,6 @@ export class RallyScene {
       }
     });
     if (screen === "race" && race) {
-      this.showcase.visible = false;
       this.trails.forEach((t) => (t.mesh.visible = true));
       this.rodMeshes?.forEach((m) => (m.visible = true));
       while ((this.rodMeshes?.length || 0) < race.rods.length) {
@@ -1162,8 +1156,8 @@ export class RallyScene {
         p = basis(r.progress, this.course),
         rx = p.x + p.nx * r.lane,
         rz = p.z + p.nz * r.lane,
-        cameraTarget = new T.Vector3(rx - fx * 5.8, p.y + 2.8 + r.y * 0.5, rz - fz * 5.8),
-        focusTarget = new T.Vector3(rx + fx * 6.8, p.y + 0.8 + r.y * 0.25, rz + fz * 6.8);
+        cameraTarget = new T.Vector3(rx - fx * 3.9, p.y + 1.95 + r.y * 0.5, rz - fz * 3.9),
+        focusTarget = new T.Vector3(rx + fx * 6.2, p.y + 0.95 + r.y * 0.25, rz + fz * 6.2);
       this.camera.position.lerp(cameraTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * 2.8));
       this.focus.lerp(focusTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * 3.6));
       this.camera.lookAt(this.focus);
@@ -1177,23 +1171,8 @@ export class RallyScene {
       if (this.targetRing) this.targetRing.visible = false;
       this.missileMeshes?.forEach((m) => (m.visible = false));
       this.rodMeshes?.forEach((m) => (m.visible = false));
-      const showcase = ["racer", "cosmetics", "profile", "menu", "settings", "controls", "results"].includes(screen);
-      this.showcase.visible = showcase;
-      animateWisp(this.showcase, time);
-      const p = basis(120, this.course),
-        a = Math.atan2(p.tx, p.tz);
-      this.showcase.rotation.y = a + Math.sin(time * 0.2) * 0.12;
       let cam, look;
-      if (showcase) {
-        this.showcase.scale.setScalar(this.showcaseScale());
-        const narrow = innerWidth < 760,
-          w = this.showcase.position;
-        // Three-quarter front view of the wisp. The frame is then shifted with setViewOffset so the
-        // rider sits in the open right side (desktop) or the upper area (phones) instead of under a panel.
-        cam = new T.Vector3(w.x + p.tx * 10.5 - p.nx * 6, w.y + 3.4, w.z + p.tz * 10.5 - p.nz * 6);
-        look = new T.Vector3(w.x, w.y + 2.2, w.z);
-        this.viewShift = narrow ? [0, 0.39] : [-0.17, 0.07];
-      } else if (screen === "course" && this.worldFx) {
+      if (screen === "course" && this.worldFx) {
         // Slow orbit over the selected circuit, framed to sit above the course cards.
         const { center, radius } = this.worldFx,
           a = time * 0.045 + 0.6,
@@ -1212,7 +1191,7 @@ export class RallyScene {
       this.focus.lerp(look, this.snapCamera ? 1 : 1 - Math.exp(-dt * 3));
       this.camera.lookAt(this.focus);
       this.camera.fov = T.MathUtils.lerp(this.camera.fov, 52, dt * 3);
-      this.applyViewShift(showcase ? this.viewShift : [0, 0], dt);
+      this.applyViewShift([0, 0], dt);
       this.followSun(this.focus);
       this.speedLines.update(dt, 0, 0);
     }
@@ -1239,11 +1218,17 @@ export class RallyScene {
       this.scene.fog.far += (farF - this.scene.fog.far) * f;
     }
     this.sparks.update(dt);
-    if (this.composer) this.composer.render(dt);
-    else this.renderer.render(this.scene, this.camera);
+    this.present(this.scene, this.camera, dt);
     if (this.wizardRenderer && screen === "race") {
-      animateWizard(this.wizard, time, document.querySelector("#gerald")?.classList.contains("is-talking"));
+      animateWizard(this.wizard, time, !!this.geraldTalking, this.geraldMode || "idle");
       this.wizardRenderer.render(this.wizardScene, this.wizardCamera);
     }
+  }
+  present(scene, camera, dt) {
+    if (this.composer) {
+      this.renderPass.scene = scene;
+      this.renderPass.camera = camera;
+      this.composer.render(dt);
+    } else this.renderer.render(scene, camera);
   }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 
 test('production build includes the app modules, renderer, and generated models needed to leave the loader',async()=>{
- for(const file of ['dist/app.js','dist/core.js','dist/scene.js','dist/audio.js','dist/dice.js','dist/models.js','dist/vendor/three.module.js','dist/vendor/three.core.js','dist/models/fire-shield.glb','dist/models/ice-surfshield.glb']){
+ for(const file of ['dist/app.js','dist/core.js','dist/scene.js','dist/audio.js','dist/dice.js','dist/models.js','dist/vendor/three.module.js','dist/vendor/three.core.js','dist/wisps.js','dist/gerald.js','dist/tavern.js','dist/fonts/fredoka-latin-600-normal.woff2','dist/fonts/grenze-gotisch-latin-900-normal.woff2','dist/models/stone-gateway.glb']){
   const info=await stat(file);assert.ok(info.isFile()&&info.size>0,`${file} is missing from the deployable build`);
  }
  const html=await readFile('dist/index.html','utf8');assert.match(html,/<script type="module" src="app\.js"><\/script>/);

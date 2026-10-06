@@ -1,38 +1,280 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#162824"><title>Roll & Rally | The Arcane Grand Prix</title><meta name="description" content="A 3D fantasy arcade racer. Choose your elemental wisp, ride a rune shield or broom, and race through the Arcane Grand Prix."><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23162824'/%3E%3Cpath d='M16 3 28 12 24 27 8 27 4 12Z' fill='%233c7564' stroke='%23eac47c'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-size='14' fill='%23fff3d4'%3E20%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="styles.css"></head>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24113b">
+<title>Roll & Rally — The Arcane Grand Prix</title>
+<meta name="description" content="A fantasy wisp-racing game. Pick a spirit in the Lucky Lum tavern, ride a rune shield or broom, and roll Fate dice for spells.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 10 29 22 16 30 3 22 3 10Z' fill='%23ffcc3d' stroke='%231d0f0a' stroke-width='2'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-size='11' font-weight='bold' fill='%231d0f0a'%3E20%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="fonts/grenze-gotisch-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<canvas id="world" aria-label="3D fantasy racing world"></canvas>
-<div class="cinema"></div><div class="grain"></div>
-<div id="loading"><span class="seal">D20</span><h1>ROLL <em>&</em> RALLY</h1><p id="loading-message">Rousing the starting-line spirits…</p><div class="loader-runes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
-<div id="app" hidden>
-<header id="topbar"><button class="wordmark" data-action="home">ROLL <em>&</em> RALLY</button><div class="top-actions"><span class="build">EARLY ACCESS · 1.0</span><button id="sound-toggle" aria-label="Mute audio" title="Mute audio">♫</button><button id="profile-button" data-action="profile"><span class="profile-avatar">R</span><span id="profile-label">Rider</span></button></div></header>
-<main>
-<section id="title" class="screen title-screen">
-<div class="title-content"><div class="eyebrow">THE ARCANE GRAND PRIX · EST. WHEN THE MOON WAS LATE</div><div class="title-rule"></div><h1>ROLL<br><span><em>&</em> RALLY</span></h1><p>Wick up. Hold fast. Ride like the fey are after you.</p><button class="primary enter" data-action="enter">ENTER THE RALLY</button><small>Tap to open the tavern doors · music starts on entry</small></div><div class="title-foot"><span>ANOLITION GAMES</span><span>THE FOUR CIRCUITS · THREE RIVALS · QUESTIONABLE MAGIC</span></div>
-</section>
-<section id="menu" class="screen" hidden>
-<div class="menu-layout"><div class="menu-heading"><div class="eyebrow">TAVERN NOTICE · THE STARTING LINE</div><h1>The rally<br>awaits.</h1><p id="welcome">Welcome back, Rider.</p></div><nav class="main-nav" aria-label="Main menu"><button class="nav-play" data-action="racer"><span class="nav-number">01</span><span><strong>Enter the Rally</strong><small>Pick a wisp. Pick a course. Try not to explode.</small></span><span class="nav-symbol">✦</span></button><button data-action="profile"><span class="nav-number">02</span><strong>Rider's ledger</strong></button><button data-action="settings"><span class="nav-number">03</span><strong>Camp & sound</strong></button><button data-action="controls"><span class="nav-number">04</span><strong>Gerald's rules</strong></button><button data-action="cosmetics"><span class="nav-number">05</span><strong>Oddments & finery</strong></button></nav><button class="back exit-title" data-action="title">BACK THROUGH THE TAVERN DOOR</button><p class="menu-note">Solo practice · three stubborn rivals<br>Online rooms and shared accounts are still being summoned.</p></div><div class="showcase-label"><span class="eyebrow">CURRENTLY RIDING WITH</span><h2 id="menu-racer">Ember</h2><span id="menu-element">FIRE WISP</span></div>
-</section>
-<section id="racer" class="screen" hidden>
-<div class="selection-layout"><button class="back" data-action="menu">BACK TO MAIN MENU</button><div class="eyebrow">01 / BUILD YOUR RIDER</div><h1>Choose your<br>spirit.</h1><div id="racer-grid" class="racer-grid"></div><div id="racer-detail"></div><div class="field-label">YOUR MOUNT</div><div class="segmented"><button data-mount="shield">Rune shield</button><button data-mount="broom">Witch's broom</button><button data-mount="surfshield">Bulwark surfer</button><button data-mount="carpet">Woven carpet</button></div><div class="racer-actions"><button class="secondary" data-action="cosmetics">CUSTOMIZE</button><button class="primary" data-action="course">CHOOSE A COURSE</button></div></div><div class="model-caption"><span>LIVE 3D RACER</span><strong id="model-name">Ember</strong><small>Animated elemental spirit · runic mount</small></div>
-</section>
-<section id="cosmetics" class="screen" hidden><div class="small-panel"><button class="back" data-action="racer">BACK TO RACER SELECT</button><div class="eyebrow">THE RIDER'S WARDROBE</div><h1>Make it<br>your own.</h1><p class="muted">All playtest cosmetics are available. They change your look, not your stats.</p><div id="cosmetic-options"></div><button class="primary" data-action="course">CONTINUE TO COURSES</button></div><div class="model-caption"><span>LIVE COSMETIC PREVIEW</span><strong>Rally ready.</strong></div></section>
-<section id="course" class="screen" hidden>
-<div class="course-layout"><button class="back" data-action="racer">BACK TO RACER SELECT</button><div class="eyebrow">02 / CHOOSE YOUR CIRCUIT</div><h1>A little magic.<br>A long way to go.</h1><aside class="course-preview" aria-label="Selected race map preview"><div class="course-preview-head"><span>ROUTE SKETCH</span><span id="course-preview-region">WILDWOOD</span></div><svg id="course-preview-svg" viewBox="0 0 100 100" role="img" aria-label="Map of the selected course"><path class="course-preview-outline" d=""/><path id="course-preview-route" d=""/><circle id="course-preview-start" r="3.1"/><circle id="course-preview-finish" r="2.2"/></svg><div class="course-preview-foot"><strong id="course-preview-name">Wildwood Rally</strong><span id="course-preview-distance">1.68 KM / LAP</span></div></aside><div id="course-grid" class="course-grid"></div><div class="course-footer"><div><strong id="race-summary"></strong><p>2 laps · 4 riders · Manual throttle · Fate dice</p></div><button class="primary" data-action="start">START RACE</button></div></div>
-</section>
-<section id="profile" class="screen" hidden><div class="small-panel"><button class="back" data-action="menu">BACK TO MAIN MENU</button><div class="eyebrow">RIDER'S LEDGER</div><h1>Your place<br>in the rally.</h1><label for="rider-name">Racer name</label><input id="rider-name" maxlength="24" autocomplete="nickname" placeholder="Choose your racer name"><p class="muted">This local profile is saved on this device. Cross-device accounts are still in development.</p><div class="profile-stats"><div><strong id="profile-races">0</strong><span>Races</span></div><div><strong id="profile-wins">0</strong><span>Wins</span></div><div><strong id="profile-best">—</strong><span>Best time</span></div></div><button class="primary" data-action="save-profile">SAVE RIDER</button><p id="profile-message" role="status"></p></div></section>
-<section id="settings" class="screen" hidden><div class="small-panel"><button class="back" data-action="menu">BACK TO MAIN MENU</button><div class="eyebrow">MAKE YOURSELF AT HOME</div><h1>Settings</h1><label for="music-volume">Music <output id="music-value">60%</output></label><input id="music-volume" type="range" min="0" max="100"><label for="sfx-volume">Sound effects <output id="sfx-value">75%</output></label><input id="sfx-volume" type="range" min="0" max="100"><label for="quality">Graphics</label><select id="quality"><option value="high">High · shadows and sharper rendering</option><option value="low">Performance · lighter on phones</option></select><button class="secondary wide" data-action="fullscreen">TOGGLE FULLSCREEN</button><p class="muted">Settings are saved automatically. Headphones recommended.</p></div></section>
-<section id="controls" class="screen" hidden><div class="small-panel"><button class="back" data-action="menu">BACK TO MAIN MENU</button><div class="eyebrow">GERALD'S VERY OFFICIAL RULES</div><h1>How to race</h1><div class="control-row"><kbd>A / D<br>← / →</kbd><span>Steer left and right</span></div><div class="control-row"><kbd>W / ↑</kbd><span>Hold to accelerate. Release to coast.</span></div><div class="control-row"><kbd>S / ↓</kbd><span>Brake, then reverse once you have stopped.</span></div><div class="control-row"><kbd>SHIFT</kbd><span>Enter a turn above 38 MPH. Hold Shift to slide, keep holding that same direction through the slide, then release for a boost.</span></div><div class="control-row"><kbd>SPACE</kbd><span>Jump over rocks and dropped hazards</span></div><div class="control-row"><kbd>E</kbd><span>Cast your held spell</span></div><div class="control-row"><kbd>Q / TAB</kbd><span>Cycle nearby riders to lock a spell target.</span></div><div class="control-row"><kbd>ESC</kbd><span>Pause the race</span></div><p class="muted">Hold W, Up, or numpad 8 to drive. Numpad 4/6 steers; numpad 2 brakes and reverses. A stationary rider will stay at the starting line. Golden Fate dice award spells; a natural 1 triggers wild magic, and a natural 20 grants a critical surge. The die rolls above your rider before the spell becomes available. Stay off the shoulders to keep your speed.</p><p class="muted">On phones and tablets, use the accelerator/brake pad, steering, and action buttons. Turn your device sideways for the widest view.</p><button class="primary" data-action="racer">LET'S RACE</button></div></section>
-<section id="race" class="screen race-screen" hidden><div class="race-hud"><div class="position-box"><strong id="position">1<small>ST</small></strong><span>OF 4 RIDERS</span></div><div class="race-top"><div><span>LAP</span><strong id="lap">1 / 2</strong></div><div><span>TIME</span><strong id="time">0:00.0</strong></div><button class="pause-button" data-action="pause" aria-label="Pause race">Ⅱ</button></div><div class="speed-box"><strong id="speed">0</strong><span>ARCANE MPH</span><div id="boost-meter"><i></i></div><small id="boost-label">TURN + HOLD SHIFT</small></div><div class="spell-box"><div class="die-face" id="die">D20</div><div><span>HELD SPELL</span><strong id="spell">Find a Fate die</strong><small id="spell-hint">E / CAST</small></div></div><div class="progress-track"><i id="race-progress"></i></div><div id="course-section"></div><div id="target-readout"></div><div id="race-music"></div><div id="race-status"></div><div id="countdown"></div><aside id="gerald" class="wizard-window" aria-label="Gerald, the race wizard and announcer"><div class="wizard-portrait"><canvas id="wizard-canvas" aria-label="Animated 3D model of Gerald the wizard"></canvas><span class="wizard-stamp" aria-hidden="true">✦</span></div><div class="wizard-copy"><b>GERALD · RACE WIZARD</b><p id="gerald-line">Riders! Take your positions.</p><span class="wizard-caption">STARTER'S STAND</span></div></aside><div class="minimap" aria-label="Race course map"><span>COURSE MAP</span><svg id="map-svg" viewBox="0 0 100 100" role="img"><path id="map-route" d=""/><circle id="map-player" r="3.2"/><circle id="map-rival-0" r="2.2"/><circle id="map-rival-1" r="2.2"/><circle id="map-rival-2" r="2.2"/></svg></div><div id="touch-controls"><div class="touch-steer"><button data-control="forward" aria-label="Accelerate">GAS</button><button data-control="reverse" aria-label="Brake and reverse">BRAKE</button><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div><div class="touch-actions"><button data-control="drift">DRIFT</button><button data-control="jump">JUMP</button><button data-control="target">TARGET</button><button data-control="cast">CAST</button></div></div></div></section>
-<section id="results" class="screen" hidden><div class="results-panel"><div class="eyebrow">THE FINISHING LEDGER</div><h1 id="result-heading">Race complete.</h1><p id="result-subtitle"></p><div id="result-table"></div><div class="results-actions"><button class="primary" data-action="start">RACE AGAIN</button><button class="secondary" data-action="course">CHANGE COURSE</button><button class="text-button" data-action="menu">MAIN MENU</button></div></div></section>
-</main>
-<div id="pause-overlay" class="overlay" hidden><div class="pause-panel"><div class="eyebrow">TAKE A BREATHER</div><h1>Race paused.</h1><button class="primary" data-action="resume">RESUME RACE</button><button class="secondary" data-action="restart">RESTART</button><button class="text-button" data-action="quit">EXIT RACE</button></div></div>
-<div id="exit-confirm" class="overlay" hidden><div class="pause-panel"><div class="eyebrow">LEAVE THE CIRCUIT?</div><h1>Exit this race?</h1><p>Your current race will not count toward your ledger.</p><button class="primary" data-action="cancel-exit">STAY IN RACE</button><button class="secondary" data-action="confirm-exit">EXIT TO MAIN MENU</button></div></div>
-<footer id="footer"><span id="footer-course">LANTERNWOOD CIRCUIT</span><span>SOLO PLAYTEST · BUILD 1.0.0 · MIND THE CURSE</span></footer>
+<canvas id="world" aria-label="3D game view"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="lums" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div id="loading">
+  <div class="d20-spin">20</div>
+  <h1 class="logo-small">Roll <em>&amp;</em> Rally</h1>
+  <p id="loading-message">Rousing the tavern spirits…</p>
 </div>
-<div id="fatal" hidden role="alert"><h1>The rally could not start.</h1><p id="fatal-message"></p><button onclick="location.reload()">TRY AGAIN</button></div>
+
+<div id="app" hidden>
+  <header id="topbar">
+    <button class="logo-mini" data-action="home"><span class="gem">20</span>Roll <em>&amp;</em> Rally</button>
+    <div class="top-actions">
+      <button id="sound-toggle" class="icon-btn" aria-label="Mute audio" title="Mute audio">♪</button>
+      <button id="profile-button" class="chip" data-action="profile"><span class="profile-avatar">R</span><span id="profile-label">Rider</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="title" class="screen">
+      <div class="title-card">
+        <div class="logo" aria-label="Roll and Rally">
+          <span class="logo-roll">Roll</span><span class="logo-amp">&amp;</span><span class="logo-rally">Rally</span>
+        </div>
+        <p class="tagline">The Arcane Grand Prix</p>
+        <p class="subtag">Wick up. Hold fast. Ride like the fey are after you.</p>
+        <button class="btn btn-gold btn-xl" data-action="enter">Enter the tavern</button>
+        <small class="hint">The band starts when you step inside</small>
+      </div>
+    </section>
+
+    <section id="hub" class="screen" hidden>
+      <aside class="panel wood hub-menu">
+        <p class="kicker">The Lucky Lum Tavern</p>
+        <h1>Who rides<br>tonight?</h1>
+        <p id="welcome" class="note">Welcome back, Rider.</p>
+        <nav class="menu-list" aria-label="Main menu">
+          <button class="btn btn-gold btn-lg menu-race" data-action="course"><span class="medal">⚔︎</span>Race!</button>
+          <button class="menu-item" data-action="cosmetics"><span class="medal">II</span>Wardrobe</button>
+          <button class="menu-item" data-action="profile"><span class="medal">III</span>Rider's ledger</button>
+          <button class="menu-item" data-action="settings"><span class="medal">IV</span>Camp &amp; sound</button>
+          <button class="menu-item" data-action="controls"><span class="medal">V</span>Gerald's rules</button>
+        </nav>
+        <button class="link-btn" data-action="title">← Step outside</button>
+      </aside>
+      <div class="hero-card panel parchment">
+        <div class="hero-head"><h2 id="hero-name">Ember</h2><span id="hero-element" class="tag">Fire wisp</span></div>
+        <p id="hero-desc"></p>
+        <div id="hero-stats" class="stats"></div>
+        <div class="label">Mount</div>
+        <div class="mount-picker">
+          <button data-mount="shield">Rune shield</button><button data-mount="broom">Broom</button><button data-mount="surfshield">Bulwark</button><button data-mount="carpet">Carpet</button>
+        </div>
+      </div>
+      <div id="roster" class="roster" role="group" aria-label="Choose your wisp"></div>
+    </section>
+
+    <section id="cosmetics" class="screen" hidden>
+      <aside class="panel wood side-panel">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">The wardrobe</p>
+        <h1>Dress for<br>the rally.</h1>
+        <p class="note">Looks only — your stats stay the same.</p>
+        <div id="cosmetic-options"></div>
+        <button class="btn btn-gold" data-action="course">Pick a course →</button>
+      </aside>
+    </section>
+
+    <section id="course" class="screen" hidden>
+      <div class="course-layout">
+        <button class="link-btn on-dark" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">Choose your circuit</p>
+        <h1>Where to, rider?</h1>
+        <aside class="course-preview panel parchment" aria-label="Selected race map preview">
+          <div class="course-preview-head"><span>Route sketch</span><span id="course-preview-region">WILDWOOD</span></div>
+          <svg id="course-preview-svg" viewBox="0 0 100 100" role="img" aria-label="Map of the selected course">
+            <path class="course-preview-outline" d=""/><path id="course-preview-route" d=""/><circle id="course-preview-start" r="3.4"/><circle id="course-preview-finish" r="2.2"/>
+          </svg>
+          <div class="course-preview-foot"><strong id="course-preview-name">Lanternwood</strong><span id="course-preview-distance">1.51 km</span></div>
+        </aside>
+        <div id="course-grid" class="course-grid"></div>
+        <div class="course-footer">
+          <div><strong id="race-summary"></strong><p>2 laps · 4 riders · Fate dice</p></div>
+          <button class="btn btn-gold btn-lg" data-action="start">Start race!</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="profile" class="screen" hidden>
+      <aside class="panel wood side-panel">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">The rider's ledger</p>
+        <h1>Your place<br>in the rally.</h1>
+        <label for="rider-name">Racer name</label>
+        <input id="rider-name" maxlength="24" autocomplete="nickname" placeholder="Choose your racer name">
+        <div class="ledger">
+          <div><strong id="profile-races">0</strong><span>Races</span></div>
+          <div><strong id="profile-wins">0</strong><span>Wins</span></div>
+          <div><strong id="profile-best">—</strong><span>Best time</span></div>
+        </div>
+        <button class="btn btn-gold" data-action="save-profile">Save rider</button>
+        <p id="profile-message" class="note" role="status"></p>
+      </aside>
+    </section>
+
+    <section id="settings" class="screen" hidden>
+      <aside class="panel wood side-panel">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">Make yourself at home</p>
+        <h1>Camp &amp; sound</h1>
+        <label for="music-volume">Music <output id="music-value">60%</output></label>
+        <input id="music-volume" type="range" min="0" max="100">
+        <label for="sfx-volume">Sound effects <output id="sfx-value">75%</output></label>
+        <input id="sfx-volume" type="range" min="0" max="100">
+        <label for="quality">Graphics</label>
+        <select id="quality"><option value="high">High · glow, shadows, full band</option><option value="low">Performance · lighter on phones</option></select>
+        <button class="btn btn-plum" data-action="fullscreen">Toggle fullscreen</button>
+        <p class="note">Saved automatically. Headphones recommended.</p>
+      </aside>
+    </section>
+
+    <section id="controls" class="screen" hidden>
+      <aside class="panel wood side-panel rules">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">Gerald's very official rules</p>
+        <h1>How to race</h1>
+        <div class="rule"><kbd>W</kbd><span>Hold to accelerate, let go to coast.</span></div>
+        <div class="rule"><kbd>A</kbd><kbd>D</kbd><span>Steer.</span></div>
+        <div class="rule"><kbd>S</kbd><span>Brake, then reverse.</span></div>
+        <div class="rule"><kbd>Shift</kbd><span>Turn at speed, hold to drift. Sparks go blue → gold → arcane. Let go to boost.</span></div>
+        <div class="rule"><kbd>Space</kbd><span>Hop over rocks and spills. Ramps and trick gates give air-boosts; plain hops don't.</span></div>
+        <div class="rule"><kbd>E</kbd><span>Cast the spell your Fate die rolled.</span></div>
+        <div class="rule"><kbd>Q</kbd><span>Lock a target for Magic Missile.</span></div>
+        <div class="rule"><kbd>Esc</kbd><span>Pause.</span></div>
+        <p class="note">On phones, use the on-screen pads. A natural 20 grants a Critical Surge. A natural 1… Gerald apologises in advance.</p>
+      </aside>
+    </section>
+
+    <section id="race" class="screen race-screen" hidden>
+      <div class="hud">
+        <aside id="gerald" class="portrait" aria-label="Gerald, the race wizard">
+          <div class="portrait-frame">
+            <div class="portrait-oval"><canvas id="wizard-canvas" aria-label="Animated portrait of Gerald"></canvas></div>
+            <svg class="frame-svg" viewBox="0 0 220 280" aria-hidden="true">
+              <defs>
+                <linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".35" stop-color="#f0b83a"/><stop offset=".7" stop-color="#b8741c"/><stop offset="1" stop-color="#ffe08a"/></linearGradient>
+                <linearGradient id="gilt-dark" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a4a12"/><stop offset="1" stop-color="#d6982c"/></linearGradient>
+              </defs>
+              <path fill="url(#gilt)" fill-rule="evenodd" stroke="#1d0f0a" stroke-width="5" d="M6 140a104 132 0 1 0 208 0a104 132 0 1 0-208 0ZM26 140a84 110 0 1 0 168 0a84 110 0 1 0-168 0Z"/>
+              <path fill="none" stroke="url(#gilt-dark)" stroke-width="5" d="M30 140a80 106 0 1 0 160 0a80 106 0 1 0-160 0"/>
+              <g id="frame-beads" fill="#fff6c8" stroke="#6a3a10" stroke-width="1.5"></g>
+              <path fill="url(#gilt)" stroke="#1d0f0a" stroke-width="4" d="M110 0c-14 0-26 8-30 18c10-5 20-3 24 4c-10 1-16 6-16 12c8-4 16-4 22 0c6-4 14-4 22 0c0-6-6-11-16-12c4-7 14-9 24-4c-4-10-16-18-30-18Z"/>
+              <circle cx="110" cy="20" r="7" fill="#c4342a" stroke="#1d0f0a" stroke-width="3"/>
+            </svg>
+            <div class="plate">Gerald</div>
+          </div>
+          <div class="speech"><b>Race wizard</b><p id="gerald-line">Riders! Take your positions.</p></div>
+        </aside>
+
+        <div class="hud-top">
+          <div class="plaque"><span>Lap</span><strong id="lap">1 / 2</strong></div>
+          <div class="plaque"><span>Time</span><strong id="time">0:00.0</strong></div>
+          <button class="icon-btn pause-button" data-action="pause" aria-label="Pause race">❚❚</button>
+        </div>
+        <div id="course-section" class="ribbon"></div>
+        <div id="race-music"></div>
+
+        <div class="hud-right">
+          <div class="position-badge"><strong id="position">1<small>st</small></strong><span>of 4</span></div>
+          <div class="minimap" aria-label="Course map">
+            <svg id="map-svg" viewBox="0 0 100 100" role="img"><path id="map-route" d=""/><circle id="map-rival-0" r="3"/><circle id="map-rival-1" r="3"/><circle id="map-rival-2" r="3"/><circle id="map-player" r="4.2"/></svg>
+          </div>
+        </div>
+
+        <div class="speedo">
+          <div class="speed-num"><strong id="speed">0</strong><span>mph</span></div>
+          <div id="boost-meter" class="gem-bar"><i></i></div>
+          <small id="boost-label">Turn + hold Shift</small>
+        </div>
+        <div class="spell-slot">
+          <div class="die-face" id="die">20</div>
+          <div class="spell-text"><span>Held spell</span><strong id="spell">Find a Fate die</strong><small id="spell-hint">Golden dice on the road</small></div>
+        </div>
+        <div id="target-readout"></div>
+        <div id="race-status"></div>
+        <div id="countdown"></div>
+
+        <div id="touch-controls">
+          <div class="touch-steer">
+            <button data-control="forward" aria-label="Accelerate">GAS</button><button data-control="reverse" aria-label="Brake and reverse">BRAKE</button><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button>
+          </div>
+          <div class="touch-actions">
+            <button data-control="drift">DRIFT</button><button data-control="jump">HOP</button><button data-control="target">TARGET</button><button data-control="cast">CAST</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="screen" hidden>
+      <aside class="panel wood side-panel results-panel">
+        <p class="kicker">The finishing ledger</p>
+        <h1 id="result-heading">Race complete.</h1>
+        <p id="result-subtitle" class="note"></p>
+        <div id="result-table"></div>
+        <div class="results-actions">
+          <button class="btn btn-gold" data-action="start">Race again</button>
+          <button class="btn btn-plum" data-action="course">Change course</button>
+          <button class="link-btn" data-action="hub">Back to the tavern</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="pause-overlay" class="overlay" hidden>
+    <div class="panel wood dialog">
+      <p class="kicker">Take a breather</p>
+      <h1>Paused</h1>
+      <button class="btn btn-gold" data-action="resume">Resume</button>
+      <button class="btn btn-plum" data-action="restart">Restart</button>
+      <button class="link-btn" data-action="quit">Leave the race</button>
+    </div>
+  </div>
+  <div id="exit-confirm" class="overlay" hidden>
+    <div class="panel wood dialog">
+      <p class="kicker">Leave the circuit?</p>
+      <h1>Exit this race?</h1>
+      <p class="note">This race won't count toward your ledger.</p>
+      <button class="btn btn-gold" data-action="cancel-exit">Stay and race</button>
+      <button class="btn btn-plum" data-action="confirm-exit">Back to the tavern</button>
+    </div>
+  </div>
+</div>
+
+<div id="fatal" hidden role="alert">
+  <h1>The rally could not start.</h1>
+  <p id="fatal-message"></p>
+  <button class="btn btn-gold" onclick="location.reload()">Try again</button>
+</div>
 <script>
-(()=>{let failed=false;const reveal=(message)=>{if(failed||window.__RALLY_BOOTED__||window.__RALLY_BOOT_FAILED__)return;failed=true;window.__RALLY_BOOT_FAILED__=true;const loading=document.getElementById('loading'),fatal=document.getElementById('fatal'),detail=document.getElementById('fatal-message');if(loading)loading.hidden=true;if(detail)detail.textContent=message||'The game files did not all arrive. Check your connection, then try again.';if(fatal)fatal.hidden=false;};window.__RALLY_FAIL_BOOT__=reveal;window.addEventListener('error',event=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__&&event.target?.tagName==='SCRIPT')reveal('A game module failed to load. Refresh the page and try again.');});window.addEventListener('unhandledrejection',()=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__)reveal('The game could not finish loading. Refresh the page and try again.');});setTimeout(()=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__)reveal('The starting line is taking too long to load. Refresh the page; if it repeats, the game files may be incomplete.');},16000);})();
+  (() => {
+    let failed = false;
+    const reveal = (message) => {
+      if (failed || window.__RALLY_BOOTED__ || window.__RALLY_BOOT_FAILED__) return;
+      failed = true;
+      window.__RALLY_BOOT_FAILED__ = true;
+      const loading = document.getElementById("loading"), fatal = document.getElementById("fatal"), detail = document.getElementById("fatal-message");
+      if (loading) loading.hidden = true;
+      if (detail) detail.textContent = message || "The game files did not all arrive. Check your connection, then try again.";
+      if (fatal) fatal.hidden = false;
+    };
+    window.__RALLY_FAIL_BOOT__ = reveal;
+    window.addEventListener("error", (event) => {
+      if (!window.__RALLY_BOOTED__ && !window.__RALLY_BOOT_FAILED__ && event.target?.tagName === "SCRIPT") reveal("A game module failed to load. Refresh the page and try again.");
+    });
+    window.addEventListener("unhandledrejection", () => {
+      if (!window.__RALLY_BOOTED__ && !window.__RALLY_BOOT_FAILED__) reveal("The game could not finish loading. Refresh the page and try again.");
+    });
+    setTimeout(() => {
+      if (!window.__RALLY_BOOTED__ && !window.__RALLY_BOOT_FAILED__) reveal("The starting line is taking too long to load. Refresh the page; if it repeats, the game files may be incomplete.");
+    }, 16000);
+  })();
 </script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="app.js"></script>
-</body></html>
+</body>
+</html>

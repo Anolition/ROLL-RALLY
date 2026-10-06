@@ -1,4 +1,4 @@
-# Roll & Rally — The World Beyond the Rail 1.0.0
+# Roll & Rally — The World Beyond the Rail 0.9.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -90,5 +90,10 @@ Race sound reacts to play: wind rush and an element-pitched "magic hum" follow s
 
 Performance graphics mode also lightens the band (no choir, doublings or ambience). Mix levels were balanced from rendered stems, and `RallyAudio.renderPreview(OfflineAudioContext, {course, seconds})` renders any track offline for auditioning.
 
-### 1.0 — release integration
-The supplied 0.9 world, effects, course flyover and tavern-band audio pass is promoted to the 1.0 early-access playtest. Package metadata and the in-game build labels now agree on 1.0.0.
+## 0.10 — the Lucky Lum (ground-up rebuild)
+- **New wisps** (`src/wisps.js`, written from scratch): glowing spirit shader, Rayman-style floating mitten hands and shoes, cartoon faces placed on the body surface (Rime has a face again), and a signature silhouette per element: flame tongues, water crest and bubbles, wind spiral tail, mossy rock plates, ice crown, storm-cloud puffs with lightning horns, leaf ears and flower, shadow ghost with crescent horns. Idle personalities: dance, sleep, juggle, chat, sit, cheer, wave. New mounts: painted rune shield, straw broom, heraldic kite-shield board, rippling woven carpet.
+- **Tavern hub** (`src/tavern.js`): the game starts in the Lucky Lum tavern with all eight wisps hanging out. Your pick hops onto the rune stage with its mount; the old one takes its spot.
+- **Gerald** (`src/gerald.js`): a chest-up model for a gilded oval portrait. He talks with a moving jaw, brows and gestures, and blows a ram's horn on GO.
+- **UI** rewritten from scratch (`index.html`, `styles.css`, `app.js`): chunky Rayman-meets-D&D style, with bundled OFL fonts (Grenze Gotisch, Fredoka) in `src/fonts`.
+- **Fixes:** plain hops no longer grant a boost (only ramps and trick gates do); the mute button now silences reverb tails too; the race camera is closer (3.9 m behind instead of 5.8 m).
+- **GO call:** a synthesized ram's horn (shofar).

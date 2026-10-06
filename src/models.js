@@ -1,93 +1,135 @@
-import * as T from './vendor/three.module.js';
-import {RACERS,COSMETICS,WISP_SIZES} from './core.js';
-const gold=new T.MeshStandardMaterial({color:0xd8b16b,metalness:.65,roughness:.35});
-const dark=new T.MeshStandardMaterial({color:0x19333a,roughness:.55});
-function mesh(geometry,material,x=0,y=0,z=0){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;return m;}
-export function createWisp(type='fire',mount='shield',cosmetics={}){
- const r=RACERS[type],g=new T.Group();const trim=COSMETICS.trims.find(c=>c.id===cosmetics.trim)||COSMETICS.trims[0],gold=new T.MeshStandardMaterial({color:trim.color,metalness:.65,roughness:.3});g.name=r.name+' Wisp';const headMetal=new T.MeshStandardMaterial({color:(COSMETICS.headwear.find(c=>c.id===cosmetics.headwear)||COSMETICS.headwear[0]).color,metalness:.6,roughness:.4});
- const bodyMat=new T.MeshPhysicalMaterial({color:r.color,emissive:r.color,emissiveIntensity:.27,roughness:.3,metalness:.12,clearcoat:.48,clearcoatRoughness:.22});
- const pale=new T.MeshStandardMaterial({color:0xfff7d5,emissive:0xfff3bb,emissiveIntensity:.5,roughness:.25});
- const body=new T.Group();body.name='Animated spirit';g.add(body);
- let shape;
- if(type==='earth'){shape=new T.DodecahedronGeometry(.98,2);}else if(type==='ice'){shape=new T.OctahedronGeometry(.98,3);}else if(type==='storm'){shape=new T.SphereGeometry(.84,64,48);}else if(type==='nature'){shape=new T.SphereGeometry(.82,64,48);}
- else{const points=type==='fire'?[[.12,-.65],[.45,-.55],[.68,-.3],[.8,0],[.72,.4],[.44,.75],[.3,1.05],[.09,1.6],[.02,1.8]]:type==='water'?[[.05,-.75],[.5,-.55],[.78,-.1],[.75,.35],[.5,.75],[.23,1.1],[.01,1.4]]:[[.1,-.55],[.55,-.4],[.76,0],[.65,.45],[.32,.8],[.14,1.15],[.01,1.35]];shape=new T.LatheGeometry(points.map(([a,b])=>new T.Vector2(a,b)),56);}
- const core=mesh(shape,bodyMat,0,1.6,0);core.name='Elemental body';body.add(core);if(type==='shadow'){bodyMat.color.setHex(0x26243f);bodyMat.emissiveIntensity=.5;core.scale.set(.85,1.2,.9);}
- const eyes=[],hands=[];const face={earth:[1.76,.85],nature:[1.76,.7],ice:[1.72,.72],shadow:[1.73,.64],storm:[1.68,.73],water:[1.73,.74],wind:[1.72,.7],fire:[1.73,.76]}[type];
- for(const sign of [-1,1]){
-  const eye=mesh(new T.SphereGeometry(.15,20,14),dark,sign*.25,face[0],face[1]);eye.name=sign<0?'left-eye':'right-eye';eye.scale.set(.94,1.3,.45);eyes.push(eye);body.add(eye);
-  body.add(mesh(new T.SphereGeometry(.055,8,6),pale,sign*.25+.03,face[0]+.06,face[1]+.073));
-  const hand=mesh(type==='earth'?new T.IcosahedronGeometry(.22,1):new T.SphereGeometry(.2,16,12),bodyMat,sign*1.02,1.15,.12);hand.name=sign===1?'right-hand':'left-hand';hands.push(hand);body.add(hand);
- }
- const smile=mesh(new T.TorusGeometry(.15,.035,6,14,Math.PI),dark,0,face[0]-.3,face[1]+.03);smile.rotation.z=Math.PI;body.add(smile);
- if(type==='fire'){for(let i=0;i<3;i++){const f=mesh(new T.ConeGeometry(.2,.75,7),bodyMat,(i-1)*.5,2.45,.05);f.rotation.z=(i-1)*-.32;body.add(f);}}
- if(type==='wind'){for(let i=0;i<2;i++){const ring=mesh(new T.TorusGeometry(.9+i*.12,.045,6,36),pale,0,1.65+i*.35,0);ring.rotation.x=Math.PI*.5;ring.rotation.z=.3+i*.3;body.add(ring);}}
- if(type==='earth'){for(let i=0;i<4;i++){const crystal=mesh(new T.ConeGeometry(.18,.55,5),gold,(i-1.5)*.28,2.4,.05);body.add(crystal);}body.add(mesh(new T.BoxGeometry(.12,.08,.08),bodyMat,0,1.58,.86));}
- const collar=mesh(new T.TorusGeometry(.62,.055,8,36),gold,0,1.12,0);collar.name='Rune collar';collar.rotation.x=Math.PI/2;body.add(collar);
- for(const sign of [-1,1]){const pauldron=mesh(new T.IcosahedronGeometry(.25,1),gold,sign*.72,1.72,.32);pauldron.scale.set(1.05,.8,.7);pauldron.name=sign<0?'left-pauldron':'right-pauldron';body.add(pauldron);}
- const badgeGeometry={fire:new T.TetrahedronGeometry(.2,1),water:new T.TorusGeometry(.16,.07,6,12),wind:new T.OctahedronGeometry(.2,1),earth:new T.BoxGeometry(.24,.24,.12),ice:new T.OctahedronGeometry(.22,0),storm:new T.TetrahedronGeometry(.22,0),nature:new T.TorusKnotGeometry(.12,.04,32,5),shadow:new T.TorusGeometry(.17,.05,6,12)}[type];const badge=mesh(badgeGeometry,pale,0,1.48,.79);badge.name='Elemental sigil';body.add(badge);
- const elements=new T.Group();elements.name='Elemental details';body.add(elements);
- if(type==='water'){for(let i=0;i<7;i++){const b=mesh(new T.SphereGeometry(.07+i%3*.04,10,8),new T.MeshPhysicalMaterial({color:0xb3efff,transparent:true,opacity:.65,metalness:.1,roughness:.1}),Math.sin(i*2)*.9,1.3+i%3*.5,Math.cos(i*2)*.8);elements.add(b);}const wave=mesh(new T.TorusGeometry(.78,.06,6,32),pale,0,1.0,0);wave.rotation.x=Math.PI/2;elements.add(wave);}
- if(type==='ice'){for(let i=0;i<6;i++){const spike=mesh(new T.ConeGeometry(.16,.8,4),pale,Math.sin(i)*.55,2.35+Math.cos(i)*.12,Math.cos(i)*.5);spike.rotation.z=Math.sin(i)*.3;elements.add(spike);}for(const sign of [-1,1]){const fin=mesh(new T.OctahedronGeometry(.37,0),bodyMat,sign*.9,1.5,-.2);fin.scale.set(.6,1.3,.4);elements.add(fin);}}
- if(type==='storm'){for(let i=0;i<4;i++)elements.add(mesh(new T.SphereGeometry(.37,12,8),bodyMat,Math.sin(i*1.7)*.52,2.1+Math.cos(i)*.15,Math.cos(i*1.7)*.4));for(const sign of [-1,1]){for(let j=0;j<3;j++){const bolt=mesh(new T.BoxGeometry(.09,.35,.07),pale,sign*(.9+j*.03),2.25-j*.27,.05);bolt.rotation.z=sign*(j%2?.55:-.55);elements.add(bolt);}}}
- if(type==='nature'){const leaves=new T.MeshStandardMaterial({color:0x306f3c,roughness:.6});for(let i=0;i<7;i++){const leaf=mesh(new T.SphereGeometry(.35,12,8),leaves,Math.sin(i)*.72,.88,Math.cos(i)*.6-.25);leaf.scale.set(.45,.7,.3);leaf.rotation.z=Math.sin(i)*.6;elements.add(leaf);}for(let i=0;i<5;i++){const petal=mesh(new T.SphereGeometry(.2,10,8),gold,Math.sin(i*1.26)*.25,2.33,Math.cos(i*1.26)*.25);petal.scale.set(1,.35,1);elements.add(petal);}}
- if(type==='shadow'){const halo=mesh(new T.TorusGeometry(.74,.055,7,40),bodyMat,0,2.95,0);halo.rotation.x=Math.PI/2;elements.add(halo);for(let i=0;i<5;i++){const veil=mesh(new T.ConeGeometry(.2,.65,5),bodyMat,(i-2)*.24,.82,-.1);veil.rotation.z=Math.PI;elements.add(veil);}}
- if(type==='fire'){for(let i=0;i<5;i++){const spark=mesh(new T.ConeGeometry(.09,.42,6),pale,Math.sin(i*1.5)*.85,2.0+(i%3)*.25,Math.cos(i*1.5)*.6);elements.add(spark);}}
- const hat=new T.Group();hat.name='Cosmetic headwear';body.add(hat);
- if(cosmetics.hat==='crown'){const band=mesh(new T.TorusGeometry(.53,.065,8,24),headMetal,0,2.8,0);band.rotation.x=Math.PI/2;hat.add(band);for(let i=0;i<6;i++)hat.add(mesh(new T.ConeGeometry(.1,.32,4),headMetal,Math.sin(i*Math.PI/3)*.53,2.98,Math.cos(i*Math.PI/3)*.53));}
- if(cosmetics.hat==='wizard'){const cloth=new T.MeshStandardMaterial({color:0x275567,roughness:.6});const brim=mesh(new T.CylinderGeometry(.87,.87,.07,24),cloth,0,2.8,0);hat.add(brim);const tip=mesh(new T.ConeGeometry(.5,1.3,20),cloth,.1,3.4,0);tip.rotation.z=-.18;hat.add(tip);hat.add(mesh(new T.OctahedronGeometry(.13),headMetal,.05,3.3,.36));}
- if(cosmetics.hat==='horns'){for(const sign of [-1,1]){const stem=mesh(new T.CylinderGeometry(.055,.08,.8,7),headMetal,sign*.6,2.9,0);stem.rotation.z=-sign*.4;hat.add(stem);for(let j=0;j<2;j++){const branch=mesh(new T.CylinderGeometry(.025,.05,.3,6),headMetal,sign*(.62+j*.12),3.05+j*.2,0);branch.rotation.z=sign*.8;hat.add(branch);}}}
- const crownHeight={fire:3.12,water:2.88,wind:2.8,earth:2.48,ice:2.8,storm:2.58,nature:2.38,shadow:3.02}[type];hat.position.y=crownHeight-2.8;hat.scale.x=type==='earth'?1.18:type==='shadow'?.85:1;
- const board=new T.Group();board.name=mount==='broom'?'Runic broom':mount==='carpet'?'Woven flying carpet':mount==='surfshield'?'Bulwark surfing shield':'Rune shield';g.add(board);
- if(mount==='shield'){
-  const plate=mesh(new T.CylinderGeometry(1.05,.95,.15,6),new T.MeshStandardMaterial({color:0x345864,metalness:.55,roughness:.45}),0,.28,0);plate.scale.z=1.35;board.add(plate);
-  const rim=mesh(new T.TorusGeometry(.97,.06,6,6),gold,0,.4,0);rim.rotation.x=Math.PI/2;rim.scale.y=1.35;board.add(rim);
-  const rune=mesh(new T.TorusGeometry(.47,.035,5,3),pale,0,.41,.08);rune.rotation.x=Math.PI/2;board.add(rune);
- }else if(mount==='broom'){
-  const wood=new T.MeshStandardMaterial({color:0x78573c,roughness:.85});
-  const shaft=mesh(new T.CylinderGeometry(.065,.08,3.5,8),wood,0,.4,0);shaft.rotation.x=Math.PI/2;board.add(shaft);
-  const bristle=mesh(new T.ConeGeometry(.47,1.1,9),gold,0,.42,-1.4);bristle.rotation.x=Math.PI/2;board.add(bristle);
-  for(let i=0;i<3;i++){const ring=mesh(new T.TorusGeometry(.2,.055,5,12),gold,0,.4,-.8+i*.3);board.add(ring);}
- }
- if(mount==='shield'){board.children[0].material.transparent=true;board.children[0].material.opacity=.48;board.children[0].material.depthWrite=false;for(let i=0;i<8;i++){const rune=mesh(new T.TorusGeometry(.12,.023,4,3),pale,Math.sin(i*Math.PI/4)*.7,.43,Math.cos(i*Math.PI/4)*.9);rune.rotation.x=Math.PI/2;rune.rotation.z=i*.7;board.add(rune);}}
- if(mount==='surfshield'){const wood=new T.MeshStandardMaterial({color:0x61452f,roughness:.9});for(let i=-2;i<=2;i++)board.add(mesh(new T.BoxGeometry(.35,.14,2.4-Math.abs(i)*.28),wood,i*.35,.3,0));for(const z of [-.8,.8])board.add(mesh(new T.BoxGeometry(1.65,.07,.12),gold,0,.42,z));board.add(mesh(new T.SphereGeometry(.25,16,8),gold,0,.4,0));for(const x of [-.65,.65])for(const z of [-.8,0,.8])board.add(mesh(new T.SphereGeometry(.05,8,6),gold,x,.47,z));}
- if(mount==='carpet'){const cloth=new T.MeshStandardMaterial({color:0x733b30,roughness:.98}),edge=new T.MeshStandardMaterial({color:0xd1a65d,roughness:.72}),thread=new T.MeshStandardMaterial({color:0xe2c17b,roughness:.85});board.add(mesh(new T.BoxGeometry(1.9,.09,2.75),cloth,0,.3,0));for(const x of [-.82,.82])board.add(mesh(new T.BoxGeometry(.055,.035,2.72),edge,x,.36,0));for(const z of [-1.31,1.31]){board.add(mesh(new T.BoxGeometry(1.86,.035,.075),edge,0,.36,z));for(let i=-4;i<=4;i++){const stitch=mesh(new T.BoxGeometry(.035,.025,.45),thread,i*.2,.382,z*.72);stitch.rotation.y=(i%2?-.18:.18);board.add(stitch);}}for(const sign of [-1,1])for(let i=-4;i<=4;i++){const fringe=mesh(new T.CylinderGeometry(.027,.045,.4,6),i%2?thread:edge,i*.2,.3,sign*1.52);fringe.rotation.x=sign*Math.PI/2;fringe.rotation.z=(i%2?-.12:.12);fringe.name='Carpet fringe laid flat';board.add(fringe);}}
- if(mount==='broom'){const wood=new T.MeshStandardMaterial({color:0x967244,roughness:1});for(let i=0;i<42;i++){const a=i*2.399,dir=new T.Vector3(Math.cos(a)*.42,.42+Math.sin(a)*.18,-.89).normalize(),bristle=mesh(new T.CylinderGeometry(.012,.036,1.32,6),wood,Math.cos(a)*.12,.42+Math.sin(a)*.12,-1.52);bristle.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);board.add(bristle);}for(let i=0;i<7;i++)board.add(mesh(new T.OctahedronGeometry(.035),pale,0,.49,.2+i*.16));}
- // Tiny seams, freckles and a back crest add detail without crowding the face.
- for(let i=0;i<12;i++){const a=i*2.4;body.add(mesh(new T.SphereGeometry(.025,6,4),pale,Math.sin(a)*.65,1.15+(i%4)*.24,-Math.abs(Math.cos(a))*.55));}
- const glow=new T.Mesh(new T.CircleGeometry(1.3,32),new T.MeshBasicMaterial({color:r.color,transparent:true,opacity:.12,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.y=.02;g.add(glow);
- const motes=new T.Group();motes.name='Orbiting magic';g.add(motes);for(let i=0;i<9;i++){const trailColor=COSMETICS.trails.find(c=>c.id===cosmetics.trail)?.color||r.color;const spark=mesh(cosmetics.trail==='starlight'?new T.OctahedronGeometry(.09):cosmetics.trail==='aurora'?new T.TorusGeometry(.1,.02,4,12):new T.SphereGeometry(.05+(i%3)*.025,6,4),new T.MeshBasicMaterial({color:trailColor}));motes.add(spark);}
- const ward=new T.Mesh(new T.SphereGeometry(1.5,20,12),new T.MeshBasicMaterial({color:0x83dce7,transparent:true,opacity:.15,wireframe:true,depthWrite:false}));ward.position.y=1.4;ward.visible=false;ward.name='Ward bubble';g.add(ward);const exhaust=new T.Group();exhaust.name='Boost exhaust';g.add(exhaust);for(const sign of [-1,1]){const flame=mesh(new T.ConeGeometry(.25,2,10),new T.MeshBasicMaterial({color:r.color,transparent:true,opacity:.65}),sign*.65,.3,-1.8);flame.rotation.x=-Math.PI/2;exhaust.add(flame);}exhaust.visible=false;g.userData={size:WISP_SIZES[type],body,motes,elements,hat,element:type,board,ward,exhaust,eyes,hands,badge,collar};return g;
+// Scenery props for the race courses. Wisps live in wisps.js and Gerald in gerald.js.
+import * as T from "./vendor/three.module.js";
+export { createWisp, animateWisp, tickWisps } from "./wisps.js";
+export { createWizard, animateWizard } from "./gerald.js";
+const gold = new T.MeshStandardMaterial({ color: 0xd8b16b, metalness: 0.65, roughness: 0.35 });
+const dark = new T.MeshStandardMaterial({ color: 0x19333a, roughness: 0.55 });
+function mesh(geometry, material, x = 0, y = 0, z = 0) {
+  const m = new T.Mesh(geometry, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
 }
-export function animateWisp(g,time,state={}){if(typeof state==='boolean')state={boost:state};const {body,motes,elements,board,exhaust,eyes,hands,badge,collar}=g.userData,drift=state.drifting?Math.sign(state.driftSign||0):0,attack=state.attack>0?Math.sin((1-state.attack/.55)*Math.PI):0,hit=state.stun>0?Math.sin(time*38)*Math.min(.32,state.stun*.3):0;body.position.y=Math.sin(time*2.5)*.12+(state.y>0?Math.sin(state.trickSpin||time)*.1:0);body.rotation.z=Math.sin(time*1.4)*.025+drift*.19+attack*.08+hit;body.rotation.x=state.y>0?Math.sin(state.trickSpin||time)*.22:state.boost>0?-.13-attack*.15:-attack*.2+hit*.35;body.rotation.y=attack*.16+Math.sin(time*.65)*.025;const squash=state.y>0?1.035:state.stun>0?.94:1;body.scale.set(1/squash,squash,1);board.rotation.z=drift*.15;board.rotation.x=state.y>0?Math.sin(state.trickSpin||time)*.18:state.boost>0?-.08:0;board.rotation.y=state.y>0?Math.sin(state.trickSpin||time)*.12:0;board.position.y=Math.sin(time*3)*.025;
- const blink=(time%3.1)<.12||((time+1.3)%4.7)<.1;for(const eye of eyes)eye.scale.y=blink?.12:1.3;for(const hand of hands){const lead=hand.name==='right-hand',punch=attack*(lead?1:.18);hand.position.z=.12+punch*1.15;hand.position.y=1.15+punch*.2+Math.sin(time*3+(lead?0:1))* .07;hand.scale.setScalar(1+punch*.16);}
- elements.rotation.y=(g.userData.element==='water'||g.userData.element==='fire'?Math.sin(time*.7)*.16:0)+drift*.06;badge.rotation.y=time*(state.boost>0?2.8:1.1);badge.scale.setScalar(1+attack*.25+Math.sin(time*4)*.04);collar.rotation.y=Math.sin(time*.8)*.08;exhaust.visible=state.boost>0;exhaust.scale.set(1,1,.8+Math.sin(time*35)*.12);
- motes.children.forEach((p,i)=>{const a=time*(state.boost>0?2.1:.8)+i*2.4;if(state.boost>0||state.drifting||state.attack>0){const side=Math.sin(a)*(.7+attack*.2);p.position.set(side,.25+(i%3)*.2,-1.2-(i/9)*3);p.scale.setScalar(state.boost>0?2.2:state.attack>0?1.8:1.4);}else{p.position.set(Math.sin(a)*1.25,.4+(i%5)*.55,Math.cos(a)*1.25);p.scale.setScalar(1);}});} 
-
-export function createWizard(){
- const g=new T.Group();g.name='Gerald · 3D race wizard';
- const robe=new T.MeshStandardMaterial({color:0x35483b,roughness:.9,flatShading:true}),cloak=new T.MeshStandardMaterial({color:0x52634a,roughness:.84,flatShading:true}),hatMat=new T.MeshStandardMaterial({color:0x303b32,roughness:.88,flatShading:true}),skin=new T.MeshStandardMaterial({color:0xc99b6e,roughness:.82}),beardMat=new T.MeshStandardMaterial({color:0xd7c7a4,roughness:.9,flatShading:true}),leather=new T.MeshStandardMaterial({color:0x68482e,roughness:.92}),brass=new T.MeshStandardMaterial({color:0xc39a57,metalness:.58,roughness:.38}),dark=new T.MeshStandardMaterial({color:0x24271f,roughness:.7}),eye=new T.MeshStandardMaterial({color:0xd8c78e,emissive:0x554522,emissiveIntensity:.16});
- const body=new T.Group();body.name='Robed body';g.add(body);
- body.add(mesh(new T.CylinderGeometry(.25,.58,1.68,12,3),robe,0,.95,0));body.add(mesh(new T.ConeGeometry(.71,.64,12,2),cloak,0,.53,0));
- const hem=mesh(new T.TorusGeometry(.56,.045,7,24),brass,0,.25,0);hem.rotation.x=Math.PI/2;body.add(hem);
- body.add(mesh(new T.BoxGeometry(.65,.13,.12),leather,0,1.25,.28));const buckle=mesh(new T.BoxGeometry(.14,.14,.06),brass,0,1.25,.36);buckle.name='Worn brass buckle';body.add(buckle);
- body.add(mesh(new T.SphereGeometry(.43,16,12),cloak,0,1.7,0));
- const head=mesh(new T.SphereGeometry(.32,24,18),skin,0,2.28,.04);head.name='Wizard face';head.scale.set(.88,1.08,.86);g.add(head);
- for(const sign of [-1,1]){g.add(mesh(new T.SphereGeometry(.045,12,8),eye,sign*.12,2.32,.32));g.add(mesh(new T.CapsuleGeometry(.035,.1,3,6),dark,sign*.12,2.38,.34));const brow=mesh(new T.CylinderGeometry(.025,.035,.17,6),leather,sign*.12,2.47,.32);brow.rotation.z=sign*.12;g.add(brow);g.add(mesh(new T.SphereGeometry(.065,10,8),skin,sign*.31,2.26,.02));}
- const nose=mesh(new T.SphereGeometry(.075,10,8),skin,0,2.21,.36);nose.scale.set(.72,.85,1);g.add(nose);
- const beard=mesh(new T.ConeGeometry(.34,.92,9,2),beardMat,0,1.72,.18);beard.rotation.x=Math.PI;beard.name='Braided pointed beard';g.add(beard);
- for(const sign of [-1,1]){const curl=mesh(new T.CapsuleGeometry(.105,.24,4,8),beardMat,sign*.14,1.99,.36);curl.rotation.z=sign*.78;g.add(curl);}
- const brim=mesh(new T.CylinderGeometry(.59,.59,.095,24),hatMat,0,2.63,0);brim.name='Broad battered hat brim';g.add(brim);const crown=mesh(new T.ConeGeometry(.4,1.05,11,2),hatMat,.02,3.16,-.02);crown.rotation.z=-.12;crown.name='Wizard hat';g.add(crown);const hatBand=mesh(new T.TorusGeometry(.365,.055,7,20),leather,0,2.82,0);hatBand.rotation.x=Math.PI/2;g.add(hatBand);g.add(mesh(new T.OctahedronGeometry(.095,1),brass,.03,2.86,.33));
- const arms=[];for(const sign of [-1,1]){const arm=new T.Group();arm.position.set(sign*.38,1.85,.01);arm.name=sign<0?'Waving sleeve':'Staff sleeve';const sleeve=mesh(new T.CapsuleGeometry(.12,.48,4,8),robe,sign*.04,-.27,0);sleeve.rotation.z=-sign*.24;arm.add(sleeve);const cuff=mesh(new T.TorusGeometry(.13,.035,6,12),brass,sign*.07,-.55,0);cuff.rotation.z=Math.PI/2;arm.add(cuff);arm.add(mesh(new T.SphereGeometry(.105,10,8),skin,sign*.1,-.64,.04));g.add(arm);arms.push(arm);}
- const staff=new T.Group();staff.name='Oak staff with rune crystal';staff.position.set(.82,.2,-.08);const shaft=mesh(new T.CylinderGeometry(.045,.075,2.25,8),leather,0,1,0);shaft.rotation.z=-.08;staff.add(shaft);for(const y of [.38,1.74,2.04]){const ferrule=mesh(new T.TorusGeometry(.08,.025,5,10),brass,0,y,0);ferrule.rotation.x=Math.PI/2;staff.add(ferrule);}const crystal=mesh(new T.OctahedronGeometry(.2,1),new T.MeshStandardMaterial({color:0x89b7a0,emissive:0x335540,emissiveIntensity:.7,metalness:.18,roughness:.27}),0,2.23,0);crystal.name='Muted green rune crystal';staff.add(crystal);for(let i=0;i<3;i++){const rune=mesh(new T.TorusGeometry(.12+i*.018,.018,5,16),brass,0,2.22+i*.04,0);rune.rotation.x=Math.PI/2+i*.6;staff.add(rune);}g.add(staff);
- g.userData={body,head,beard,hat:crown,arms,staff,crystal};return g;
+export function createArch(accent = 0xe9b965) {
+  const g = new T.Group();
+  g.name = "Rally stone gateway";
+  const stone = new T.MeshStandardMaterial({ color: 0x969285, roughness: 0.94 });
+  for (const sign of [-1, 1]) {
+    g.add(mesh(new T.BoxGeometry(1.7, 7, 1.8), stone, sign * 7, 3.5, 0));
+    g.add(mesh(new T.BoxGeometry(2.3, 0.5, 2.2), gold, sign * 7, 6.6, 0));
+  }
+  g.add(mesh(new T.BoxGeometry(15.8, 1.2, 1.8), stone, 0, 7.6, 0));
+  for (let i = -5; i <= 5; i += 2) {
+    const banner = mesh(
+      new T.BoxGeometry(0.8, 1.5, 0.1),
+      new T.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.2 }),
+      i,
+      6.4,
+      0.95,
+    );
+    g.add(banner);
+  }
+  return g;
 }
-export function animateWizard(g,time,speaking=false){const {body,head,beard,hat,arms,staff,crystal}=g.userData;body.position.y=Math.sin(time*1.7)*.045;body.rotation.z=Math.sin(time*.6)*.018;head.rotation.y=Math.sin(time*.8)*.09+(speaking?Math.sin(time*5)*.04:0);head.rotation.x=speaking?Math.sin(time*8)*.035:Math.sin(time*.7)*.015;beard.rotation.x=Math.PI+Math.sin(time*1.4)*.025;hat.rotation.z=-.12+Math.sin(time*.9)*.018;arms[0].rotation.z=(speaking?-.42:.06)+Math.sin(time*3)*.09;arms[1].rotation.z=.08+Math.sin(time*1.2)*.05;staff.rotation.z=Math.sin(time*1.1)*.035+(speaking?Math.sin(time*4)*.025:0);crystal.rotation.y=time*.65;crystal.scale.setScalar(1+Math.sin(time*2.2)*.045);}
+export function createCrystal(color = 0x65d6ff) {
+  const g = new T.Group();
+  g.name = "Arcane crystal";
+  const mat = new T.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 0.5,
+    roughness: 0.3,
+    metalness: 0.2,
+  });
+  g.add(mesh(new T.OctahedronGeometry(1, 0), mat, 0, 1, 0));
+  return g;
+}
+export function createTower(accent = 0xe9b965, roofColor = 0x3a5d62, height = 25) {
+  const g = new T.Group();
+  g.name = "Lanternwatch tower";
+  const stone = new T.MeshStandardMaterial({ color: 0xb0aaa0, roughness: 0.9 });
+  g.add(mesh(new T.CylinderGeometry(3, 3.6, height, 8), stone, 0, height / 2, 0));
+  g.add(
+    mesh(
+      new T.ConeGeometry(4.1, 8, 8),
+      new T.MeshStandardMaterial({ color: roofColor, roughness: 0.8 }),
+      0,
+      height + 4,
+      0,
+    ),
+  );
+  for (let j = 0; j < 4; j++) {
+    const window = mesh(
+      new T.BoxGeometry(0.7, 1.7, 0.1),
+      new T.MeshBasicMaterial({ color: accent }),
+      Math.sin((j * Math.PI) / 2) * 3.05,
+      height * 0.65,
+      Math.cos((j * Math.PI) / 2) * 3.05,
+    );
+    window.rotation.y = (j * Math.PI) / 2;
+    g.add(window);
+  }
+  return g;
+}
+export function createTree() {
+  const g = new T.Group();
+  g.name = "Lanternwood pine";
+  const wood = new T.MeshStandardMaterial({ color: 0x56453a, roughness: 1 }),
+    leaf = new T.MeshStandardMaterial({ color: 0x315c35, roughness: 1, flatShading: true });
+  g.add(mesh(new T.CylinderGeometry(0.3, 0.55, 7, 5), wood, 0, 3.5, 0));
+  g.add(mesh(new T.ConeGeometry(4, 9, 7), leaf, 0, 8, 0));
+  g.add(mesh(new T.ConeGeometry(3, 7, 7), leaf, 0, 11, 0));
+  return g;
+}
+export function createLantern(accent = 0xe9b965) {
+  const g = new T.Group();
+  g.name = "Arcane track lantern";
+  g.add(mesh(new T.CylinderGeometry(0.08, 0.12, 3.5, 6), dark, 0, 1.7, 0));
+  g.add(
+    mesh(
+      new T.OctahedronGeometry(0.43),
+      new T.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.4 }),
+      0,
+      3.7,
+      0,
+    ),
+  );
+  return g;
+}
 
-export function createArch(accent=0xe9b965){const g=new T.Group();g.name='Rally stone gateway';const stone=new T.MeshStandardMaterial({color:0x969285,roughness:.94});for(const sign of [-1,1]){g.add(mesh(new T.BoxGeometry(1.7,7,1.8),stone,sign*7,3.5,0));g.add(mesh(new T.BoxGeometry(2.3,.5,2.2),gold,sign*7,6.6,0));}g.add(mesh(new T.BoxGeometry(15.8,1.2,1.8),stone,0,7.6,0));for(let i=-5;i<=5;i+=2){const banner=mesh(new T.BoxGeometry(.8,1.5,.1),new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.2}),i,6.4,.95);g.add(banner);}return g;}
-export function createCrystal(color=0x65d6ff){const g=new T.Group();g.name='Arcane crystal';const mat=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.5,roughness:.3,metalness:.2});g.add(mesh(new T.OctahedronGeometry(1,0),mat,0,1,0));return g;}
-export function createTower(accent=0xe9b965,roofColor=0x3a5d62,height=25){const g=new T.Group();g.name='Lanternwatch tower';const stone=new T.MeshStandardMaterial({color:0xb0aaa0,roughness:.9});g.add(mesh(new T.CylinderGeometry(3,3.6,height,8),stone,0,height/2,0));g.add(mesh(new T.ConeGeometry(4.1,8,8),new T.MeshStandardMaterial({color:roofColor,roughness:.8}),0,height+4,0));for(let j=0;j<4;j++){const window=mesh(new T.BoxGeometry(.7,1.7,.1),new T.MeshBasicMaterial({color:accent}),Math.sin(j*Math.PI/2)*3.05,height*.65,Math.cos(j*Math.PI/2)*3.05);window.rotation.y=j*Math.PI/2;g.add(window);}return g;}
-export function createTree(){const g=new T.Group();g.name='Lanternwood pine';const wood=new T.MeshStandardMaterial({color:0x56453a,roughness:1}),leaf=new T.MeshStandardMaterial({color:0x315c35,roughness:1,flatShading:true});g.add(mesh(new T.CylinderGeometry(.3,.55,7,5),wood,0,3.5,0));g.add(mesh(new T.ConeGeometry(4,9,7),leaf,0,8,0));g.add(mesh(new T.ConeGeometry(3,7,7),leaf,0,11,0));return g;}
-export function createLantern(accent=0xe9b965){const g=new T.Group();g.name='Arcane track lantern';g.add(mesh(new T.CylinderGeometry(.08,.12,3.5,6),dark,0,1.7,0));g.add(mesh(new T.OctahedronGeometry(.43),new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.4}),0,3.7,0));return g;}
-
-export function createHouse(accent=0xe9b965){const g=new T.Group();g.name='Timbered roadside cottage';const plaster=new T.MeshStandardMaterial({color:0xc7b38a,roughness:1}),wood=new T.MeshStandardMaterial({color:0x49392b,roughness:1});g.add(mesh(new T.BoxGeometry(7,6,6),plaster,0,3,0));const roof=mesh(new T.ConeGeometry(6,4,4),wood,0,8,0);roof.rotation.y=Math.PI/4;g.add(roof);for(const x of [-3.4,0,3.4])g.add(mesh(new T.BoxGeometry(.2,6,.2),wood,x,3,3.05));for(const y of [1,3.5,5.8])g.add(mesh(new T.BoxGeometry(7,.2,.2),wood,0,y,3.05));g.add(mesh(new T.BoxGeometry(1.3,2.4,.2),wood,0,1.2,3.1));for(const x of [-2,2])g.add(mesh(new T.BoxGeometry(.9,1.2,.12),new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.4}),x,4.4,3.12));g.add(mesh(new T.BoxGeometry(.8,3,.8),wood,2.5,8,-1));return g;}
-export function createBulwark(accent){const g=createTower(accent,0x464d46,16);g.name='Castle bulwark';const stone=new T.MeshStandardMaterial({color:0x8d8979,roughness:1});for(let i=0;i<8;i++){const a=i*Math.PI/4;g.add(mesh(new T.BoxGeometry(1,1.5,1),stone,Math.sin(a)*3,16,Math.cos(a)*3));}return g;}
+export function createHouse(accent = 0xe9b965) {
+  const g = new T.Group();
+  g.name = "Timbered roadside cottage";
+  const plaster = new T.MeshStandardMaterial({ color: 0xc7b38a, roughness: 1 }),
+    wood = new T.MeshStandardMaterial({ color: 0x49392b, roughness: 1 });
+  g.add(mesh(new T.BoxGeometry(7, 6, 6), plaster, 0, 3, 0));
+  const roof = mesh(new T.ConeGeometry(6, 4, 4), wood, 0, 8, 0);
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+  for (const x of [-3.4, 0, 3.4]) g.add(mesh(new T.BoxGeometry(0.2, 6, 0.2), wood, x, 3, 3.05));
+  for (const y of [1, 3.5, 5.8]) g.add(mesh(new T.BoxGeometry(7, 0.2, 0.2), wood, 0, y, 3.05));
+  g.add(mesh(new T.BoxGeometry(1.3, 2.4, 0.2), wood, 0, 1.2, 3.1));
+  for (const x of [-2, 2])
+    g.add(
+      mesh(
+        new T.BoxGeometry(0.9, 1.2, 0.12),
+        new T.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.4 }),
+        x,
+        4.4,
+        3.12,
+      ),
+    );
+  g.add(mesh(new T.BoxGeometry(0.8, 3, 0.8), wood, 2.5, 8, -1));
+  return g;
+}
+export function createBulwark(accent) {
+  const g = createTower(accent, 0x464d46, 16);
+  g.name = "Castle bulwark";
+  const stone = new T.MeshStandardMaterial({ color: 0x8d8979, roughness: 1 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    g.add(mesh(new T.BoxGeometry(1, 1.5, 1), stone, Math.sin(a) * 3, 16, Math.cos(a) * 3));
+  }
+  return g;
+}

@@ -202,7 +202,7 @@ export class RallyAudio {
     this.reverbIn = c.createGain();
     this.reverbIn.connect(pre).connect(this.reverb);
     const rvMusic = c.createGain(); rvMusic.gain.value = 0.9;
-    this.reverb.connect(rvMusic).connect(this.musicTone);
+    this.reverb.connect(rvMusic).connect(this.music); // through the music fader, so mute silences reverb tails too
     this.fxReverbIn = c.createGain();
     const fxPre = c.createDelay(0.1); fxPre.delayTime.value = 0.01;
     const fxRv = c.createConvolver(); fxRv.buffer = this.makeImpulse(1.4);
@@ -707,17 +707,28 @@ export class RallyAudio {
     const m = this.music.gain, lvl = this.musicLevel();
     m.cancelScheduledValues(t); m.setValueAtTime(lvl, t); m.linearRampToValueAtTime(lvl * 0.45, t + 0.05); m.setTargetAtTime(lvl, t + d, 0.25);
   }
+  // Ram's-horn (shofar) call for GO: a raw, nasal blast that scoops up, cracks to its fifth and wavers.
   horn(t) {
-    const out = this.fxOut(0, 0.4);
-    for (const [mult, v] of [[1, 0.3], [1.5, 0.18], [2, 0.12]]) {
-      const g = this.context.createGain(), lp = this.filter("lowpass", 500, 1.5), f = 146.83 * mult;
-      for (const det of [-6, 6]) this.osc("sawtooth", f * 0.75, t, t + 1.4, lp, det).frequency.exponentialRampToValueAtTime(f, t + 0.16);
-      lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(3000, t + 0.2); lp.frequency.exponentialRampToValueAtTime(1300, t + 1.1);
-      lp.connect(g).connect(out);
-      this.env(g, t, 1.05, v, 0.06, 0.3);
+    const c = this.context, out = this.fxOut(0, 0.45), f0 = 207.65, end = t + 2.3, src = c.createGain();
+    const oscs = [this.osc("sawtooth", f0, t, end, src, -9), this.osc("sawtooth", f0, t, end, src, 8), this.osc("square", f0, t, end, src)];
+    for (const o of oscs) {
+      const f = o.frequency;
+      f.setValueAtTime(f0 * 0.78, t); f.exponentialRampToValueAtTime(f0, t + 0.16);
+      f.setValueAtTime(f0, t + 0.6); f.exponentialRampToValueAtTime(f0 * 1.55, t + 0.68); f.exponentialRampToValueAtTime(f0 * 1.5, t + 0.8);
+      f.setValueAtTime(f0 * 1.5, t + 1.62); f.exponentialRampToValueAtTime(f0 * 1.36, t + 2.05);
     }
-    this.hit("taiko", t, 1, out); this.hit("crash", t, 1, out); this.hit("taiko", t + 0.2, 0.7, out);
-    this.duckMusic(t, 1.1);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.2; lg.gain.value = 6;
+    lfo.connect(lg); oscs.forEach((o) => lg.connect(o.detune)); lfo.start(t); lfo.stop(end);
+    const ws = c.createWaveShaper(), drive = c.createGain(), g = c.createGain();
+    ws.curve = this.distCurve; drive.gain.value = 1.8;
+    src.connect(this.filter("highpass", 170, 0.7)).connect(this.filter("peaking", 760, 2.4, 9)).connect(this.filter("peaking", 1850, 3, 6)).connect(drive).connect(ws).connect(this.filter("lowpass", 3400, 0.8)).connect(g).connect(out);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34, t + 0.09); g.gain.linearRampToValueAtTime(0.3, t + 0.58);
+    g.gain.linearRampToValueAtTime(0.16, t + 0.65); g.gain.linearRampToValueAtTime(0.38, t + 0.8); g.gain.setValueAtTime(0.36, t + 1.6); g.gain.linearRampToValueAtTime(0.0001, t + 2.15);
+    const br = c.createGain();
+    br.gain.setValueAtTime(0.0001, t); br.gain.linearRampToValueAtTime(0.05, t + 0.06); br.gain.setValueAtTime(0.05, t + 1.9); br.gain.linearRampToValueAtTime(0.0001, t + 2.15);
+    this.noiseSrc(t, end, this.filter("bandpass", 1300, 1)).connect(br).connect(out);
+    this.hit("taiko", t, 1, out); this.hit("taiko", t + 0.68, 0.8, out); this.hit("crash", t + 0.68, 0.9, out);
+    this.duckMusic(t, 1.9);
   }
   spell(item, t) {
     const c = this.context, out = this.fxOut(0, 0.35), tones = SPELL_TONES[item] || [600];
