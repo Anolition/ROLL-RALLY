@@ -7,6 +7,7 @@ test('production build includes the app modules, renderer, and generated models 
   const info=await stat(file);assert.ok(info.isFile()&&info.size>0,`${file} is missing from the deployable build`);
  }
  const html=await readFile('dist/index.html','utf8');assert.match(html,/<script type="module" src="app\.js"><\/script>/);
+ assert.match(html,/id="wizard-canvas"/);assert.match(html,/id="course-preview-route"/);assert.match(html,/Selected race map preview/);
 });
 
 test('loader has a visible recovery path when a module fails or startup stalls',async()=>{
