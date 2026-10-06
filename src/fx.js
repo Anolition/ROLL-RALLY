@@ -72,7 +72,7 @@ export class Sparks {
     g.setAttribute("aSize", new T.BufferAttribute(new Float32Array(max), 1));
     g.setAttribute("aLife", new T.BufferAttribute(new Float32Array(max), 1));
     this.points = new T.Points(g, new T.ShaderMaterial({
-      uniforms: { uMap: { value: glow() }, uScale: { value: 420 } },
+      uniforms: { uMap: { value: glow() }, uScale: { value: 560 } },
       vertexShader: `attribute float aSize, aLife; attribute vec3 color; varying vec3 vC; varying float vL;
         uniform float uScale;
         void main(){ vC = color; vL = aLife; vec4 mv = modelViewMatrix * vec4(position,1.0);

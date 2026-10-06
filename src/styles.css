@@ -109,6 +109,19 @@ h2 { font-size: 40px; line-height: 0.95; color: var(--ink); }
 .logo-mini em, .logo-small em { font-style: normal; color: var(--gold); }
 .logo-mini .gem { display: grid; place-items: center; width: 40px; height: 44px; font-family: var(--ui); font-size: 15px; -webkit-text-stroke: 0; color: var(--ink); background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 3px 0 var(--ink)); }
 .top-actions { display: flex; gap: 14px; align-items: center; }
+.coins { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border: var(--outline); border-radius: 999px; background: linear-gradient(180deg, #4e2c15, #2a160b); box-shadow: 0 5px 0 var(--ink); font-family: var(--display); font-size: 24px; color: var(--gold); paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); }
+.coins .coin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff6c8, var(--gold) 50%, var(--gold-lo)); color: var(--gold-lo); font-size: 14px; -webkit-text-stroke: 0; }
+.coins.bump { animation: bump 0.6s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.3) rotate(-6deg); } }
+.gorrak-say { position: relative; margin: 4px 0 6px; padding: 10px 16px 12px; border: var(--outline); border-radius: 20px; background: linear-gradient(180deg, #d8f0b8, #9ac46a); color: var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.gorrak-say b { font-family: var(--display); font-size: 18px; color: #2a5a1a; }
+.gorrak-say p { margin: 2px 0 0; font-weight: 600; font-size: 15px; line-height: 1.35; }
+.gorrak-say.talk { animation: bump 0.4s var(--spring); }
+.cosmetic-row button.locked { background: linear-gradient(180deg, #4e2c15, #3a2010); color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
+.cosmetic-row button small { display: block; font-size: 12px; color: var(--gold-hi); }
+.cosmetic-row button.earned { background: repeating-linear-gradient(135deg, #3a2a4a 0 10px, #2a1e38 10px 20px); color: #d8c2ff; text-shadow: 0 2px 0 var(--ink); }
+.mount-picker button.signature { background: linear-gradient(180deg, #fff2a8, #ffcc3d); }
+.mount-picker button.signature.active { background: linear-gradient(180deg, var(--plum-hi), var(--plum)); }
 .chip { display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px; background: linear-gradient(180deg, #a06a3a, var(--wood-lo)); box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 #ffd9a840; font-weight: 600; border-radius: 999px; }
 .chip:hover { transform: translateY(-2px) scale(1.03); }
 .profile-avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff, var(--gold) 45%, var(--gold-lo)); color: var(--ink); font-weight: 700; }
@@ -122,10 +135,16 @@ main { position: fixed; inset: 0; }
 #title { display: grid; place-items: center; }
 .title-card { text-align: center; margin-top: -4vh; }
 .logo { display: flex; align-items: baseline; justify-content: center; gap: 0.08em; font-size: clamp(84px, 13vw, 190px); line-height: 0.85; filter: drop-shadow(0 12px 0 var(--ink)) drop-shadow(0 30px 40px #000c); }
-.logo span { display: inline-block; paint-order: stroke fill; -webkit-text-stroke: 14px var(--ink); animation: wobble 3.2s ease-in-out infinite; }
-.logo-roll { color: var(--cream); background: linear-gradient(180deg, #fffbe8 20%, #ffd76a 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.logo-rally { color: var(--gold); background: linear-gradient(180deg, var(--gold-hi) 10%, var(--gold) 55%, var(--gold-lo)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation-delay: -1.2s !important; }
-.logo-amp { font-size: 0.55em; color: var(--teal); -webkit-text-fill-color: var(--teal); animation-delay: -0.6s !important; }
+.logo { letter-spacing: 0.02em; }
+/* Two layers per word: the span itself is a fat ink outline, ::after lays the gradient letters on top. */
+.logo span { position: relative; display: inline-block; color: var(--ink); -webkit-text-stroke: 18px var(--ink); animation: wobble 3.2s ease-in-out infinite; }
+.logo span::after { content: attr(data-text); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.logo-roll::after { background-image: linear-gradient(180deg, #fffbe8 20%, #ffd76a 90%); }
+.logo-rally::after { background-image: linear-gradient(180deg, var(--gold-hi) 10%, var(--gold) 55%, var(--gold-lo)); }
+.logo-amp { font-size: 0.55em; }
+.logo-amp::after { background-image: linear-gradient(180deg, #9ffff0, var(--teal)); }
+.logo-rally { animation-delay: -1.2s !important; }
+.logo-amp { animation-delay: -0.6s !important; }
 @keyframes wobble { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
 .tagline { font-family: var(--display); font-weight: 900; font-size: clamp(26px, 3vw, 40px); color: var(--gold); paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); margin: 18px 0 2px; }
 .subtag { font-size: 18px; font-weight: 600; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 14px #000; margin: 0 0 30px; }
@@ -184,6 +203,26 @@ kbd { flex: none; min-width: 44px; padding: 7px 10px; border: 3px solid var(--in
 .result-row.you { background: linear-gradient(180deg, #e6d4ff, #b896f0); }
 .result-row small { display: block; font-weight: 600; font-size: 12px; color: #6a4a2a; }
 .results-actions { display: grid; gap: 4px; margin-top: 8px; }
+
+/* online lobby */
+.menu-online { width: 100%; justify-content: flex-start; padding-left: 16px; min-height: 54px; font-size: 20px; }
+.join-row { display: flex; gap: 10px; }
+.join-row input { text-transform: uppercase; letter-spacing: 0.35em; font-family: var(--display); font-size: 28px; text-align: center; }
+.join-row .btn { margin-top: 0; width: auto; }
+.room-code { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin: 8px 0 12px; padding: 10px 18px; border: var(--outline); border-radius: 20px; background: linear-gradient(180deg, var(--parch), var(--parch-dark)); color: var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.room-code span { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6a4a2a; }
+.room-code strong { font-family: var(--display); font-size: 54px; line-height: 1; letter-spacing: 0.18em; }
+.room-code .link-btn { color: var(--plum); text-shadow: none; }
+.room-players { display: grid; gap: 8px; }
+.room-player { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(180deg, #6e4224, #4e2c15); box-shadow: 0 4px 0 var(--ink); }
+.room-player .orb { width: 42px; height: 42px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font-size: 20px; color: #fff; text-shadow: 0 2px 0 var(--ink); background: radial-gradient(circle at 35% 30%, #ffffffaa 0 10%, transparent 35%), var(--c); }
+.room-player b { display: block; font-size: 17px; text-shadow: 0 2px 0 var(--ink); }
+.room-player small { color: #f3e2c0; font-weight: 600; }
+.room-player .status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 2px solid var(--ink); background: #3a2a1a; color: var(--gold); }
+.room-player .status.p2p { background: #2a6a3a; color: #d8ffd0; }
+.room-player .status.relay { background: #6a4a1a; color: #ffe0a0; }
+.room-player.empty { opacity: 0.55; }
+body.online .solo-only, body:not(.online) .online-only { display: none !important; }
 
 /* course select — the 3D flyover is the map, keep the middle clear */
 .course-layout { position: absolute; inset: 0; padding: 22px clamp(16px, 3.5vw, 50px) 22px; display: flex; flex-direction: column; background: linear-gradient(180deg, #120a06b0 0%, transparent 26%, transparent 58%, #120a06c8 78%, #120a06f0 100%); }

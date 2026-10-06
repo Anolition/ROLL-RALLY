@@ -525,6 +525,7 @@ export class RallyAudio {
       this.hit(t.drums.taiko ? "taiko" : t.drums.bodhran ? "bodhran" : "tom", at, 0.6 + (s - 12) * 0.12, ch.perc);
       this.hit("snare", at, 0.35 + (s - 12) * 0.15, ch.snare);
     }
+    if (!racing) this.tavernStep(at);
     if (racing && !lite && s === 0 && Math.random() < 0.5) this.ambient(at + Math.random() * barLen * 0.8);
   }
   instrument(name, f, at, dur, dest, v = 1) {
@@ -589,6 +590,59 @@ export class RallyAudio {
     L.bedF = this.filter("bandpass", 500, 0.5); L.bedG = c.createGain(); L.bedG.gain.value = 0;
     const bedLfo = c.createOscillator(), bedLg = c.createGain(); bedLfo.frequency.value = 0.13; bedLg.gain.value = 260; bedLfo.connect(bedLg).connect(L.bedF.frequency); bedLfo.start(now);
     this.noiseSrc(now, forever, L.bedF, 0.35); L.bedF.connect(L.bedG).connect(this.ambBus);
+    // Tavern ambience: four murmuring "voices" (noise through moving vowel formants), plus events from the scheduler.
+    const tv = (this.tav = { bus: c.createGain(), voices: [] });
+    tv.bus.gain.value = 0; tv.bus.connect(this.fx);
+    const tvRev = c.createGain(); tvRev.gain.value = 0.5; tv.bus.connect(tvRev).connect(this.fxReverbIn);
+    for (let i = 0; i < 4; i++) {
+      const f1 = this.filter("bandpass", 500 + i * 120, 5), f2 = this.filter("bandpass", 1300 + i * 200, 6), g = c.createGain(), mix = c.createGain();
+      g.gain.value = 0; mix.gain.value = 1;
+      const src = c.createGain(); this.noiseSrc(now, forever, src, 0.8 + i * 0.1);
+      src.connect(f1).connect(mix); src.connect(f2).connect(mix);
+      mix.connect(this.filter("lowpass", 2400)).connect(g).connect(this.panned(tv.bus, (i - 1.5) * 0.45));
+      tv.voices.push({ f1, f2, g, until: 0 });
+    }
+  }
+  tavernStep(at) {
+    const tv = this.tav;
+    if (!tv) return;
+    for (const v of tv.voices) {
+      if (at < v.until) continue;
+      const talking = Math.random() < 0.55, syl = 0.08 + Math.random() * 0.14;
+      v.f1.frequency.setTargetAtTime(350 + Math.random() * 600, at, 0.02);
+      v.f2.frequency.setTargetAtTime(900 + Math.random() * 1500, at, 0.02);
+      v.g.gain.setTargetAtTime(talking ? 0.05 + Math.random() * 0.05 : 0.004, at, 0.025);
+      v.until = at + syl + (talking ? 0 : Math.random() * 0.6);
+    }
+    if (Math.random() < 0.012) { // a mug clinks somewhere
+      const out = this.panned(this.tav.bus, (Math.random() - 0.5) * 1.6);
+      this.fmBell(2200 + Math.random() * 1400, at, 0.05, out, 2.76, 1.5, 0.3);
+      if (Math.random() < 0.5) this.fmBell(2600 + Math.random() * 900, at + 0.05, 0.035, out, 2.76, 1.5, 0.25);
+    }
+    if (Math.random() < 0.18) { // fire crackle
+      const g = this.context.createGain(); g.gain.setValueAtTime(0.03 + Math.random() * 0.05, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02);
+      this.noiseSrc(at, at + 0.03, this.filter("highpass", 1800 + Math.random() * 2000)).connect(g).connect(this.panned(this.tav.bus, -0.5));
+    }
+  }
+  // Character "voices": pitched, formant-shaped babble timed to a line of dialogue.
+  babble(who = "gerald", length = 20) {
+    if (!this.context) return;
+    const c = this.context, t0 = c.currentTime + 0.02, out = this.fxOut(who === "gorrak" ? -0.1 : -0.4, 0.15);
+    const base = who === "gorrak" ? 82 : 175, count = Math.min(14, 3 + Math.floor(length / 7)), vowels = [[700, 1100], [400, 1900], [500, 900], [300, 2200], [650, 1300]];
+    const src = c.createGain(), f1 = this.filter("bandpass", 600, 4), f2 = this.filter("bandpass", 1200, 5), g = c.createGain(), mix = c.createGain();
+    const o = this.osc("sawtooth", base, t0, t0 + count * 0.13 + 0.2, src);
+    if (who === "gorrak") this.osc("square", base * 0.5, t0, t0 + count * 0.13 + 0.2, src).detune.value = 6;
+    src.connect(f1).connect(mix); src.connect(f2).connect(mix);
+    mix.connect(g).connect(out);
+    g.gain.setValueAtTime(0.0001, t0);
+    for (let i = 0; i < count; i++) {
+      const t = t0 + i * 0.12 + Math.random() * 0.02, [a, b] = vowels[Math.floor(Math.random() * vowels.length)], pitch = base * (0.85 + Math.random() * (who === "gorrak" ? 0.25 : 0.5));
+      o.frequency.setTargetAtTime(pitch, t, 0.02);
+      f1.frequency.setTargetAtTime(a * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
+      f2.frequency.setTargetAtTime(b * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
+      g.gain.setTargetAtTime(who === "gorrak" ? 0.32 : 0.22, t, 0.012);
+      g.gain.setTargetAtTime(0.0001, t + 0.08, 0.02);
+    }
   }
   setBed() {
     const L = this.race, t = this.context.currentTime, kind = TRACKS[this.course]?.ambience;
@@ -596,6 +650,7 @@ export class RallyAudio {
     L.bedF.frequency.setTargetAtTime(f, t, 0.3);
     L.bedG.gain.setTargetAtTime(g, t, 0.4);
     L.bus.gain.setTargetAtTime(this.mode === "race" && !this.paused ? 1 : 0, t, 0.1);
+    this.tav?.bus.gain.setTargetAtTime(this.mode === "race" ? 0 : 0.8, t, 0.3);
   }
   // Called every frame by the app during a race with the player and race state.
   update(p, race) {

@@ -97,3 +97,29 @@ Performance graphics mode also lightens the band (no choir, doublings or ambienc
 - **UI** rewritten from scratch (`index.html`, `styles.css`, `app.js`): chunky Rayman-meets-D&D style, with bundled OFL fonts (Grenze Gotisch, Fredoka) in `src/fonts`.
 - **Fixes:** plain hops no longer grant a boost (only ramps and trick gates do); the mute button now silences reverb tails too; the race camera is closer (3.9 m behind instead of 5.8 m).
 - **GO call:** a synthesized ram's horn (shofar).
+
+## 0.11 — places worth racing through
+- **Set pieces** (`src/setpieces.js`) you ride *through*, anchored to stretches of each lap:
+  - **Lanternwood:** the Lanternwatch Keep (gatehouse, curtain walls, a vaulted great hall with chandeliers, a bannered courtyard, an inner gate) and a waterfall grotto you ride straight through.
+  - **Skyfall:** now genuinely in the sky. A marble sky-road with balustrades over a cloud sea, carried on floating islands; the Starfall Cascade pours through the road; the Ruined Observatory has a spinning brass orrery overhead; Cloudspire Gate spires mark the start.
+  - **Cinder Crown:** an underground lava cavern with lava channels, stalactites and glowing crystals; a lavafall and lava lake at Caldera Crossing; smoking foundry chimneys at the start.
+  - **Frostveil:** a translucent crystal ice cave with icicles, a frozen cascade with an ice arch over the road, and Mirror Lake.
+- **Taller world:** each course is ringed by tall cliffs, basalt columns, snowy peaks or floating spires.
+- **Road surfaces** change by section: flagstones, marble with gold inlay, glowing basalt, polished ice.
+- **Fixes:** wisp seams (lathe normals were split at the seam, and the wobble opened the crack); eyes sit proud of the body; the title logo outline sits behind the letters; drift sparks are bigger and denser, with a tier-coloured glow under the mount.
+
+## 0.12 — Gorrak's counter
+- **Coins:** each race pays by finishing place (60 / 40 / 25 / 15), plus 20 for a new course best. The balance shows in the top bar.
+- **Gorrak** (`src/gorrak.js`), the orc bartender, polishes mugs behind the bar and runs the shop. The wardrobe is now his counter: owned items equip with a tap, others show a price and buy with coins. Your wisp hops onto the bar to model purchases. He talks in a gruff babble voice.
+- **Victory crown:** an animated golden laurel crown, unlocked by your first win (it can't be bought). During races, a floating golden crown marks whoever is in the lead.
+- **New cosmetics:** 9 hats (victory crown, flower crown, toadstool cap, jester cap, top hat, corsair tricorn, raider helm, knight helm, saint's halo), plus new metals, trims, dice and trails (ember wake, void smoke, rainbow-cycling prism).
+- **Signature mounts:** one per wisp, offered only to that wisp (★ in the picker):
+  - Ember: cinder skillet
+  - Ripple: tidecaller shell
+  - Zephyr: pocket cloud
+  - Flint: delver's minecart
+  - Rime: hoarfrost sled
+  - Volt: tesla coilboard
+  - Briar: elder leaf
+  - Nyx: crescent moon
+- **Tavern ambience:** murmuring patrons, clinking mugs and a crackling fire in every tavern screen. Gerald also gets a wobbly wizard babble when he speaks.

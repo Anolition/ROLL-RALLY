@@ -1,7 +1,8 @@
 // Roll & Rally 0.10 — app shell: screens, tavern hub, race loop, HUD, input, profile and settings.
-import { RACERS, COURSES, COSMETICS, MOUNTS, Race, VERSION, ordinal, sectionAt, minimapPoint } from "./core.js";
+import { RACERS, COURSES, COSMETICS, MOUNTS, mountsFor, COIN_REWARDS, Race, VERSION, ordinal, sectionAt, minimapPoint } from "./core.js";
 import { RallyScene } from "./scene.js";
 import { RallyAudio } from "./audio.js";
+import { RallyNet, shareLink } from "./net.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
@@ -13,20 +14,28 @@ function read(key, fallback) {
   try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) || "{}") }; } catch { return { ...fallback }; }
 }
 const save = (key, data) => { try { localStorage.setItem(key, JSON.stringify(data)); return true; } catch { return false; } };
-const profile = read("rr-profile-v3", { name: "Rider", races: 0, wins: 0, best: 0, racer: "fire", mount: "shield", cosmetics: {}, bestByCourse: {} });
+const profile = read("rr-profile-v3", { name: "Rider", races: 0, wins: 0, best: 0, racer: "fire", mount: "shield", cosmetics: {}, bestByCourse: {}, coins: 0, owned: {} });
 if (!RACERS[profile.racer]) profile.racer = "fire";
 if (!MOUNTS.some((m) => m.id === profile.mount)) profile.mount = "shield";
 profile.cosmetics = { hat: "none", trim: "gold", trail: "element", ...profile.cosmetics };
 for (const [key, list] of [["hat", COSMETICS.hats], ["trim", COSMETICS.trims], ["trail", COSMETICS.trails], ["headwear", COSMETICS.headwear], ["dice", COSMETICS.dice]])
   if (!list.some((x) => x.id === profile.cosmetics[key])) profile.cosmetics[key] = list[0].id;
 profile.bestByCourse ||= {};
+profile.coins = Math.max(0, Math.floor(Number(profile.coins) || 0));
+profile.owned = profile.owned && typeof profile.owned === "object" ? profile.owned : {};
+const COS_KEY = { hat: "hats", trim: "trims", trail: "trails", headwear: "headwear", dice: "dice" };
+function owns(key, item) {
+  if (item.earned === "win") return profile.wins > 0;
+  return !item.price || (profile.owned[key] || []).includes(item.id);
+}
+if (!mountsFor(profile.racer).some((m) => m.id === profile.mount)) profile.mount = "shield";
 profile.name = typeof profile.name === "string" ? profile.name.slice(0, 24) || "Rider" : "Rider";
 const settings = read("rr-settings-v3", { music: 60, sfx: 75, quality: matchMedia("(pointer:coarse)").matches ? "low" : "high" });
 settings.music = Math.max(0, Math.min(100, Number(settings.music) || 0));
 settings.sfx = Math.max(0, Math.min(100, Number(settings.sfx) || 0));
 
 let scene, screen = "title", race = null, course = "wildwood", paused = false, muted = false;
-let last = performance.now(), clock = 0, accumulator = 0, geraldUntil = 0, hornUntil = 0, savedResult = false, lastCount = 0;
+let last = performance.now(), clock = 0, accumulator = 0, geraldUntil = 0, hornUntil = 0, gorrakUntil = 0, savedResult = false, lastCount = 0;
 const audio = new RallyAudio(settings);
 const keys = {};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -35,7 +44,7 @@ const clearKeys = () => { for (const k of Object.keys(keys)) delete keys[k]; };
 const heroSync = () => scene.setHero(profile.racer, profile.mount, profile.cosmetics);
 
 // ---------- screens ----------
-const RENDER = { hub: renderHub, cosmetics: renderCosmetics, course: renderCourses, profile: renderProfile, settings: renderSettings };
+const RENDER = { online: renderRoom, hub: renderHub, cosmetics: renderCosmetics, course: renderCourses, profile: renderProfile, settings: renderSettings };
 function setScreen(next) {
   screen = next;
   clearKeys();
@@ -52,6 +61,20 @@ function renderTop() {
   $("#profile-label").textContent = profile.name;
   $(".profile-avatar").textContent = profile.name.charAt(0).toUpperCase();
   $("#welcome").textContent = `Welcome back, ${profile.name}.`;
+  $("#coin-count").textContent = profile.coins;
+}
+const GORRAK = {
+  hello: ["You race. You win coin. Gorrak sells hats. Simple.", "Gorrak has shiny things. Gorrak has fair prices. Mostly fair.", "Spirit want new look? Gorrak sees you squinting at the halo."],
+  bought: ["Good choice. Gorrak would buy it too. If Gorrak was tiny and glowing.", "Coin goes in. Hat goes on. Everyone happy.", "Sold! No refunds. Orc law."],
+  broke: ["Not enough coin, little spark. Go win a race.", "Gorrak runs a tavern, not a charity. Win more races.", "That costs more than you have. Gorrak can count. Mostly."],
+  crown: ["The victory crown is not for sale. You win it. With your face. Fast."],
+};
+function gorrakSay(kind) {
+  const lines = GORRAK[kind], line = lines[Math.floor(Math.random() * lines.length)];
+  $("#gorrak-line").textContent = line;
+  const box = $(".gorrak-say"); box.classList.remove("talk"); void box.offsetWidth; box.classList.add("talk");
+  gorrakUntil = clock + 1.6 + line.length * 0.035;
+  audio.babble?.("gorrak", line.length);
 }
 function renderHub() {
   renderTop();
@@ -63,7 +86,7 @@ function renderHub() {
   $("#hero-element").textContent = r.element;
   $("#hero-desc").textContent = r.description;
   $("#hero-stats").innerHTML = ["dex", "str", "con", "arc"].map((k) => `<div class="${r[k] > 0 ? "pos" : r[k] < 0 ? "neg" : ""}"><span>${k.toUpperCase()}</span><strong>${r[k] > 0 ? "+" : ""}${r[k]}</strong></div>`).join("");
-  $$("[data-mount]").forEach((b) => { b.classList.toggle("active", b.dataset.mount === profile.mount); b.setAttribute("aria-pressed", String(b.dataset.mount === profile.mount)); });
+  $("#mount-picker").innerHTML = mountsFor(profile.racer).map((m) => `<button data-mount="${m.id}" class="${m.owner ? "signature " : ""}${m.id === profile.mount ? "active" : ""}" aria-pressed="${m.id === profile.mount}" title="${m.owner ? "Signature mount for " + r.name : m.name}">${m.owner ? "★ " : ""}${m.name}</button>`).join("");
   heroSync();
 }
 function renderCosmetics() {
@@ -71,7 +94,9 @@ function renderCosmetics() {
   $("#cosmetic-options").innerHTML = groups.map(([key, title, list]) =>
     `<div class="field-label">${title}</div><div class="cosmetic-row">${list.map((c) => {
       const swatch = key === "dice" ? c.color : typeof c.color === "number" ? "#" + c.color.toString(16).padStart(6, "0") : "";
-      return `<button data-cosmetic="${key}" data-value="${c.id}" ${swatch ? `style="--swatch:${swatch}"` : ""} class="${profile.cosmetics[key] === c.id ? "active" : ""}" aria-pressed="${profile.cosmetics[key] === c.id}">${c.name}</button>`;
+      const own = owns(key, c), state = own ? (profile.cosmetics[key] === c.id ? "active" : "") : c.earned ? "earned" : "locked";
+      const tag = own ? "" : c.earned ? "<small>Win a race</small>" : `<small>◉ ${c.price}</small>`;
+      return `<button data-cosmetic="${key}" data-value="${c.id}" ${swatch ? `style="--swatch:${swatch}"` : ""} class="${state}" aria-pressed="${profile.cosmetics[key] === c.id}">${c.name}${tag}</button>`;
     }).join("")}</div>`).join("");
   heroSync();
 }
@@ -114,11 +139,88 @@ function speak(text) {
   if (!text) return;
   $("#gerald-line").textContent = text;
   geraldUntil = clock + Math.min(5, 1.8 + text.length * 0.045);
+  audio.babble?.("gerald", text.length);
 }
 function updateGerald() {
   const talking = clock < geraldUntil;
   $("#gerald").classList.toggle("talking", talking);
   scene.gerald(clock < hornUntil ? "blow" : race?.phase === "countdown" && race.countdown < 1.6 ? "raise" : "idle", talking && clock >= hornUntil);
+}
+
+
+// ---------- online rally ----------
+const API_BASE = (document.querySelector('meta[name="rally-api"]')?.content || location.origin).replace(/\/$/, "") + "/api";
+const BOT_NAMES = ["Mosswick", "Fenn", "Aster"];
+let net = null, online = false, onlineRound = -1, sendTick = 0, resultsTimer = 0;
+const meForNet = () => ({ name: profile.name, racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics });
+const localId = (nid) => (nid === net?.pid ? "you" : nid.startsWith("ai") ? nid : "p:" + nid);
+const netId = (r) => (r.id === "you" ? net.pid : r.id.startsWith("p:") ? r.id.slice(2) : r.id);
+function ensureNet() {
+  if (net) return net;
+  net = new RallyNet(API_BASE);
+  net.on("lobby", () => { renderRoom(); maybeStartOnline(); })
+    .on("peers", renderRoom)
+    .on("error", (m) => { if (screen === "online") $("#online-message").textContent = m; })
+    .on("kicked", (m) => { $("#online-message").textContent = m; online = false; document.body.classList.remove("online"); renderRoom(); })
+    .on("start", () => maybeStartOnline())
+    .on("s", (d) => { if (!race || !online || !d?.id) return; const r = race.riders.find((x) => x.id === localId(d.id)); if (r?.remote) race.applySnapshot(r, d); })
+    .on("fx", (d) => { if (!race || !online) return; const r = race.riders.find((x) => x.id === localId(d.target)); if (r && !r.remote) race.affect(r, d.fx); })
+    .on("rod", (d) => { if (race && online && d.by !== net.pid) race.addRemoteRod(d, localId(d.by)); });
+  return net;
+}
+function renderRoom() {
+  const inRoom = !!net?.code;
+  $("#online-start").hidden = inRoom;
+  $("#online-room").hidden = !inRoom;
+  if (!inRoom) return;
+  const room = net.room, host = net.isHost;
+  $("#room-code").textContent = net.code;
+  const rows = net.players.slice().sort((a, b) => a.joined - b.joined).map((p) => {
+    const w = RACERS[p.racer] || RACERS.fire, isMe = p.pid === net.pid, peer = net.peers.get(p.pid);
+    const status = isMe ? "you" : peer ? (peer.state === "p2p" ? "p2p" : peer.state === "relay" ? "relay" : "") : "";
+    const label = isMe ? "You" : peer ? ({ p2p: "Direct", relay: "Relay", connecting: "Connecting…" })[peer.state] : "Via host";
+    return `<div class="room-player"><span class="orb" style="--c:${w.hex}">${GLYPHS[p.racer] || "✦"}</span><div><b>${esc(p.name)}${p.pid === room.host ? " ♛" : ""}</b><small>${w.name} · ${(MOUNTS.find((m) => m.id === p.mount) || MOUNTS[0]).name}</small></div><span class="status ${status}">${label}</span></div>`;
+  });
+  const bots = Math.min(room.bots, 4 - net.players.length);
+  for (let i = 0; i < bots; i++) rows.push(`<div class="room-player empty"><span class="orb" style="--c:#7a6a5a">⚙</span><div><b>${BOT_NAMES[i]}</b><small>Tavern bot</small></div><span class="status">Bot</span></div>`);
+  $("#room-players").innerHTML = rows.join("");
+  $("#host-controls").hidden = !host;
+  $("#room-courses").innerHTML = COURSES.map((c) => `<button data-room-course="${c.id}" class="${room.course === c.id ? "active" : ""}">${c.name}</button>`).join("");
+  $("#room-bots").innerHTML = [0, 1, 2, 3].map((n) => `<button data-room-bots="${n}" class="${room.bots === n ? "active" : ""}" ${n > 4 - net.players.length ? "disabled" : ""}>${n}</button>`).join("");
+  const hostName = net.players.find((p) => p.pid === room.host)?.name || "the host";
+  $("#room-wait").textContent = host ? `${COURSES.find((c) => c.id === room.course).name} · share the code, then start when everyone's in.` : `Waiting for ${hostName} to start on ${COURSES.find((c) => c.id === room.course).name}…`;
+}
+function maybeStartOnline() {
+  const room = net?.room;
+  if (!room || room.phase !== "racing" || room.round === onlineRound || !room.start) return;
+  onlineRound = room.round;
+  const humans = net.players.slice().sort((a, b) => a.joined - b.joined);
+  const used = new Set(humans.map((p) => p.racer)), spare = Object.keys(RACERS).filter((k) => !used.has(k));
+  const roster = humans.map((p, slot) => p.pid === net.pid
+    ? { id: "you", name: profile.name, racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics, kind: "local", slot }
+    : { id: "p:" + p.pid, name: p.name, racer: p.racer, mount: p.mount, cosmetics: p.cosmetics, kind: "remote", slot });
+  roster.sort((a, b) => (a.kind === "local" ? -1 : b.kind === "local" ? 1 : 0)); // the local rider must be riders[0]
+  for (let i = 0; i < Math.min(room.bots, 4 - humans.length); i++)
+    roster.push({ id: "ai" + i, name: BOT_NAMES[i], racer: spare[i * 2 % spare.length], mount: "shield", cosmetics: { hat: ["crown", "none", "wizard"][i] }, kind: net.isHost ? "bot" : "remote", slot: humans.length + i });
+  course = room.course;
+  scene.buildCourse(course);
+  race = new Race({ course, roster });
+  race.countdown = Math.max(0.6, (room.start - net.serverNow()) / 1000);
+  race.onEffect = (r, fx) => net.send("fx", { target: netId(r), fx }, true);
+  race.onRod = (rod) => net.send("rod", { s: rod.s, lane: rod.lane, grease: rod.grease, by: net.pid }, true);
+  online = true;
+  document.body.classList.add("online");
+  savedResult = false; accumulator = 0; lastCount = 0;
+  setScreen("race");
+  audio.newRace?.();
+  scene.startRace(race);
+  speak(`An online rally! ${humans.length} rider${humans.length > 1 ? "s" : ""} on the line. Try not to embarrass the tavern.`);
+}
+function sendOnlineState() {
+  if (!online || !race || !net) return;
+  if (++sendTick % 3) return; // 20 Hz
+  net.send("s", { id: net.pid, ...race.snapshot() });
+  if (net.isHost) for (const r of race.riders) if (r.id.startsWith("ai")) net.send("s", { id: r.id, ...race.snapshot(r) });
 }
 
 // ---------- race ----------
@@ -136,7 +238,7 @@ async function startRace() {
 }
 function pause(value) {
   if (screen !== "race" || !race || race.phase === "finished") return;
-  paused = value;
+  paused = value && !online; // online races keep running: everyone shares one clock
   clearKeys();
   $("#pause-overlay").hidden = !value;
   audio.setPaused(value);
@@ -146,16 +248,25 @@ function results() {
   savedResult = true;
   profile.races++;
   const standing = race.standings(), rank = standing.findIndex((r) => r.id === "you") + 1;
+  const firstWin = rank === 1 && profile.wins === 0;
   if (rank === 1) profile.wins++;
+  const newBest = !profile.bestByCourse[course] || race.player.finishTime < profile.bestByCourse[course];
+  const earned = COIN_REWARDS[rank - 1] + (newBest ? 20 : 0);
+  profile.coins += earned;
   if (!profile.best || race.player.finishTime < profile.best) profile.best = race.player.finishTime;
   if (!profile.bestByCourse[course] || race.player.finishTime < profile.bestByCourse[course]) profile.bestByCourse[course] = race.player.finishTime;
   save("rr-profile-v3", profile);
   $("#result-heading").textContent = rank === 1 ? "A little legend!" : `${ordinal(rank)} at the line.`;
-  $("#result-subtitle").textContent = `${COURSES.find((c) => c.id === course).name} · ${timeString(race.player.finishTime)} · ${rank === 1 ? "Gerald reluctantly admits he is impressed." : "Gerald insists the betting ledger is unrelated."}`;
-  $("#result-table").innerHTML = standing.map((r, i) =>
-    `<div class="result-row ${r.id === "you" ? "you" : ""}"><span class="rank">${i + 1}</span><div>${esc(r.name)}${r.id === "you" ? " · you" : ""}<small>${RACERS[r.racer].element}</small></div><span>${r.finished ? timeString(r.finishTime) : `${Math.ceil(race.total - r.progress)} m back`}</span></div>`).join("");
+  $("#result-subtitle").textContent = `${COURSES.find((c) => c.id === course).name} · ${timeString(race.player.finishTime)} · +${earned} coins${newBest ? " (new course best!)" : ""}${firstWin ? " · Victory crown unlocked! Gorrak has it ready at the counter." : rank === 1 ? " · Gerald reluctantly admits he is impressed." : ""}`;
+  renderTop();
+  renderResultTable();
   setScreen("results");
   audio.effect("finish");
+}
+function renderResultTable() {
+  const standing = race.standings();
+  $("#result-table").innerHTML = standing.map((r, i) =>
+    `<div class="result-row ${r.id === "you" ? "you" : ""}"><span class="rank">${i + 1}</span><div>${esc(r.name)}${r.id === "you" ? " · you" : ""}<small>${RACERS[r.racer].element}</small></div><span>${r.finished ? timeString(r.finishTime) : online ? "still racing…" : `${Math.ceil(race.total - r.progress)} m back`}</span></div>`).join("");
 }
 function updateHud() {
   const p = race.player, rank = race.standings().findIndex((r) => r.id === "you") + 1;
@@ -186,16 +297,36 @@ function updateHud() {
 
 // ---------- actions & input ----------
 const actions = {
-  enter: async () => { await audio.start(); setScreen("hub"); },
+  enter: async () => {
+    await audio.start();
+    const invite = new URLSearchParams(location.search).get("room");
+    if (invite && /^[A-Za-z]{4}$/.test(invite) && !net?.code) { setScreen("online"); $("#join-code").value = invite.toUpperCase(); actions["join-room"](); }
+    else setScreen("hub");
+  },
   home: () => (screen === "race" ? pause(true) : screen !== "title" && setScreen("hub")),
   title: () => { race = null; setScreen("title"); },
-  hub: () => setScreen("hub"), cosmetics: () => setScreen("cosmetics"), course: () => setScreen("course"),
+  hub: () => setScreen("hub"), cosmetics: () => { setScreen("cosmetics"); gorrakSay("hello"); }, course: () => setScreen("course"),
   profile: () => setScreen("profile"), settings: () => setScreen("settings"), controls: () => setScreen("controls"),
   start: startRace, restart: startRace,
   pause: () => pause(true), resume: () => pause(false),
   quit: () => ($("#exit-confirm").hidden = false),
   "cancel-exit": () => ($("#exit-confirm").hidden = true),
-  "confirm-exit": () => { $("#exit-confirm").hidden = true; race = null; setScreen("hub"); },
+  "confirm-exit": () => { $("#exit-confirm").hidden = true; race = null; setScreen(online ? "online" : "hub"); },
+  online: () => setScreen("online"),
+  "host-room": async () => { $("#online-message").textContent = "Opening a room…"; try { await ensureNet().host(meForNet()); $("#online-message").textContent = ""; renderRoom(); } catch (e) { $("#online-message").textContent = e.message; } },
+  "join-room": async () => {
+    const code = $("#join-code").value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) { $("#online-message").textContent = "Room codes are 4 letters."; return; }
+    $("#online-message").textContent = "Joining…";
+    try { await ensureNet().join(code, meForNet()); $("#online-message").textContent = ""; renderRoom(); } catch (e) { $("#online-message").textContent = e.message; }
+  },
+  "leave-room": async () => { online = false; onlineRound = -1; document.body.classList.remove("online"); await net?.leave(); renderRoom(); },
+  "copy-link": async () => { try { await navigator.clipboard.writeText(shareLink(net.code)); $("#online-message").textContent = "Invite link copied!"; } catch { $("#online-message").textContent = shareLink(net.code); } },
+  "room-start": async () => {
+    if (!net?.isHost) return;
+    try { await net.update({ phase: "racing", start: net.serverNow() + 5000 }); net.send("start", {}, true); maybeStartOnline(); } catch (e) { $("#online-message").textContent = e.message; }
+  },
+  "room-lobby": async () => { race = null; if (net?.isHost) { try { await net.update({ phase: "lobby" }); } catch { /* poll will catch up */ } } setScreen("online"); },
   "save-profile": () => {
     profile.name = $("#rider-name").value.trim().replace(/\s+/g, " ").slice(0, 24) || "Rider";
     $("#rider-name").value = profile.name;
@@ -209,10 +340,30 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.action) { audio.effect("click"); Promise.resolve(actions[d.action]?.()).catch(showError); }
-  if (d.racer) { profile.racer = d.racer; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
+  if (d.racer) {
+    profile.racer = d.racer;
+    if (!mountsFor(d.racer).some((m) => m.id === profile.mount)) profile.mount = mountsFor(d.racer).find((m) => m.owner)?.id || "shield";
+    save("rr-profile-v3", profile); renderHub(); audio.effect("click");
+  }
   if (d.mount) { profile.mount = d.mount; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
-  if (d.cosmetic) { profile.cosmetics[d.cosmetic] = d.value; save("rr-profile-v3", profile); renderCosmetics(); audio.effect("click"); }
+  if (d.cosmetic) {
+    const key = d.cosmetic, item = COSMETICS[COS_KEY[key]].find((c) => c.id === d.value);
+    if (owns(key, item)) { profile.cosmetics[key] = item.id; audio.effect("click"); }
+    else if (item.earned) gorrakSay("crown");
+    else if (profile.coins >= item.price) {
+      profile.coins -= item.price;
+      (profile.owned[key] ||= []).push(item.id);
+      profile.cosmetics[key] = item.id;
+      audio.effect("pickup");
+      gorrakSay("bought");
+      const c = $(".coins"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+    } else gorrakSay("broke");
+    save("rr-profile-v3", profile); renderCosmetics(); renderTop();
+  }
   if (d.course) { course = d.course; renderCourses(); audio.effect("click"); }
+  if (d.roomCourse && net?.isHost) net.update({ course: d.roomCourse }).then(renderRoom).catch(() => {});
+  if (d.roomBots && net?.isHost) net.update({ bots: Number(d.roomBots) }).then(renderRoom).catch(() => {});
+  if ((d.racer || d.mount || d.cosmetic) && net?.code) net.update(meForNet()).catch(() => {});
 });
 for (const [id, key] of [["music-volume", "music"], ["sfx-volume", "sfx"]]) {
   $("#" + id).addEventListener("input", (e) => {
@@ -271,7 +422,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   clock += dt;
-  if (screen === "race" && race && !paused) {
+  if (screen === "race" && race && (!paused || online)) {
     accumulator += dt;
     while (accumulator >= 1 / 60) {
       race.step(1 / 60, {
@@ -288,10 +439,17 @@ function frame(now) {
       scene.effect?.(event);
     }
     updateHud();
+    sendOnlineState();
     audio.update?.(race.player, race);
     if (race.phase === "finished") results();
   }
   if (screen === "race") updateGerald();
+  if (online && race) {
+    if (screen === "results") { sendOnlineState(); if ((resultsTimer += dt) > 1) { resultsTimer = 0; renderResultTable(); } }
+    else if (screen !== "race") sendOnlineState();
+    for (const r of race.riders) if (r.remote && screen === "results") race.remoteStep(r, dt);
+  }
+  scene.gorrakTalking = clock < gorrakUntil;
   scene.update(clock, screen, race, dt);
   requestAnimationFrame(frame);
 }

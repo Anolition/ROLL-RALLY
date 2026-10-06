@@ -13,8 +13,9 @@ import {
   createHouse,
   createBulwark,
 } from "./models.js";
-import { buildWorld, sunDirection } from "./world.js";
+import { buildWorld, sunDirection, glow as glowMap } from "./world.js";
 import { tickWisps } from "./wisps.js";
+import { buildSetPieces } from "./setpieces.js";
 import { buildTavern } from "./tavern.js";
 import { Trail, Sparks, SpeedLines, driftTier, TIER_COLORS } from "./fx.js";
 import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
@@ -132,7 +133,7 @@ function magicMissile() {
   }
   return g;
 }
-const TAVERN_SHOTS = { title: "title", hub: "hub", cosmetics: "cosmetics", profile: "hub", settings: "hub", controls: "hub", results: "results" };
+const TAVERN_SHOTS = { title: "title", hub: "hub", cosmetics: "shop", profile: "hub", settings: "hub", controls: "hub", results: "results" };
 export class RallyScene {
   constructor(canvas, settings) {
     this.settings = settings;
@@ -302,7 +303,8 @@ export class RallyScene {
     terrainGeo.computeVertexNormals();
     const terrain = new T.Mesh(terrainGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
     terrain.receiveShadow = true;
-    this.world.add(terrain);
+    const sky = id === "sky"; // Skyfall floats: no ground, nothing planted on it
+    if (!sky) this.world.add(terrain);
     // Scenery footprints must clear every bend; gateways, bridge rails and tunnels are intentional track structures.
     const safeAdd = (object, radius = 4) => {
       let x = object.position.x,
@@ -421,7 +423,7 @@ export class RallyScene {
       dummy.updateMatrix();
       rocks.setMatrixAt(i, dummy.matrix);
     }
-    this.world.add(rocks);
+    if (!sky) this.world.add(rocks);
     const dash = new T.InstancedMesh(
       new T.BoxGeometry(0.17, 0.035, 2),
       new T.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.23 }),
@@ -441,7 +443,7 @@ export class RallyScene {
         sign = i % 2 ? 1 : -1,
         lamp = createLantern(accent);
       lamp.position.set(p.x + p.nx * 8.2 * sign, p.y, p.z + p.nz * 8.2 * sign);
-      safeAdd(lamp, 0.6);
+      if (!sky) safeAdd(lamp, 0.6);
     }
     for (let i = 0; i < 6; i++) {
       const p = basis((i / 6) * length, id),
@@ -455,19 +457,19 @@ export class RallyScene {
       const angle = (i * Math.PI * 2) / 5,
         tower = createTower(accent, id === "ember" ? 0x9e5636 : 0x3a5d62, 22 + i * 3);
       tower.position.set(Math.cos(angle) * 27, -3, Math.sin(angle) * 27);
-      safeAdd(tower, 5);
+      if (!sky) safeAdd(tower, 5);
     }
     for (let i = 0; i < 12; i++) {
       const crystal = createCrystal(accent),
         p = basis((i / 12) * length, id);
       crystal.position.set(p.x + p.nx * (13 + (i % 3) * 3), p.y, p.z + p.nz * (13 + (i % 3) * 3));
       crystal.scale.setScalar(1.5);
-      safeAdd(crystal, 2);
+      if (!sky) safeAdd(crystal, 2);
     }
     // 0.9: the old sky islands were removed — safeAdd() grounded them as upside-down cones beside the road.
     //      Floating islands now live in world.js, out on the horizon where they belong.
     for (let i = 0; i < 24; i++) {
-      const p = basis(length * (0.015 + i * 0.008), id),
+      const p = basis(length * (id === "wildwood" ? 0.142 + i * 0.0045 : 0.015 + i * 0.008), id),
         sign = i % 2 ? 1 : -1,
         castle = id === "sky" || id === "ember",
         house = castle ? createBulwark(accent) : createHouse(accent),
@@ -476,7 +478,7 @@ export class RallyScene {
       if (castle) house.scale.setScalar(0.6);
       house.position.set(p.x + p.nx * offset * sign, p.y, p.z + p.nz * offset * sign);
       house.rotation.y = Math.atan2(p.tx, p.tz) + (sign * Math.PI) / 2;
-      safeAdd(house, 6);
+      if (!sky) safeAdd(house, 6);
     }
     const shrubs = new T.InstancedMesh(
       new T.SphereGeometry(1, 7, 5),
@@ -494,7 +496,7 @@ export class RallyScene {
       dummy.updateMatrix();
       shrubs.setMatrixAt(i, dummy.matrix);
     }
-    this.world.add(shrubs);
+    if (!sky) this.world.add(shrubs);
     if (id === "sky" || id === "wildwood") {
       const bank = new T.InstancedMesh(
         new T.SphereGeometry(1, 18, 12),
@@ -755,7 +757,7 @@ export class RallyScene {
           }
         }
       }
-      if (f.type === "tunnel") {
+      if (f.type === "tunnel" && id !== "ember" && id !== "frost") {
         for (let q = -24; q <= 24; q += 7) {
           const tp = basis(s + q, id),
             mat = new T.MeshStandardMaterial({
@@ -837,6 +839,7 @@ export class RallyScene {
     }
     this.sunDir = sunDirection(id);
     this.worldFx = buildWorld(this, config, id, { world: this.world, groundHeight, createTower });
+    this.setPieces = buildSetPieces({ world: this.world, id, config, groundHeight, rand, createTower });
   }
   setHero(type, mount, cosmetics = {}) {
     this.tavern.setHero(type, mount, cosmetics);
@@ -859,6 +862,9 @@ export class RallyScene {
     });
     this.riderMeshes = race.riders.map((r) => {
       const g = createWisp(r.racer, r.mount, r.cosmetics);
+      // Tier-coloured glow under the mount while drifting, readable from the chase camera.
+      const flare = new T.Sprite(new T.SpriteMaterial({ map: glowMap(), color: 0x5fb4ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+      flare.position.set(0, 0.25, -0.9); flare.visible = false; g.add(flare); g.userData.driftFlare = flare;
       const die = createD20(COSMETICS.dice.find((c) => c.id === r.cosmetics.dice)?.color);
       g.add(die);
       g.userData.fateDie = die;
@@ -873,10 +879,20 @@ export class RallyScene {
     this.trails = race.riders.map((r) => {
       const trailCos = COSMETICS.trails.find((c) => c.id === r.cosmetics?.trail)?.color;
       const t = new Trail(trailCos ?? RACERS[r.racer].color ?? 0xffd27a);
+      t.hue = !!COSMETICS.trails.find((c) => c.id === r.cosmetics?.trail)?.hue;
       this.scene.add(t.mesh);
       return t;
     });
     this.landed = race.riders.map(() => true);
+    if (!this.leaderCrown) {
+      // Floating golden crown over whoever leads the race.
+      const c = new T.Group(), goldM = new T.MeshStandardMaterial({ color: 0xffcc3d, emissive: 0x8a5a08, emissiveIntensity: 0.8, metalness: 0.8, roughness: 0.25 });
+      const band = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.22, 20, 1, true), goldM); band.material.side = T.DoubleSide; c.add(band);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, p = new T.Mesh(new T.ConeGeometry(0.11, 0.32, 6), goldM); p.position.set(Math.cos(a) * 0.42, 0.26, Math.sin(a) * 0.42); c.add(p); }
+      const gem = new T.Mesh(new T.OctahedronGeometry(0.12), new T.MeshBasicMaterial({ color: 0xff3a5a })); gem.position.set(0, 0.02, 0.43); c.add(gem);
+      const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap(), color: 0xffd36a, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(2.2); c.add(halo);
+      this.leaderCrown = c; this.scene.add(c);
+    }
     this.chaseYaw = undefined;
     const start = basis(0, this.course),
       yaw = Math.atan2(start.tx, start.tz);
@@ -957,20 +973,28 @@ export class RallyScene {
     const trail = this.trails[i];
     if (!trail) return;
     g.updateMatrixWorld(true);
+    if (trail.hue) trail.material.uniforms.uColor.value.setHSL((performance.now() / 4000) % 1, 0.9, 0.6);
     const near = g.position.distanceToSquared(this.camera.position) < 90 * 90;
     const head = g.localToWorld(this.tmpV.set(0, 1.25, -0.7));
     const moving = Math.min(1, Math.abs(r.speed) / 18);
     trail.update(head, this.camera.position, moving * 0.42 + (r.boost > 0 ? 0.45 : 0), riderScale * (r.boost > 0 ? 0.85 : 0.5));
     if (!near) return;
+    const flare = g.userData.driftFlare;
     if (r.drifting && r.y === 0) {
       const tier = driftTier(r);
       for (const side of [-1, 1]) {
-        const at = g.localToWorld(this.tmpV.set(side * 1.0, 0.15, -1.15));
-        for (let k = 0; k < (tier ? 2 : 1); k++)
-          this.sparks.emit(at.x, at.y, at.z, (Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3,
-            TIER_COLORS[tier], tier ? 0.28 + tier * 0.08 : 0.18, 0.28 + Math.random() * 0.2, 12);
+        const at = g.localToWorld(this.tmpV.set(side * 1.15, 0.2, -1.2));
+        // Sparks spray outward and back from both rear corners of the mount; more and bigger as the charge climbs.
+        for (let k = 0; k < 2 + tier * 2; k++)
+          this.sparks.emit(at.x, at.y, at.z, (Math.random() - 0.5) * 5 + side * 2, 2 + Math.random() * 3.5, (Math.random() - 0.5) * 5,
+            TIER_COLORS[tier], 0.45 + tier * 0.22, 0.35 + Math.random() * 0.3, 14);
       }
-    }
+      if (flare) {
+        flare.visible = true;
+        flare.material.color.setHex(TIER_COLORS[tier]);
+        flare.scale.setScalar(2.6 + tier * 0.9 + Math.sin(performance.now() * 0.03) * 0.25);
+      }
+    } else if (flare) flare.visible = false;
     if (r.boost > 0 && Math.random() < 0.8) {
       const at = g.localToWorld(this.tmpV.set((Math.random() - 0.5) * 0.6, 0.6, -1.4));
       this.sparks.emit(at.x, at.y, at.z, (Math.random() - 0.5) * 1.5, 0.5 + Math.random(), (Math.random() - 0.5) * 1.5,
@@ -995,7 +1019,7 @@ export class RallyScene {
     const shot = TAVERN_SHOTS[screen];
     if (shot) {
       // Menus live in the tavern: its own scene and camera, same renderer and bloom.
-      this.tavern.update(time, dt, shot, { snap: this.snapCamera, heroIdle: this.heroIdle });
+      this.tavern.update(time, dt, shot, { snap: this.snapCamera, heroIdle: this.heroIdle, gorrakTalk: this.gorrakTalking });
       this.present(this.tavern.scene, this.tavern.camera, dt);
       return;
     }
@@ -1108,6 +1132,12 @@ export class RallyScene {
           die.userData.die.rotation.set(time * 9, time * 12, time * 7);
         } else if (die.visible) settleDie(die, r.roll, this.camera, g);
         this.riderFx(g, r, i, dt, riderScale);
+        if (this.leaderCrown && r === race.standings()[0]) {
+          this.leaderCrown.visible = race.phase === "race";
+          this.leaderCrown.position.set(g.position.x, g.position.y + (g.userData.bodyY + g.userData.R * 2.2) * riderScale + 0.5 + Math.sin(time * 3) * 0.08, g.position.z);
+          this.leaderCrown.rotation.y = time * 1.6;
+          this.leaderCrown.scale.setScalar(Math.max(0.55, riderScale * 1.4));
+        }
       });
       while (this.missileMeshes.length < race.projectiles.length) {
         const m = magicMissile();
@@ -1168,6 +1198,7 @@ export class RallyScene {
     } else {
       this.riderMeshes.forEach((g) => (g.visible = false));
       this.trails.forEach((t) => (t.mesh.visible = false));
+      if (this.leaderCrown) this.leaderCrown.visible = false;
       if (this.targetRing) this.targetRing.visible = false;
       this.missileMeshes?.forEach((m) => (m.visible = false));
       this.rodMeshes?.forEach((m) => (m.visible = false));
@@ -1210,6 +1241,7 @@ export class RallyScene {
     }
     this.effects = (this.effects || []).filter((m) => m.userData.life > 0);
     this.worldFx?.update(time, this.camera, screen);
+    this.setPieces?.update(time);
     // Overview shots need to see the whole circuit; racing keeps the tighter atmospheric fog.
     if (this.scene.fog) {
       const [nearF, farF] = screen === "course" ? [520, 2400] : screen === "race" ? [80, 520] : [110, 760];

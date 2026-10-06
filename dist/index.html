@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24113b">
+<!-- Room API base URL. Empty = same site (/api). Set to the API Sites project URL when it lives elsewhere. -->
+<meta name="rally-api" content="https://roll-and-rally-rooms.anolition.chatgpt.site">
 <title>Roll & Rally — The Arcane Grand Prix</title>
 <meta name="description" content="A fantasy wisp-racing game. Pick a spirit in the Lucky Lum tavern, ride a rune shield or broom, and roll Fate dice for spells.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 10 29 22 16 30 3 22 3 10Z' fill='%23ffcc3d' stroke='%231d0f0a' stroke-width='2'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-size='11' font-weight='bold' fill='%231d0f0a'%3E20%3C/text%3E%3C/svg%3E">
@@ -26,6 +28,7 @@
   <header id="topbar">
     <button class="logo-mini" data-action="home"><span class="gem">20</span>Roll <em>&amp;</em> Rally</button>
     <div class="top-actions">
+      <div class="coins" title="Coins — win races, spend at Gorrak's counter"><span class="coin">◉</span><b id="coin-count">0</b></div>
       <button id="sound-toggle" class="icon-btn" aria-label="Mute audio" title="Mute audio">♪</button>
       <button id="profile-button" class="chip" data-action="profile"><span class="profile-avatar">R</span><span id="profile-label">Rider</span></button>
     </div>
@@ -35,7 +38,7 @@
     <section id="title" class="screen">
       <div class="title-card">
         <div class="logo" aria-label="Roll and Rally">
-          <span class="logo-roll">Roll</span><span class="logo-amp">&amp;</span><span class="logo-rally">Rally</span>
+          <span class="logo-roll" data-text="Roll">Roll</span><span class="logo-amp" data-text="&amp;">&amp;</span><span class="logo-rally" data-text="Rally">Rally</span>
         </div>
         <p class="tagline">The Arcane Grand Prix</p>
         <p class="subtag">Wick up. Hold fast. Ride like the fey are after you.</p>
@@ -51,7 +54,8 @@
         <p id="welcome" class="note">Welcome back, Rider.</p>
         <nav class="menu-list" aria-label="Main menu">
           <button class="btn btn-gold btn-lg menu-race" data-action="course"><span class="medal">⚔︎</span>Race!</button>
-          <button class="menu-item" data-action="cosmetics"><span class="medal">II</span>Wardrobe</button>
+          <button class="btn btn-plum menu-online" data-action="online"><span class="medal">⚑</span>Online rally</button>
+          <button class="menu-item" data-action="cosmetics"><span class="medal">II</span>Gorrak's counter</button>
           <button class="menu-item" data-action="profile"><span class="medal">III</span>Rider's ledger</button>
           <button class="menu-item" data-action="settings"><span class="medal">IV</span>Camp &amp; sound</button>
           <button class="menu-item" data-action="controls"><span class="medal">V</span>Gerald's rules</button>
@@ -63,9 +67,7 @@
         <p id="hero-desc"></p>
         <div id="hero-stats" class="stats"></div>
         <div class="label">Mount</div>
-        <div class="mount-picker">
-          <button data-mount="shield">Rune shield</button><button data-mount="broom">Broom</button><button data-mount="surfshield">Bulwark</button><button data-mount="carpet">Carpet</button>
-        </div>
+        <div class="mount-picker" id="mount-picker"></div>
       </div>
       <div id="roster" class="roster" role="group" aria-label="Choose your wisp"></div>
     </section>
@@ -73,9 +75,10 @@
     <section id="cosmetics" class="screen" hidden>
       <aside class="panel wood side-panel">
         <button class="link-btn" data-action="hub">← Back to the tavern</button>
-        <p class="kicker">The wardrobe</p>
-        <h1>Dress for<br>the rally.</h1>
-        <p class="note">Looks only — your stats stay the same.</p>
+        <p class="kicker">Gorrak's counter</p>
+        <h1>Shiny things.<br>Fair prices.</h1>
+        <div class="gorrak-say"><b>Gorrak</b><p id="gorrak-line">You race. You win coin. Gorrak sells hats. Simple.</p></div>
+        <p class="note">Looks only — your stats stay the same. Owned items equip with a tap.</p>
         <div id="cosmetic-options"></div>
         <button class="btn btn-gold" data-action="course">Pick a course →</button>
       </aside>
@@ -99,6 +102,34 @@
           <button class="btn btn-gold btn-lg" data-action="start">Start race!</button>
         </div>
       </div>
+    </section>
+
+    <section id="online" class="screen" hidden>
+      <aside class="panel wood side-panel online-panel">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">Online rally</p>
+        <div id="online-start">
+          <h1>Race your<br>friends.</h1>
+          <p class="note">Up to 4 riders. Anyone can join from a phone or laptop with the room code — no accounts, no installs.</p>
+          <button class="btn btn-gold" data-action="host-room">Host a room</button>
+          <label for="join-code">Join with a code</label>
+          <div class="join-row"><input id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn btn-plum" data-action="join-room">Join</button></div>
+        </div>
+        <div id="online-room" hidden>
+          <div class="room-code"><span>Room code</span><strong id="room-code">----</strong><button class="link-btn" data-action="copy-link">Copy invite link</button></div>
+          <div id="room-players" class="room-players"></div>
+          <div id="host-controls">
+            <div class="field-label">Course</div>
+            <div class="cosmetic-row" id="room-courses"></div>
+            <div class="field-label">Bots to fill empty slots</div>
+            <div class="cosmetic-row" id="room-bots"></div>
+            <button class="btn btn-gold" data-action="room-start">Start the race!</button>
+          </div>
+          <p id="room-wait" class="note"></p>
+          <button class="link-btn" data-action="leave-room">Leave room</button>
+        </div>
+        <p id="online-message" class="note" role="status"></p>
+      </aside>
     </section>
 
     <section id="profile" class="screen" hidden>
@@ -218,8 +249,9 @@
         <p id="result-subtitle" class="note"></p>
         <div id="result-table"></div>
         <div class="results-actions">
-          <button class="btn btn-gold" data-action="start">Race again</button>
-          <button class="btn btn-plum" data-action="course">Change course</button>
+          <button class="btn btn-gold solo-only" data-action="start">Race again</button>
+          <button class="btn btn-plum solo-only" data-action="course">Change course</button>
+          <button class="btn btn-gold online-only" data-action="room-lobby">Back to the room</button>
           <button class="link-btn" data-action="hub">Back to the tavern</button>
         </div>
       </aside>

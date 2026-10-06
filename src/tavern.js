@@ -3,6 +3,7 @@
 import * as T from "./vendor/three.module.js";
 import { RACERS } from "./core.js";
 import { createWisp, animateWisp } from "./wisps.js";
+import { createGorrak, animateGorrak } from "./gorrak.js";
 
 const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...o });
 function tex(w, h, draw, repeat) {
@@ -19,14 +20,15 @@ function glowTex() {
 // Hangout spots: position (surface the wisp stands on), idle behaviour, facing.
 const SPOTS = [
   { p: [2.15, 0.22, 2.55], idle: null, ry: -0.2, s: 0.62, hero: true },
-  { p: [4.35, 1.12, -4.1], idle: "chat", ry: 0.5, s: 0.42 },
-  { p: [5.65, 1.12, -3.95], idle: "chat", ry: -0.6, s: 0.42 },
+  { p: [6.45, 1.12, -4.05], idle: "chat", ry: 0.5, s: 0.42 },
+  { p: [7.35, 1.12, -3.9], idle: "chat", ry: -0.6, s: 0.42 },
   { p: [-2.1, 0.02, -4.4], idle: "sleep", ry: 0.5, s: 0.44 },
   { p: [5.0, 0.86, -0.5], idle: "juggle", ry: -0.45, s: 0.42 },
   { p: [7.6, 1.2, 1.5], idle: "sit", ry: -0.8, s: 0.42 },
   { p: [2.9, 4.62, -2.2], idle: "sit", ry: 0.15, s: 0.4 },
   { p: [0.4, 0.02, -2.2], idle: "dance", ry: 0.25, s: 0.44 },
 ];
+const SHOP_SPOT = { p: [3.05, 1.14, -3.95], ry: 0.4, s: 0.44 }; // on the counter beside Gorrak
 
 export function buildTavern() {
   const scene = new T.Scene();
@@ -112,6 +114,8 @@ export function buildTavern() {
   for (const x of [-1.6, 1.8]) { const mg = add(new T.CylinderGeometry(0.13, 0.12, 0.28, 10), woodWarm, x, 1.27, 0.15, bar); add(new T.TorusGeometry(0.08, 0.025, 6, 10), iron, 0.14, 0, 0, mg).rotation.y = Math.PI / 2; mugs.push(mg); }
   const keg = add(new T.CylinderGeometry(0.5, 0.5, 0.9, 14), woodWarm, 2.0, 1.6, -0.1, bar); keg.rotation.z = Math.PI / 2;
   for (const dx of [-0.3, 0.3]) add(new T.TorusGeometry(0.51, 0.04, 6, 20), iron, 2.0 + dx, 1.6, -0.1, bar).rotation.y = Math.PI / 2;
+
+  const gorrak = createGorrak(); gorrak.position.set(5.0, 0, -5.45); room.add(gorrak);
 
   // ---- tables, barrels, stools ----
   const table = (x, z, r = 0.9) => { add(new T.CylinderGeometry(r, r, 0.12, 18), woodWarm, x, 0.8, z); add(new T.CylinderGeometry(0.12, 0.2, 0.8, 8), woodDark, x, 0.4, z); add(new T.CylinderGeometry(0.5, 0.6, 0.06, 12), woodDark, x, 0.03, z); };
@@ -229,6 +233,7 @@ export function buildTavern() {
     hub: { pos: [1.2, 2.0, 8.4], look: [2.15, 1.05, 2.55], fov: 40, shift: [0, 0.04] },
     cosmetics: { pos: [1.7, 1.9, 7.6], look: [2.15, 1.15, 2.55], fov: 38, shift: [-0.2, 0.02] },
     results: { pos: [1.6, 1.8, 6.9], look: [2.15, 1.1, 2.55], fov: 38, shift: [-0.2, 0.03] },
+    shop: { pos: [2.6, 2.4, 3.0], look: [4.3, 1.7, -4.6], fov: 42, shift: [-0.17, 0.02] },
   };
   const camPos = new T.Vector3(...SHOTS.title.pos), camLook = new T.Vector3(...SHOTS.title.look), shift = [0, 0];
 
@@ -236,7 +241,8 @@ export function buildTavern() {
     const k = opts.snap ? 1 : 1 - Math.exp(-dt * 2.2);
     const shot = SHOTS[screen] || SHOTS.hub, narrow = innerWidth < 760;
     const pos = new T.Vector3(...shot.pos), look = new T.Vector3(...shot.look);
-    if (narrow && screen !== "title") { pos.set(2.0, 2.3, 9.4); look.set(2.15, 0.75, 2.55); }
+    if (narrow && screen === "shop") { pos.set(3.6, 2.2, 1.6); look.set(4.3, 1.5, -4.4); }
+    else if (narrow && screen !== "title") { pos.set(2.0, 2.3, 9.4); look.set(2.15, 0.75, 2.55); }
     pos.x += Math.sin(time * 0.21) * 0.12; pos.y += Math.sin(time * 0.17) * 0.06;
     camPos.lerp(pos, k); camLook.lerp(look, k);
     camera.position.copy(camPos); camera.lookAt(camLook);
@@ -262,8 +268,13 @@ export function buildTavern() {
     dice.forEach((d, i) => { const ph = (time * 2.5 + i / 3) % 1; d.position.set(5.0 + Math.sin(ph * Math.PI * 2) * 0.3, 1.35 + Math.sin(ph * Math.PI) * 0.7, -0.45); d.rotation.set(time * 5 + i, time * 4, 0); });
 
     // wisps
+    animateGorrak(gorrak, time, !!opts.gorrakTalk);
     for (const [type, e] of cast) {
-      const pl = placeOf(e.spot, e.model), isHero = e.spot === 0;
+      const isHero = e.spot === 0, atShop = isHero && screen === "shop";
+      const pl = atShop ? { pos: new T.Vector3(...SHOP_SPOT.p), scale: SHOP_SPOT.s * (e.model.userData.size || 1), ry: SHOP_SPOT.ry } : placeOf(e.spot, e.model);
+      const key = atShop ? "shop" : "spot" + e.spot;
+      if (e.key && e.key !== key && e.t >= 1) { e.from = e.model.position.clone(); e.t = 0; }
+      e.key = key;
       if (e.t < 1) {
         e.t = opts.snap ? 1 : Math.min(1, e.t + dt * 1.25);
         const s = e.t * e.t * (3 - 2 * e.t);

@@ -12,7 +12,7 @@ async function boot(storage={}){
   for(const [k,v] of Object.entries(storage))w.localStorage.setItem(k,JSON.stringify(v));
   w.core=core;w.MockScene=fakeScene();w.MockAudio=FakeAudio;w.matchMedia=()=>({matches:false});w.requestAnimationFrame=fn=>{w.frame=fn;};
   const source=(await readFile('src/app.js','utf8')).replace(/^import .*;\n/gm,'');
-  w.eval('const {RACERS,COURSES,COSMETICS,MOUNTS,Race,VERSION,ordinal,sectionAt,minimapPoint}=window.core;const RallyScene=window.MockScene;const RallyAudio=window.MockAudio;\n'+source);
+  w.eval('const {RACERS,COURSES,COSMETICS,MOUNTS,mountsFor,COIN_REWARDS,Race,VERSION,ordinal,sectionAt,minimapPoint}=window.core;const RallyScene=window.MockScene;const RallyAudio=window.MockAudio;\n'+source);
   const $=(s)=>w.document.querySelector(s);
   const click=async(s)=>{$(s).click();await new Promise(r=>setTimeout(r,0));};
   const visible=(id)=>!$('#'+id).hidden;
@@ -84,4 +84,33 @@ test('profile saves a name safely, settings persist, and the sound button mutes 
   assert.equal(JSON.parse(w.localStorage.getItem('rr-settings-v3')).music,30);
   await click('#sound-toggle');
   assert.ok($('#sound-toggle').classList.contains('muted'));
+});
+
+test("Gorrak's counter sells with coins, refuses the broke, and keeps the victory crown for winners",async()=>{
+  const {$,click,w,R}=await boot({'rr-profile-v3':{coins:210,wins:0}});
+  await click('[data-action=enter]');
+  await click('#hub [data-action=cosmetics]');
+  assert.ok($('[data-cosmetic=hat][data-value=halo]').classList.contains('locked'));
+  await click('[data-cosmetic=hat][data-value=halo]');
+  assert.equal(R.profile.coins,10);
+  assert.equal(R.profile.cosmetics.hat,'halo');
+  assert.equal($('#coin-count').textContent,'10');
+  await click('[data-cosmetic=hat][data-value=viking]');
+  assert.equal(R.profile.cosmetics.hat,'halo','cannot afford the raider helm');
+  assert.match($('#gorrak-line').textContent,/coin|charity|count/i);
+  await click('[data-cosmetic=hat][data-value=victory]');
+  assert.notEqual(R.profile.cosmetics.hat,'victory');
+  assert.equal(JSON.parse(w.localStorage.getItem('rr-profile-v3')).owned.hat[0],'halo');
+});
+
+test('each wisp offers its own signature mount and switching wisps never keeps a mount that is not theirs',async()=>{
+  const {$,click,R}=await boot();
+  await click('[data-action=enter]');
+  assert.ok($('[data-mount=skillet]'),'Ember rides the cinder skillet');
+  assert.equal($('[data-mount=shell]'),null);
+  await click('[data-mount=skillet]');
+  await click('[data-racer=water]');
+  assert.equal(R.profile.mount,'shell');
+  assert.ok($('[data-mount=shell]').classList.contains('signature'));
+  assert.equal($('[data-mount=skillet]'),null);
 });
