@@ -1,3 +1,9 @@
+# 0.9 — The world beyond the rail
+
+Shipped: full audio rewrite (instrument models, composed per-course scores, final-lap speed-up, reactive race sound, per-spell designs); course-select flyover map with route glow; painted skies, distant ranges and a landmark per course; ribbon trails, tiered drift sparks, landing/pickup/hit bursts and speed lines; bloom on High; player-following shadows; racer-select framing; Skyfall/Cinder scenery set back from the road.
+
+Playtest next: audio CPU and mix on phone speakers vs headphones, bloom and particle cost on phones, trail brightness per element, whether speed lines feel good at real frame rates.
+
 # 0.8 — The battered field guide
 
 Shipped: complete runtime files now ship with the static game; timed loader recovery; stained vellum and wax-seal visual system; richer original course scores, spell cues and movement effects.

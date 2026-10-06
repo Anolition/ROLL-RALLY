@@ -5,7 +5,7 @@
 <div class="cinema"></div><div class="grain"></div>
 <div id="loading"><span class="seal">D20</span><h1>ROLL <em>&</em> RALLY</h1><p id="loading-message">Rousing the starting-line spirits…</p><div class="loader-runes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="app" hidden>
-<header id="topbar"><button class="wordmark" data-action="home">ROLL <em>&</em> RALLY</button><div class="top-actions"><span class="build">EARLY ACCESS · 0.8</span><button id="sound-toggle" aria-label="Mute audio" title="Mute audio">♫</button><button id="profile-button" data-action="profile"><span class="profile-avatar">R</span><span id="profile-label">Rider</span></button></div></header>
+<header id="topbar"><button class="wordmark" data-action="home">ROLL <em>&</em> RALLY</button><div class="top-actions"><span class="build">EARLY ACCESS · 1.0</span><button id="sound-toggle" aria-label="Mute audio" title="Mute audio">♫</button><button id="profile-button" data-action="profile"><span class="profile-avatar">R</span><span id="profile-label">Rider</span></button></div></header>
 <main>
 <section id="title" class="screen title-screen">
 <div class="title-content"><div class="eyebrow">THE ARCANE GRAND PRIX · EST. WHEN THE MOON WAS LATE</div><div class="title-rule"></div><h1>ROLL<br><span><em>&</em> RALLY</span></h1><p>Wick up. Hold fast. Ride like the fey are after you.</p><button class="primary enter" data-action="enter">ENTER THE RALLY</button><small>Tap to open the tavern doors · music starts on entry</small></div><div class="title-foot"><span>ANOLITION GAMES</span><span>THE FOUR CIRCUITS · THREE RIVALS · QUESTIONABLE MAGIC</span></div>
@@ -28,11 +28,11 @@
 </main>
 <div id="pause-overlay" class="overlay" hidden><div class="pause-panel"><div class="eyebrow">TAKE A BREATHER</div><h1>Race paused.</h1><button class="primary" data-action="resume">RESUME RACE</button><button class="secondary" data-action="restart">RESTART</button><button class="text-button" data-action="quit">EXIT RACE</button></div></div>
 <div id="exit-confirm" class="overlay" hidden><div class="pause-panel"><div class="eyebrow">LEAVE THE CIRCUIT?</div><h1>Exit this race?</h1><p>Your current race will not count toward your ledger.</p><button class="primary" data-action="cancel-exit">STAY IN RACE</button><button class="secondary" data-action="confirm-exit">EXIT TO MAIN MENU</button></div></div>
-<footer id="footer"><span id="footer-course">LANTERNWOOD CIRCUIT</span><span>SOLO PLAYTEST · BUILD 0.8.0 · MIND THE CURSE</span></footer>
+<footer id="footer"><span id="footer-course">LANTERNWOOD CIRCUIT</span><span>SOLO PLAYTEST · BUILD 1.0.0 · MIND THE CURSE</span></footer>
 </div>
 <div id="fatal" hidden role="alert"><h1>The rally could not start.</h1><p id="fatal-message"></p><button onclick="location.reload()">TRY AGAIN</button></div>
 <script>
 (()=>{let failed=false;const reveal=(message)=>{if(failed||window.__RALLY_BOOTED__||window.__RALLY_BOOT_FAILED__)return;failed=true;window.__RALLY_BOOT_FAILED__=true;const loading=document.getElementById('loading'),fatal=document.getElementById('fatal'),detail=document.getElementById('fatal-message');if(loading)loading.hidden=true;if(detail)detail.textContent=message||'The game files did not all arrive. Check your connection, then try again.';if(fatal)fatal.hidden=false;};window.__RALLY_FAIL_BOOT__=reveal;window.addEventListener('error',event=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__&&event.target?.tagName==='SCRIPT')reveal('A game module failed to load. Refresh the page and try again.');});window.addEventListener('unhandledrejection',()=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__)reveal('The game could not finish loading. Refresh the page and try again.');});setTimeout(()=>{if(!window.__RALLY_BOOTED__&&!window.__RALLY_BOOT_FAILED__)reveal('The starting line is taking too long to load. Refresh the page; if it repeats, the game files may be incomplete.');},16000);})();
 </script>
-<script type="module" src="app.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><script type="module" src="app.js"></script>
 </body></html>

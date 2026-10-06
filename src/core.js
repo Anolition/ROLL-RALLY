@@ -1,4 +1,4 @@
-export const VERSION='0.8.0';
+export const VERSION='0.9.0';
 export const RACERS={
  fire:{name:'Ember',element:'Fire Wisp',color:0xff7841,hex:'#ff944d',dex:1,str:0,con:0,arc:3,weight:'Light',maxSpeed:34,accel:17,grip:1,description:'A living flame with strong spell power and explosive acceleration.'},
  water:{name:'Ripple',element:'Water Wisp',color:0x40bce9,hex:'#69dcff',dex:2,str:0,con:2,arc:1,weight:'Medium',maxSpeed:33,accel:15,grip:1.15,description:'A flowing spirit with steady traction and forgiving recovery.'},

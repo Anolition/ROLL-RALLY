@@ -1,4 +1,4 @@
-# Roll & Rally — Weather, Drift & Folklore 0.8.0
+# Roll & Rally — The World Beyond the Rail 1.0.0
 
 Play: https://roll-and-rally.anolition.chatgpt.site
 
@@ -72,3 +72,23 @@ Drifting now follows the direction held during the slide, including an immediate
 
 ### 0.8 — the battered field guide
 Fixed the live bundle path so publishing runs the local build and ships the complete runtime, including app modules, Three.js and generated models. The loader now reports a recoverable failure instead of hanging forever. Reworked all screens around aged vellum, ink, wax seals, scuffed brass, course-specific plates and more expressive typography. Replaced the lightweight loop with a fuller original score: stronger bass and percussion, bell harmonics, distinct course instruments, tactile drift and pickup sounds, and a more brassy starting horn.
+
+
+### 0.9 — the world beyond the rail
+Course select is now a live flyover: the selected circuit is framed from above with a glowing route, travelling comet and start marker; cards sit in a compact strip at the bottom and START RACE is always on screen (also on phones). New `src/world.js` adds a painted shader sky per course (sun glow, clouds, stars, Frostveil aurora), three hazed mountain ranges, one landmark per course (Lanternwood's Elder Oak and hill keep, Skyfall's floating islands over a cloud sea, Cinder Crown's smoking volcano, Frostveil's ice spires), floating motes and roadside grass/ash/ice detail. New `src/fx.js` adds elemental ribbon trails, blue/gold/arcane drift sparks, landing dust and squash, pickup/hit/boost bursts and peripheral speed lines. High graphics adds half-resolution bloom (Performance mode skips it). Shadows follow the player around the whole lap. Racer select frames the wisp in the open half of the screen. Fixed Skyfall's upside-down "islands" planted beside the road, set castle bulwarks back from the track, shrank the roll-reveal D20 so it no longer blocks the road, and fixed unreadable racer description text.
+
+**CSS note:** `styles.css` contains many stacked override layers from earlier passes. The `/* 0.9 COURSE SELECT — final authority */` block at the end owns the course screen — edit it there rather than appending another layer.
+
+**Debug:** `__RALLY__.scene.snapCamera = true` in the console snaps every camera instantly (useful for screenshots/tests).
+
+### 0.9 audio — the tavern band
+`src/audio.js` was rewritten. Still fully synthesized (no samples), but with instrument models instead of raw oscillators: bowed fiddle with vibrato and bow hiss, breathy flute, Karplus-Strong plucked lute/harp, FM celesta and bells, string pads, a formant choir, a hurdy-gurdy drone, brass, and a folk/rock kit (kick, snare, bodhrán, taiko, tambourine, sleigh bells, anvil). Hall reverb, ping-pong delay on the lead, kick-ducked pads, and a master chain with DC blocking, glue compression and a limiter.
+
+Each course has its own key, mode and two 8-bar progressions — Lanternwood D dorian reel, Skyfall A lydian, Cinder Crown D harmonic minor, Frostveil F♯ aeolian — and a composed melody in an Intro → A → A′ → B → A″ form with fills and cymbal swells. The last lap speeds the song up 7% with a brass sting and extra percussion. Pausing muffles the race music rather than switching songs.
+
+Race sound reacts to play: wind rush and an element-pitched "magic hum" follow speed, drift sizzle brightens with charge, and blue/gold/arcane tier chimes ring as it builds. Boost whoosh, landing thump, countdown beats, dice rattle on pickup, a fanfare on a natural 20, a sad trombone on a natural 1, and a distinct sound design per spell. Each course has an ambient bed (birdsong, forge crackle, wind and ice chimes).
+
+Performance graphics mode also lightens the band (no choir, doublings or ambience). Mix levels were balanced from rendered stems, and `RallyAudio.renderPreview(OfflineAudioContext, {course, seconds})` renders any track offline for auditioning.
+
+### 1.0 — release integration
+The supplied 0.9 world, effects, course flyover and tavern-band audio pass is promoted to the 1.0 early-access playtest. Package metadata and the in-game build labels now agree on 1.0.0.
