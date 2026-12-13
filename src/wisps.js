@@ -5,8 +5,11 @@
 // Local space: +Z is forward (the face), +Y is up, the mount sits at y≈0.3, the body floats above it.
 import * as T from "./vendor/three.module.js";
 import { foldRig } from "./fold.js";
-import { createWizard, animateWizard } from "./gerald.js";
-import { RACERS, COSMETICS, WISP_SIZES } from "./core.js";
+import { STAFF_RACERS } from "./racers.js"; // the staff ride in racing models built for their rides (not their tavern models)
+// Staff are drawn near their real tavern size (WISP_SIZES), but a little smaller in races so they don't block the view.
+const STAFF_BOOTH_SIZE = { gerald: 2.0, marigold: 2.2, gorrak: 2.0 }; // people-sized at the booth table
+const STAFF_RACE_SIZE = { gerald: 1.1, marigold: 1.3, gorrak: 1.0 }; // Gorrak is broad: a little smaller in races keeps the road visible
+import { RACERS, COSMETICS, WISP_SIZES, STAFF_FX } from "./core.js";
 
 export const WISP_TIME = { value: 0 };
 export function tickWisps(t) { WISP_TIME.value = t; }
@@ -426,6 +429,109 @@ function canvasTex(w, h, draw) {
 
 // ---------- signature mounts (one per wisp) ----------
 const SIGNATURE = {
+  // Marigold's "Nightshade": a blacked-out chopper. Raked chrome-black fork, teardrop tank with a violet pinstripe,
+  // a big-bore V-twin, fishtail pipes that spit violet fire on boosts, a spiked rear fender and a purple underglow.
+  nightshade(g, trim, anims) {
+    const gloss = std(0x0e0c12, { metalness: 0.3, roughness: 0.38, flatShading: false }), matte = std(0x1a1820, { roughness: 0.9 }), chrome = std(0x2a2830, { metalness: 0.95, roughness: 0.12, flatShading: false });
+    const bright = std(0xd8dce6, { metalness: 0.95, roughness: 0.1, flatShading: false }), violet = std(0x7a2aff, { emissive: 0x6a1aff, emissiveIntensity: 1.6, flatShading: false }), tire = std(0x121214, { roughness: 0.95, flatShading: false }), leather = std(0x231a26, { roughness: 0.6, flatShading: false });
+    const rod = (a, b, r, mat, parent = g) => { const d = new T.Vector3().subVectors(b, a), o = mesh(new T.CylinderGeometry(r, r, d.length(), 10), mat, 0, 0, 0, parent); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return o; };
+    const V3 = (x, y, z) => new T.Vector3(x, y, z);
+    const wheel = (z, r, w) => {
+      const wh = new T.Group(); wh.position.set(0, r, z); g.add(wh);
+      mesh(new T.TorusGeometry(r - w * 0.5, w * 0.5, 10, 28), tire, 0, 0, 0, wh).rotation.y = Math.PI / 2;
+      const rim = mesh(new T.TorusGeometry(r - w * 0.95, 0.028, 6, 28), violet, 0, 0, 0, wh); rim.rotation.y = Math.PI / 2; rim.castShadow = false;
+      for (let k = 0; k < 6; k++) { const sp = mesh(new T.BoxGeometry(0.03, (r - w) * 2, 0.05), chrome, 0, 0, 0, wh); sp.rotation.x = (k / 6) * Math.PI; }
+      mesh(new T.CylinderGeometry(0.1, 0.1, w * 1.3, 12), bright, 0, 0, 0, wh).rotation.z = Math.PI / 2;
+      return wh;
+    };
+    const front = wheel(1.15, 0.44, 0.16), rear = wheel(-1.0, 0.48, 0.24);
+    // fork, triple tree, risers and drag bars (the bars sit where Marigold's hands go)
+    for (const sx of [-1, 1]) { rod(V3(sx * 0.13, 0.44, 1.15), V3(sx * 0.1, 1.2, 0.74), 0.045, chrome); rod(V3(sx * 0.13, 0.44, 1.15), V3(sx * 0.12, 0.72, 1.02), 0.06, gloss); }
+    mesh(new T.BoxGeometry(0.34, 0.07, 0.16), bright, 0, 1.2, 0.74, g);
+    for (const sx of [-1, 1]) rod(V3(sx * 0.08, 1.2, 0.74), V3(sx * 0.1, 1.29, 0.66), 0.03, bright);
+    rod(V3(-0.47, 1.27, 0.6), V3(0.47, 1.27, 0.6), 0.028, chrome);
+    for (const sx of [-1, 1]) { const grip = mesh(new T.CylinderGeometry(0.042, 0.042, 0.16, 10), matte, sx * 0.4, 1.27, 0.6, g); grip.rotation.z = Math.PI / 2; mesh(new T.SphereGeometry(0.035, 8, 6), bright, sx * 0.49, 1.27, 0.6, g); }
+    // front fender and a little bat-wing headlight cowl
+    const ff = mesh(new T.TorusGeometry(0.47, 0.1, 6, 16, Math.PI * 0.55), gloss, 0, 0.44, 1.15, g); ff.rotation.set(0, Math.PI / 2, Math.PI * 0.32); ff.scale.set(1, 1, 0.9);
+    const lamp = mesh(new T.SphereGeometry(0.13, 14, 10), chrome, 0, 1.06, 0.92, g); lamp.scale.z = 0.8;
+    const lens = mesh(new T.CircleGeometry(0.11, 16), new T.MeshBasicMaterial({ color: 0xe8dcff }), 0, 1.06, 1.025, g); lens.castShadow = false;
+    for (const sx of [-1, 1]) { const shape = new T.Shape(); shape.moveTo(0, 0); shape.quadraticCurveTo(0.18, 0.16, 0.36, 0.1); shape.lineTo(0.28, 0.02); shape.lineTo(0.32, -0.07); shape.lineTo(0.18, -0.02); shape.quadraticCurveTo(0.1, -0.08, 0, 0); const wing = mesh(new T.ShapeGeometry(shape), new T.MeshStandardMaterial({ color: 0x1a1420, side: T.DoubleSide, roughness: 0.6 }), sx * 0.1, 1.1, 0.95, g); wing.rotation.y = sx > 0 ? 0 : Math.PI; }
+    // frame: backbone, down tubes, swingarm
+    rod(V3(0, 1.18, 0.72), V3(0, 0.98, -0.55), 0.06, gloss);
+    for (const sx of [-1, 1]) { rod(V3(sx * 0.06, 1.12, 0.74), V3(sx * 0.12, 0.36, 0.42), 0.045, gloss); rod(V3(sx * 0.12, 0.36, 0.42), V3(sx * 0.14, 0.36, -0.45), 0.045, gloss); rod(V3(sx * 0.14, 0.36, -0.45), V3(sx * 0.16, 0.48, -1.0), 0.05, gloss); rod(V3(sx * 0.14, 0.98, -0.55), V3(sx * 0.16, 0.48, -1.0), 0.04, chrome); }
+    // the tank: glossy teardrop, violet pinstripe, a silver bat badge
+    const tank = mesh(new T.SphereGeometry(0.4, 22, 14), gloss, 0, 1.1, 0.32, g); tank.scale.set(0.6, 0.42, 1.05);
+    const stripe = mesh(new T.TorusGeometry(0.4, 0.012, 4, 30), violet, 0, 1.1, 0.32, g); stripe.scale.set(0.61, 1.06, 0.43); stripe.rotation.x = Math.PI / 2; stripe.castShadow = false;
+    for (const sx of [-1, 1]) { const badge = mesh(new T.CircleGeometry(0.06, 6), bright, sx * 0.245, 1.1, 0.34, g); badge.rotation.y = sx * Math.PI / 2; }
+    mesh(new T.CylinderGeometry(0.06, 0.06, 0.03, 12), bright, 0, 1.28, 0.36, g); // filler cap
+    // V-twin: crankcase, two finned cylinders, chrome covers, a glowing air-cleaner ring
+    mesh(new T.BoxGeometry(0.34, 0.32, 0.56), matte, 0, 0.5, 0.0, g);
+    for (const [z, a] of [[0.2, -0.45], [-0.18, 0.45]]) { const cyl = new T.Group(); cyl.position.set(0, 0.68, z); cyl.rotation.x = a; g.add(cyl); for (let k = 0; k < 5; k++) mesh(new T.CylinderGeometry(0.15, 0.15, 0.025, 14), k % 2 ? matte : chrome, 0, k * 0.055, 0, cyl); mesh(new T.CylinderGeometry(0.12, 0.13, 0.08, 14), bright, 0, 0.29, 0, cyl); }
+    const cleaner = mesh(new T.CylinderGeometry(0.15, 0.15, 0.06, 18), chrome, 0.22, 0.72, 0.0, g); cleaner.rotation.z = Math.PI / 2;
+    const glowRing = mesh(new T.TorusGeometry(0.12, 0.02, 6, 18), violet, 0.255, 0.72, 0.0, g); glowRing.rotation.y = Math.PI / 2; glowRing.castShadow = false;
+    // seat (its top is where Marigold sits), sissy bar, spiked rear fender, a red-violet tail light
+    const seat = mesh(new T.SphereGeometry(0.3, 16, 10), leather, 0, 0.97, -0.33, g); seat.scale.set(0.82, 0.22, 1.25);
+    const rf = mesh(new T.TorusGeometry(0.56, 0.15, 6, 18, Math.PI * 0.62), gloss, 0, 0.48, -1.0, g); rf.rotation.set(0, Math.PI / 2, Math.PI * 0.12); rf.scale.set(1, 1, 0.85);
+    for (let k = 0; k < 4; k++) { const a = Math.PI * (0.22 + k * 0.13), sp = mesh(new T.ConeGeometry(0.035, 0.14, 6), bright, 0, 0.48 + Math.sin(a) * 0.7, -1.0 - Math.cos(a) * 0.7, g); sp.rotation.x = -(Math.PI / 2 - a); }
+    const tail = mesh(new T.BoxGeometry(0.16, 0.06, 0.05), new T.MeshBasicMaterial({ color: 0xff2a8a }), 0, 0.98, -1.52, g); tail.castShadow = false;
+    rod(V3(-0.14, 0.92, -0.75), V3(-0.12, 1.5, -0.86), 0.022, bright); rod(V3(0.14, 0.92, -0.75), V3(0.12, 1.5, -0.86), 0.022, bright); rod(V3(-0.12, 1.5, -0.86), V3(0.12, 1.5, -0.86), 0.022, bright);
+    // foot pegs (her boots rest here)
+    for (const sx of [-1, 1]) { const peg = mesh(new T.CylinderGeometry(0.035, 0.035, 0.2, 8), bright, sx * 0.26, 0.53, 0.04, g); peg.rotation.z = Math.PI / 2; }
+    // fishtail pipes on the right, with violet fire on boosts
+    const pipes = [0.72, 0.56].map((y, k) => { rod(V3(0.12, y, 0.2 - k * 0.38), V3(0.3, y - 0.18, -0.2), 0.045, chrome); rod(V3(0.3, y - 0.18, -0.2), V3(0.3, y - 0.1, -1.35), 0.05, chrome); const tip = mesh(new T.CylinderGeometry(0.075, 0.05, 0.16, 10), bright, 0.3, y - 0.1, -1.42, g); tip.rotation.x = Math.PI / 2; return y - 0.1; });
+    const fire = pipes.map((y) => { const f = mesh(new T.ConeGeometry(0.1, 0.7, 10, 1, true), new T.MeshBasicMaterial({ color: 0xb04aff, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0.3, y, -1.7, g); f.rotation.x = -Math.PI / 2; f.castShadow = false; return f; });
+    // underglow: a soft violet pool on the road
+    const glowTex = (() => { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext?.("2d"); if (!x) return null; const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(160,80,255,0.9)"); gr.addColorStop(1, "rgba(120,40,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+    const under = mesh(new T.PlaneGeometry(1.3, 3.0), new T.MeshBasicMaterial({ map: glowTex, color: glowTex ? 0xffffff : 0x7a2aff, transparent: true, opacity: glowTex ? 0.75 : 0.25, blending: T.AdditiveBlending, depthWrite: false }), 0, 0.04, 0.05, g); under.rotation.x = -Math.PI / 2; under.castShadow = false;
+    anims.push((t, s) => {
+      const spin = t * (3 + Math.abs(s.speed || 0) * 0.75); front.rotation.x = spin; rear.rotation.x = spin;
+      const b = s.boost > 0 ? 1.7 + Math.sin(t * 38) * 0.35 : 0.3 + Math.sin(t * 21) * 0.08;
+      fire.forEach((f, k) => { f.scale.set(1, b, 1); f.position.z = -1.55 - b * 0.28; });
+      under.material.opacity = (glowTex ? 0.6 : 0.2) + Math.sin(t * 3) * 0.1 + (s.boost > 0 ? 0.25 : 0);
+      violet.emissiveIntensity = 1.4 + Math.sin(t * 3) * 0.3 + (s.boost > 0 ? 1 : 0);
+    });
+    return 0.98;
+  },
+  // Marigold's midnight bar cart: black lacquer, purple velvet, bottles rattling below, bat wings that flap at speed.
+  barcart(g, trim, anims) {
+    const lacquer = std(0x16141c, { metalness: 0.3, roughness: 0.25, flatShading: false }), velvet = std(0x5a2a8a, { roughness: 0.9 }), silver = std(0xc8ccd8, { metalness: 0.9, roughness: 0.2, flatShading: false });
+    mesh(new T.BoxGeometry(1.3, 0.1, 2.2), lacquer, 0, 0.42, 0, g); // lower shelf
+    mesh(new T.BoxGeometry(1.36, 0.12, 2.3), lacquer, 0, 0.82, 0, g); // the deck she stands on
+    mesh(new T.BoxGeometry(1.2, 0.03, 2.1), velvet, 0, 0.895, 0, g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(new T.CylinderGeometry(0.04, 0.04, 0.5, 8), silver, sx * 0.6, 0.62, sz * 1.05, g);
+    mesh(new T.CylinderGeometry(0.045, 0.05, 1.5, 10), silver, 0, 1.6, 0.66, g).rotation.x = 0.05; // handlebar stem
+    const bar = mesh(new T.CylinderGeometry(0.04, 0.04, 0.8, 10), silver, 0, 2.33, 0.62, g); bar.rotation.z = Math.PI / 2;
+    for (const sx of [-1, 1]) mesh(new T.CylinderGeometry(0.055, 0.055, 0.18, 10), velvet, sx * 0.34, 2.33, 0.62, g).rotation.z = Math.PI / 2; // grips
+    const glass = [0x5a2a6a, 0x2a5a3a, 0x8a1a2a, 0x2a2a5a];
+    for (let k = 0; k < 4; k++) { mesh(new T.CylinderGeometry(0.08, 0.09, 0.3, 8), std(glass[k], { roughness: 0.15, metalness: 0.1 }), -0.45 + k * 0.3, 0.62, -0.5 + (k % 2) * 0.3, g); }
+    const wheels = [];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new T.Group(); w.position.set(sx * 0.66, 0.24, sz * 0.85); g.add(w); mesh(new T.CylinderGeometry(0.24, 0.24, 0.1, 14), lacquer, 0, 0, 0, w).rotation.z = Math.PI / 2; mesh(new T.TorusGeometry(0.2, 0.025, 6, 14), velvet, 0, 0, 0, w).rotation.y = Math.PI / 2; wheels.push(w); }
+    const wings = [-1, 1].map((sx) => { const piv = new T.Group(); piv.position.set(sx * 0.68, 0.82, -0.2); g.add(piv);
+      const shape = new T.Shape(); shape.moveTo(0, 0); shape.quadraticCurveTo(0.5, 0.5, 1.1, 0.35); shape.lineTo(0.85, 0.1); shape.lineTo(0.95, -0.15); shape.lineTo(0.6, -0.05); shape.lineTo(0.55, -0.3); shape.quadraticCurveTo(0.3, -0.1, 0, 0);
+      const wing = mesh(new T.ShapeGeometry(shape), new T.MeshStandardMaterial({ color: 0x241a2e, side: T.DoubleSide, roughness: 0.7 }), 0, 0, 0, piv); wing.rotation.y = sx > 0 ? 0 : Math.PI; return piv; });
+    anims.push((t, s) => { wheels.forEach((w) => (w.rotation.x = t * (3 + Math.abs(s.speed || 0) * 0.8))); const f = Math.sin(t * (6 + Math.abs(s.speed || 0) * 0.25)) * (0.25 + (s.boost > 0 ? 0.35 : 0)); wings.forEach((w, i) => (w.rotation.z = (i ? -1 : 1) * (0.25 + f))); });
+    return 0.9;
+  },
+  // Gorrak's rolling keg: a giant barrel on its side, iron hoops, a dripping tap up front and a foam-puffing bung.
+  keg(g, trim, anims) {
+    const oak = std(0x8a5a2e, { roughness: 0.8 }), oakDark = std(0x5a3a1c), iron = std(0x3a3632, { metalness: 0.6, roughness: 0.4 }), brass = std(0xe8b84a, { metalness: 0.8, roughness: 0.3, flatShading: false });
+    const barrel = new T.Mesh(new T.CylinderGeometry(0.78, 0.78, 2.3, 20, 3), oak); barrel.position.y = 0.95; barrel.rotation.x = Math.PI / 2; barrel.castShadow = true; g.add(barrel);
+    { const p = barrel.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + 0.1 * Math.cos((y / 1.15) * Math.PI / 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } barrel.geometry.computeVertexNormals(); } // bulge
+    for (const z of [-0.95, -0.35, 0.35, 0.95]) mesh(new T.TorusGeometry(0.8 + 0.07 * Math.cos((z / 1.15) * Math.PI / 2), 0.04, 6, 24), iron, 0, 0.95, z, g);
+    for (const z of [-1.16, 1.16]) mesh(new T.CircleGeometry(0.74, 20), oakDark, 0, 0.95, z, g).rotation.y = z < 0 ? Math.PI : 0;
+    const tap = mesh(new T.CylinderGeometry(0.05, 0.06, 0.32, 8), brass, 0, 0.62, 1.3, g); tap.rotation.x = Math.PI / 2;
+    mesh(new T.BoxGeometry(0.06, 0.18, 0.05), brass, 0, 0.74, 1.42, g);
+    const drip = mesh(new T.SphereGeometry(0.05, 8, 6), std(0xf2d070, { roughness: 0.2 }), 0, 0.5, 1.44, g);
+    mesh(new T.BoxGeometry(0.1, 0.14, 0.08), brass, 0, 1.79, 0.98, g); mesh(new T.TorusGeometry(0.08, 0.022, 6, 14), brass, 0, 1.88, 0.98, g); // the rein ring Gorrak steers by
+    const foam = []; for (let k = 0; k < 3; k++) { const f = mesh(new T.SphereGeometry(0.14 - k * 0.03, 10, 8), std(0xfff6e0, { flatShading: false }), 0, 1.45, 1.15, g); f.castShadow = false; foam.push(f); }
+    const wheels = []; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = mesh(new T.CylinderGeometry(0.32, 0.32, 0.2, 12), oakDark, sx * 0.86, 0.32, sz * 0.85, g); w.rotation.z = Math.PI / 2; wheels.push(w); }
+    anims.push((t, s) => {
+      barrel.rotation.y = 0; wheels.forEach((w) => (w.rotation.x = t * (2 + Math.abs(s.speed || 0) * 0.6)));
+      drip.position.y = 0.5 - ((t * 0.8) % 1) * 0.35; drip.visible = ((t * 0.8) % 1) < 0.9;
+      foam.forEach((f, k) => { const c = (t * (s.boost > 0 ? 2.2 : 0.9) + k / 3) % 1; f.position.set(Math.sin(t + k) * 0.1, 1.45 + c * 0.7, 1.15 + c * 0.5); /* foam spills off the front, not into the chase camera */ f.scale.setScalar(1 + c * 1.2); f.visible = c < 0.95; });
+    });
+    return 1.6;
+  },
   // Gerald's hot rod: candy-red, chrome blower, side pipes, flames, a fat rear end and fire on every boost.
   hotrod(g, trim, anims) {
     const paint = std(0xb8141e, { metalness: 0.45, roughness: 0.28, flatShading: false }), chrome = std(0xdfe4ea, { metalness: 0.95, roughness: 0.14, flatShading: false });
@@ -788,7 +894,7 @@ function buildHat(id, metal, y) {
 
 // ---------- public API ----------
 export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
-  const isG = type === "gerald", r = RACERS[type] || RACERS.fire, el = isG ? { ...ELEMENTS.fire, hideShell: true, noFeet: true, build() {}, after: null } : ELEMENTS[type] || ELEMENTS.fire, R = el.R;
+  const isG = !!STAFF_RACERS[type], r = RACERS[type] || RACERS.fire, el = isG ? { ...ELEMENTS.fire, hideShell: true, noFeet: true, build() {}, after: null } : ELEMENTS[type] || ELEMENTS.fire, R = el.R;
   const g = new T.Group(); g.name = r.name + " Wisp";
   const trimColor = (COSMETICS.trims.find((c) => c.id === cosmetics.trim) || COSMETICS.trims[0]).color;
   const metal = std((COSMETICS.headwear.find((c) => c.id === cosmetics.headwear) || COSMETICS.headwear[0]).color, { metalness: 0.75, roughness: 0.3, flatShading: false });
@@ -805,9 +911,10 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
   const face = buildFace(body, prof, R, el);
   if (el.faceOffset) face.group.position.set(...el.faceOffset);
   el.after?.(body, face.group, u);
-  if (isG) { // the wizard himself rides in the seat (his own hat, beard, staff and horn)
-    face.group.visible = false;
-    const wz = createWizard(); wz.scale.setScalar(0.52); wz.position.set(0, -(0.55 + R) + 0.22, -0.35); body.add(wz); u.wizard = wz;
+  if (isG) { // staff ride in their own racing models, standing or sitting right on the ride
+    face.group.visible = false; body.visible = false;
+    const rc = STAFF_RACERS[type](mountId); rc.position.y = mount.top; g.add(rc);
+    u.racer = rc; u.isStaff = true; u.raceSize = STAFF_RACE_SIZE[type]; u.boothScale = STAFF_BOOTH_SIZE[type];
   }
   if (!isG && cosmetics.hat && cosmetics.hat !== "none") {
     const hat = buildHat(cosmetics.hat, metal, R * el.hat);
@@ -831,6 +938,7 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
   const ex2 = mesh(new T.ConeGeometry(0.2, 1.1, 12, 1, true), new T.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0, 0, -0.5, exhaust);
   ex2.rotation.x = -Math.PI / 2;
   exhaust.traverse((o) => (o.castShadow = false));
+  if (isG) { exhaust.scale.setScalar(0.5); ex1.material.color.setHex(STAFF_FX[type]?.trail ?? r.color); } // their rides breathe their own fire; this is just a whisper of colour
 
   const ward = new T.Mesh(new T.IcosahedronGeometry(2.0, 2), new T.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.18, blending: T.AdditiveBlending, depthWrite: false }));
   ward.add(new T.Mesh(new T.IcosahedronGeometry(2.02, 1), new T.MeshBasicMaterial({ color: 0xffe9a8, wireframe: true, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false })));
@@ -862,7 +970,7 @@ export function animateWisp(g, time, s = {}) {
   if (s.stun > 0) sq = 0.9;
   if (boosting) sq *= 1.05;
 
-  if (u.wizard) animateWizard(u.wizard, time, !!s.talk, boosting ? "blow" : air || idle === "cheer" ? "raise" : "idle"); // Gerald honks his horn on boosts
+  if (u.racer) u.racer.userData.animate(time, s);
   const body = u.body;
   body.position.y = u.bodyY + bob;
   body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));

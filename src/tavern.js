@@ -6,6 +6,7 @@ import { createWisp, animateWisp } from "./wisps.js";
 import { createGorrak, animateGorrak } from "./gorrak.js";
 import { createMarigold, animateMarigold } from "./marigold.js";
 import { foldStatic } from "./fold.js";
+import { makeBorrak, makePeggy } from "./standins.js";
 
 const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...o });
 function tex(w, h, draw, repeat) {
@@ -36,6 +37,7 @@ const SPOTS = [
   { p: [2.5, 5.3, -0.8], idle: "sit", ry: 0.4, s: 0.34 },
 ];
 const SHOP_SPOT = { p: [3.05, 1.14, -3.95], ry: 0.4, s: 0.44 }; // on the counter beside Gorrak
+const SHOP_FLOOR = { p: [6.2, 0.02, -2.6], ry: -0.55, s: 0.42 }; // people-sized riders stand on the floor beside the counter
 
 export function buildTavern() {
   const scene = new T.Scene();
@@ -205,7 +207,14 @@ export function buildTavern() {
   const ballGlow = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0x7fd8ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
   ballGlow.scale.setScalar(1.3); ball.add(ballGlow);
   const ballLight = { intensity: 0 }; // (removed: the ball glows without its own light — one less light on every surface)
-  const marigold = createMarigold(); marigold.position.set(-3.5, 0, -4.35); marigold.rotation.y = 0.2; room.add(marigold); // just right of the booth, leaning on its backrest // at the booth's open corner, facing you
+  const marigold = createMarigold(); marigold.position.set(-3.5, 0, -4.35); marigold.rotation.y = 0.2; room.add(marigold);
+  // Stand-ins (built on first need): Borrak, Gorrak's blue twin in a pink apron, and Peggy, Marigold's relentlessly cheerful cover.
+  let borrak = null, peggy = null, stand = { gorrak: false, marigold: false };
+  function setStand(next) {
+    stand = { gorrak: !!next.gorrak, marigold: !!next.marigold };
+    if (stand.gorrak && !borrak) { borrak = makeBorrak(); borrak.position.copy(gorrak.position); borrak.rotation.copy(gorrak.rotation); room.add(borrak); }
+    if (stand.marigold && !peggy) { peggy = makePeggy(); peggy.position.copy(marigold.position); peggy.rotation.copy(marigold.rotation); room.add(peggy); }
+  } // just right of the booth, leaning on its backrest // at the booth's open corner, facing you
   // ---- victory podium (results screen): 2nd · 1st · 3rd on the rune stage, confetti falling ----
   const podium = new T.Group(); podium.position.set(SPOTS[0].p[0], 0, SPOTS[0].p[2] - 0.2); podium.visible = false; scene.add(podium);
   const PODIUM = [{ x: 0, h: 1.0, top: 0xffcc3d, label: "1" }, { x: -1.35, h: 0.72, top: 0xd8e0e8, label: "2" }, { x: 1.35, h: 0.5, top: 0xd8864a, label: "3" }];
@@ -228,14 +237,22 @@ export function buildTavern() {
 
   // filled in this order, so the first riders take the seats the camera sees best (none hide behind the ball or a backrest)
   const SEATS = [[-1.0, 0.5, -1.3], [1.0, 0.5, -1.3], [-1.85, 0.5, -1.2], [1.85, 0.5, -1.2], [-2.05, 0.5, 0.6], [2.05, 0.5, 0.6]].map(([x, y, z]) => new T.Vector3(BOOTH.x + x, y, BOOTH.z + z));
-  const lobby = new Map();
+  const lobby = new Map(), spares = new Map();
+  // Build a rider's booth model ahead of time (when they change character away from the table), so sitting back down is instant.
+  function prewarm(p) {
+    const key = `${p.racer}|${p.mount}|${JSON.stringify(p.cosmetics || {})}`;
+    if (spares.has(key) || [...lobby.values()].some((e) => e.key === key)) return null;
+    const m = createWisp(p.racer, p.mount, p.cosmetics || {}); spares.set(key, m);
+    while (spares.size > 3) spares.delete(spares.keys().next().value);
+    return m;
+  }
   function setLobby(players = []) {
     const keep = new Set(players.map((p) => p.pid));
     for (const [pid, e] of lobby) if (!keep.has(pid)) { scene.remove(e.model); lobby.delete(pid); }
     players.slice(0, 6).forEach((p, i) => {
       const key = `${p.racer}|${p.mount}|${JSON.stringify(p.cosmetics || {})}`;
       let e = lobby.get(p.pid);
-      if (!e || e.key !== key) { if (e) scene.remove(e.model); e = { model: createWisp(p.racer, p.mount, p.cosmetics || {}), key }; scene.add(e.model); lobby.set(p.pid, e); }
+      if (!e || e.key !== key) { if (e) scene.remove(e.model); e = { model: spares.get(key) || createWisp(p.racer, p.mount, p.cosmetics || {}), key }; spares.delete(key); scene.add(e.model); lobby.set(p.pid, e); }
       e.seat = i;
       if (e.model.parent !== scene) scene.add(e.model); // a seat is never left empty
       e.model.visible = true;
@@ -386,6 +403,8 @@ export function buildTavern() {
     title: { pos: [-0.6, 3.3, 11.5], look: [0.6, 2.0, -2.5], fov: 46, shift: [0, 0] },
     lounge: { pos: [-0.6, 3.3, 11.5], look: [0.6, 2.0, -2.5], fov: 50, shift: [0, 0] }, // the whole room, to sit back and enjoy
     hub: { pos: [1.2, 2.0, 8.4], look: [2.15, 1.05, 2.55], fov: 40, shift: [0, 0.04] },
+    hubStaff: { pos: [1.0, 2.9, 11.6], look: [2.15, 1.75, 2.55], fov: 42, shift: [0, 0.04] },
+    resultsStaff: { pos: [1.7, 2.6, 11.2], look: [2.3, 1.75, 2.4], fov: 40, shift: [-0.13, 0.03] },
     cosmetics: { pos: [1.7, 1.9, 7.6], look: [2.15, 1.15, 2.55], fov: 38, shift: [-0.2, 0.02] },
     results: { pos: [2.0, 1.9, 7.6], look: [2.25, 1.0, 2.4], fov: 40, shift: [-0.13, 0.03] },
     shop: { pos: [2.6, 2.4, 3.0], look: [4.3, 1.7, -4.6], fov: 42, shift: [-0.17, 0.02] },
@@ -396,10 +415,13 @@ export function buildTavern() {
 
   function update(time, dt, screen, opts = {}) {
     const k = opts.snap ? 1 : 1 - Math.exp(-dt * 2.2);
-    const shot = SHOTS[screen] || SHOTS.hub, narrow = innerWidth < 760;
+    const bigHero = !!cast.get(hero)?.model.userData.isStaff; // people-sized staff need the camera further back
+    const bigPodium = screen === "results" && podiumWisps.some((m) => m.userData.isStaff); // a people-sized winner needs the wider shot too
+    const shot = (bigPodium ? SHOTS.resultsStaff : bigHero && (screen === "hub" || screen === "results") ? SHOTS.hubStaff : SHOTS[screen]) || SHOTS.hub, narrow = innerWidth < 760;
     const pos = new T.Vector3(...shot.pos), look = new T.Vector3(...shot.look);
     if (narrow && screen === "shop") { pos.set(3.6, 2.2, 1.6); look.set(4.3, 1.5, -4.4); }
     else if (narrow && screen === "online") { pos.set(-6.3, 2.1, -1.9); look.set(-6.6, 0.85, -4.8); }
+    else if (narrow && (bigPodium || bigHero) && (screen === "results" || screen === "hub")) { pos.set(2.0, 3.0, 13.2); look.set(2.15, 1.5, 2.55); }
     else if (narrow && screen !== "title") { pos.set(2.0, 2.3, 9.4); look.set(2.15, 0.75, 2.55); }
     pos.x += Math.sin(time * 0.21) * 0.12; pos.y += Math.sin(time * 0.17) * 0.06;
     camPos.lerp(pos, k); camLook.lerp(look, k);
@@ -427,16 +449,18 @@ export function buildTavern() {
     dice.forEach((d, i) => { const ph = (time * 2.5 + i / 3) % 1; d.position.set(5.0 + Math.sin(ph * Math.PI * 2) * 0.3, 1.35 + Math.sin(ph * Math.PI) * 0.7, -0.45); d.rotation.set(time * 5 + i, time * 4, 0); });
 
     // wisps
-    animateGorrak(gorrak, time, !!opts.gorrakTalk);
-    animateMarigold(marigold, time, !!opts.marigoldTalk);
+    animateGorrak(stand.gorrak ? borrak : gorrak, time, !!opts.gorrakTalk);
+    animateMarigold(stand.marigold ? peggy : marigold, time, !!opts.marigoldTalk);
+    gorrak.visible = !stand.gorrak; if (borrak) borrak.visible = stand.gorrak; // a stand-in covers the post while the real one is out racing
+    marigold.visible = !stand.marigold; if (peggy) peggy.visible = stand.marigold;
     const onPodium = screen === "results" && podiumWisps.length > 0;
     podium.visible = confetti.visible = onPodium;
     podiumWisps.forEach((m) => (m.visible = onPodium)); // never leave statues behind after results
     if (onPodium) {
       podiumWisps.forEach((m) => {
-        const b = PODIUM[m.userData.place], u = m.userData, s = 0.42 * (u.size || 1);
-        m.position.set(podium.position.x + b.x, b.h + 0.02 - u.mountTop * s + 0.25 * s, podium.position.z); m.scale.setScalar(s); m.rotation.y = -0.15;
-        animateWisp(m, time + m.userData.place, { idle: m.userData.place === 0 ? "cheer" : m.userData.place === 1 ? "wave" : "dance", mounted: false });
+        const b = PODIUM[m.userData.place], u = m.userData, s = u.isStaff ? 0.4 * (u.size || 1) * (u.boothScale || 1) * 0.82 : 0.42 * (u.size || 1); // the staff stand people-sized
+        m.position.set(podium.position.x + b.x, b.h + 0.08 - u.mountTop * s + (u.isStaff ? 0 : 0.25) * s, podium.position.z + (u.isStaff ? 0.05 : 0)); m.scale.setScalar(s); m.rotation.y = -0.15;
+        animateWisp(m, time + m.userData.place, { idle: m.userData.place === 0 ? "cheer" : m.userData.place === 1 ? "wave" : "dance", mounted: false, podium: true });
       });
       const cp = confetti.geometry.attributes.position;
       for (let i = 0; i < confettiCount; i++) { let y = cp.getY(i) - dt * (0.8 + (i % 5) * 0.15); if (y < 0) y = 6; cp.setY(i, y); cp.setX(i, cp.getX(i) + Math.sin(time * 2 + cSeed[i]) * dt * 0.3); }
@@ -447,7 +471,7 @@ export function buildTavern() {
     vision.material.map = opts.ballTexture || null; vision.material.color.setHex(opts.ballTexture ? 0xffffff : 0x6fc8ff); vision.material.needsUpdate = vision.material.map !== vision.userData.lastMap; vision.userData.lastMap = vision.material.map;
     ballGlow.material.opacity = (opts.ballTexture ? 0.12 : 0.4) + Math.sin(time * 2.3) * 0.08; ballLight.intensity = 4 + Math.sin(time * 2.3) * 1.2;
     for (const [, e] of lobby) {
-      const seat = SEATS[e.seat], m = e.model, u = m.userData, s = 0.4 * (u.size || 1);
+      const seat = SEATS[e.seat], m = e.model, u = m.userData, s = 0.4 * (u.size || 1) * (u.boothScale || 1); // the staff sit people-sized
       m.position.set(seat.x, seat.y - u.mountTop * s, seat.z); m.scale.setScalar(s);
       m.rotation.y = Math.atan2(BOOTH.x - seat.x, BOOTH.z - seat.z);
       animateWisp(m, time + e.seat * 1.7, { idle: e.seat % 2 ? "chat" : "sit", mounted: false });
@@ -455,7 +479,8 @@ export function buildTavern() {
     for (const [type, e] of cast) {
       if (e.spot < 0) { e.model.visible = false; continue; }
       const isHero = e.spot === 0, atShop = isHero && screen === "shop";
-      const pl = atShop ? { pos: new T.Vector3(...SHOP_SPOT.p), scale: SHOP_SPOT.s * (e.model.userData.size || 1), ry: SHOP_SPOT.ry } : placeOf(e.spot, e.model);
+      const SP = e.model.userData.isStaff ? SHOP_FLOOR : SHOP_SPOT;
+      const pl = atShop ? { pos: new T.Vector3(...SP.p), scale: SP.s * (e.model.userData.size || 1), ry: SP.ry } : placeOf(e.spot, e.model);
       const key = atShop ? "shop" : "spot" + e.spot;
       if (e.key && e.key !== key && e.t >= 1) { e.from = e.model.position.clone(); e.t = 0; }
       e.key = key;
@@ -475,5 +500,5 @@ export function buildTavern() {
   }
   // Performance: the room's furniture, walls, bottles and props become a few dozen meshes instead of ~900.
   room.userData.foldStats = foldStatic(room, new Set([chand, gorrak, marigold, ball, ring, ...flames]));
-  return { scene, camera, setHero, setLobby, setPodium, update, spots: SPOTS, stats: room.userData.foldStats, lobby, seats: SEATS, booth: BOOTH };
+  return { scene, camera, setHero, setLobby, prewarm, setPodium, setStand, update, spots: SPOTS, stats: room.userData.foldStats, lobby, seats: SEATS, booth: BOOTH };
 }

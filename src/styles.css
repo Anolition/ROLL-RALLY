@@ -158,7 +158,9 @@ main { position: fixed; inset: 0; }
 .menu-item:hover { transform: translateX(6px) scale(1.02); background: linear-gradient(180deg, #8a5530, #5e3519); }
 .medal { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff6c8, var(--gold) 50%, var(--gold-lo)); color: var(--ink); font-family: var(--display); font-weight: 900; font-size: 18px; text-shadow: none; }
 .hero-card { position: absolute; right: clamp(14px, 3vw, 44px); bottom: 150px; width: min(380px, 32vw); padding: 20px 24px 22px; transform: rotate(1deg); }
-.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.hero-head h2 { min-width: 0; }
+.hero-head .tag { flex: 0 1 auto; min-width: 0; max-width: 58%; white-space: normal; text-align: center; line-height: 1.15; } /* long titles wrap inside the pill instead of running off the card */
 .hero-head h2 { font-size: 48px; color: var(--accent); paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink); text-shadow: 0 4px 0 var(--ink); }
 .tag { flex: none; padding: 5px 12px; border: 3px solid var(--ink); border-radius: 999px; background: var(--accent); color: var(--ink); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; box-shadow: 0 3px 0 var(--ink); }
 #hero-desc { margin: 8px 0 12px; font-size: 15px; line-height: 1.4; font-weight: 600; color: #4a3220; }
@@ -273,7 +275,12 @@ body.online .solo-only, body:not(.online) .online-only { display: none !importan
 #race-music { position: absolute; top: 126px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: #f3e2c0; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
 #race-music::before { content: "♪ "; color: var(--gold); }
 .hud-right { position: absolute; top: 12px; right: 14px; display: flex; align-items: flex-start; gap: 10px; }
-.position-badge { display: grid; place-items: center; width: 104px; height: 114px; padding-top: 4px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); border: var(--outline); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); filter: drop-shadow(0 5px 0 var(--ink)); }
+/* The pennant: an ink pennant with a gold one inset on top, so the outline runs all the way round the point
+   (clip-path on a bordered box used to slice the outline and shadow off the two lower edges). */
+.position-badge { position: relative; isolation: isolate; display: grid; place-items: center; width: 104px; height: 114px; padding-top: 4px; filter: drop-shadow(0 5px 0 var(--ink)); }
+.position-badge::before, .position-badge::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%); }
+.position-badge::before { inset: 0; background: var(--ink); }
+.position-badge::after { inset: 4px 4px 6px; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); }
 .position-badge strong { font-family: var(--display); font-size: 58px; line-height: 0.8; color: var(--cream); paint-order: stroke fill; -webkit-text-stroke: 7px var(--ink); }
 .position-badge small { font-size: 22px; }
 .position-badge span { margin-top: -18px; font-weight: 700; font-size: 12px; color: var(--ink); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -648,3 +655,14 @@ html:not(.mapnotes) [data-action="mark-spot"], html:not(.mapnotes) .map-notes { 
 .back-to-table { display: none; position: fixed; z-index: 23; left: calc(22px + var(--sl, 0px)); top: calc(90px + env(safe-area-inset-top, 0px)); }
 body.party-pick .back-to-table { display: inline-flex; }
 body.party-pick .hub-menu, body.party-pick #lounge-btn, body.party-pick .news { display: none !important; }
+
+/* the staff slot: one orb + a ▾ menu (developer only) */
+.roster .staff-caret { width: 22px !important; height: 22px !important; min-width: 0; margin-left: -18px; align-self: flex-start; z-index: 2; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: var(--ink); font-size: 12px; font-weight: 700; box-shadow: 0 2px 0 var(--ink); }
+.staff-menu { position: fixed; z-index: 30; transform: translateX(-50%); display: grid; gap: 6px; padding: 8px; border: var(--outline); border-radius: 16px; background: linear-gradient(180deg, var(--parch), var(--parch-dark)); box-shadow: 0 6px 0 var(--ink), 0 12px 24px #0008; }
+.staff-menu[hidden] { display: none; }
+.staff-menu button { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 3px solid var(--ink); border-radius: 999px; background: var(--cream); color: var(--ink); font-weight: 700; font-size: 14px; }
+.staff-menu button .glyph { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--ink); }
+.staff-menu button.active { background: linear-gradient(180deg, var(--plum-hi), var(--plum)); color: var(--cream); }
+
+#subtitle.borrak b { background: #4a6aa8; }
+#subtitle.peggy b { background: #f08ab8; }

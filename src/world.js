@@ -189,9 +189,12 @@ function hazeObject(obj, haze, amt) {
   });
   return obj;
 }
+// Displace by a smooth noise of each vertex's own position, so vertices that share a spot (seams, split faces) move
+// together and the mesh never cracks open into loose triangles.
+export function lumpNoise(x, y, z, seed) { return Math.sin(x * 1.7 + seed) * Math.cos(z * 1.3 - seed * 0.7) * 0.6 + Math.sin(y * 2.3 + x * 0.9 + seed * 1.9) * 0.4; }
 function jitter(geo, rand, amt) {
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + (rand() - 0.5) * amt, p.getY(i) + (rand() - 0.5) * amt * 0.6, p.getZ(i) + (rand() - 0.5) * amt);
+  const p = geo.attributes.position, sd = rand() * 100, k = 1 / Math.max(0.5, amt * 2);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + lumpNoise(x * k, y * k, z * k, sd) * amt * 0.5, y + lumpNoise(z * k, x * k, y * k, sd + 3) * amt * 0.3, z + lumpNoise(y * k, z * k, x * k, sd + 7) * amt * 0.5); }
   geo.computeVertexNormals();
   return geo;
 }
@@ -259,10 +262,10 @@ function landmarks(group, id, s, rand, animated, helpers) {
     const rock = hazeMat(0x6f6a64, haze, 0.32), grass = hazeMat(0x5c8a5a, haze, 0.3), fall = new T.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.55, fog: false, depthWrite: false });
     for (let i = 0; i < 9; i++) {
       const isle = new T.Group(), r = 26 + rand() * 46;
-      const under = new T.Mesh(jitter(new T.ConeGeometry(r, r * (1.6 + rand()), 7, 3), rand, r * 0.18), rock);
+      const ch = r * (1.6 + rand()), under = new T.Mesh(jitter(new T.ConeGeometry(r, ch, 7, 3), rand, r * 0.18), rock);
       under.rotation.x = Math.PI;
-      under.position.y = -r * 0.8;
-      const top = new T.Mesh(new T.CylinderGeometry(r * 1.02, r, 6, 7), grass);
+      under.position.y = -ch / 2 - r * 0.2; // the rock's wide top sits well under the grass (it used to poke up through it, brown over green)
+      const top = new T.Mesh(new T.CylinderGeometry(r * 1.25, r * 1.18, 6, 7), grass);
       isle.add(under, top);
       if (rand() > 0.35) {
         const t = hazeObject(helpers.createTower(0x65d6ff, 0x3a5d62, 18 + rand() * 14), haze, 0.35);
@@ -291,19 +294,25 @@ function landmarks(group, id, s, rand, animated, helpers) {
   }
   if (id === "ember") {
     const volcano = new T.Group(), rockM = hazeMat(0x2b1e1c, haze, 0.25);
-    const cone = new T.Mesh(jitter(new T.CylinderGeometry(70, 360, 380, 18, 7, true), rand, 22), rockM);
+    // a smooth cone (light, coherent noise only) so the crater and lava flows sit exactly on it, never poking out of its edge
+    const cone = new T.Mesh(jitter(new T.CylinderGeometry(70, 360, 380, 24, 7, true), rand, 6), rockM);
     cone.position.y = 170;
-    const crater = new T.Mesh(new T.CircleGeometry(72, 18), new T.MeshBasicMaterial({ color: 0xff7a2a, fog: false }));
+    const lip = new T.Mesh(new T.TorusGeometry(68, 6, 6, 24), rockM); lip.rotation.x = Math.PI / 2; lip.position.y = 357; // a rocky rim hides the crater edge
+    const crater = new T.Mesh(new T.CircleGeometry(64, 24), new T.MeshBasicMaterial({ color: 0xff7a2a, fog: false }));
     crater.rotation.x = -Math.PI / 2;
-    crater.position.y = 355;
-    volcano.add(cone, crater);
-    const lavaM = new T.MeshBasicMaterial({ color: 0xff5a1c, fog: false });
+    crater.position.y = 350;
+    volcano.add(cone, lip, crater);
+    const lavaM = new T.MeshBasicMaterial({ color: 0xff5a1c, fog: false, side: T.DoubleSide });
+    const radiusAt = (y) => 360 - (290 * (y + 20)) / 380; // the cone's radius at height y (volcano space)
     for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2 + rand(), streak = new T.Mesh(new T.PlaneGeometry(9 + rand() * 6, 300), lavaM);
-      streak.position.set(Math.sin(a) * 210, 160, Math.cos(a) * 210);
-      streak.lookAt(Math.sin(a) * 600, 160, Math.cos(a) * 600);
-      streak.rotateX(-0.59);
-      volcano.add(streak);
+      const a0 = (i / 7) * Math.PI * 2 + rand(), w = 5 + rand() * 4, pos = [], idx = [];
+      for (let k = 0; k <= 20; k++) {
+        const y = 352 - k * (300 / 20) * (0.6 + 0.4 * (i % 2)), a = a0 + Math.sin(k * 0.5 + i) * 0.04, r = radiusAt(y) + 7, tw = (w / r); // hugs the slope, wiggling as it runs down
+        for (const sd of [-1, 1]) pos.push(Math.sin(a + sd * tw) * r, y, Math.cos(a + sd * tw) * r);
+        if (k) { const q = (k - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+      }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+      volcano.add(new T.Mesh(g, lavaM));
     }
     const smokeM = new T.MeshLambertMaterial({ color: 0x2a2224, emissive: 0x3a1a12, transparent: true, opacity: 0.75, fog: false, depthWrite: false });
     const smoke = [];
@@ -415,7 +424,8 @@ export function buildWorld(scene, config, id, helpers) {
   }
   detail.count = placed;
   detail.receiveShadow = true;
-  group.add(detail);
+  detail.userData.detail = true; // the scene clears these out of set-piece zones (lakes, caves, forts)
+  if (id !== "sky") group.add(detail); // Skyfall has no ground: these tufts were the floating 'ice spikes'
 
   // Course-select route glow: a lit ribbon riding the whole lap plus a travelling comet.
   const pts = [];

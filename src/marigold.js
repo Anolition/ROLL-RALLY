@@ -17,7 +17,7 @@ function reach(arm, target, pole) {
   const elbow = S.clone().addScaledVector(upper, a), hand = S.clone().addScaledVector(d, len);
   arm.el.quaternion.setFromUnitVectors(DOWN, hand.sub(elbow).normalize().applyQuaternion(arm.sh.quaternion.clone().invert()));
 }
-function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = T.SRGBColorSpace; return t; }
+function canvasTex(w, h, draw, rx = 1, ry = 1) { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext?.("2d"); if (!x) return null; draw(x, w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = T.SRGBColorSpace; return t; }
 
 export function createMarigold() {
   const g = new T.Group(); g.name = "Marigold · barmaid";
@@ -100,8 +100,9 @@ export function createMarigold() {
   return g;
 }
 
-export function animateMarigold(g, t, talking = false) {
+export function animateMarigold(g, t, talking = false, riding = false) {
   const u = g.userData;
+  if (riding) { u.body.rotation.set(0, 0, 0); }
   // the lean: hips cocked, body tipped toward the booth on her left
   u.body.rotation.set(0, Math.sin(t * 0.4) * 0.04, 0.12 + Math.sin(t * 0.8) * 0.01); // leaning her weight onto the booth
   u.head.rotation.set(-0.05 + Math.sin(t * 0.7) * 0.03, 0.15 + Math.sin(t * 0.3) * 0.12, 0.14 + (talking ? Math.sin(t * 5) * 0.06 : 0));
@@ -113,9 +114,54 @@ export function animateMarigold(g, t, talking = false) {
   u.gum.scale.setScalar(Math.max(0.01, k * 1.6));
   // left: elbow out toward the backrest, hand under her chin; right: tray at shoulder height
   const bob = Math.sin(t * 1.6) * 0.01;
-  reach(u.L, new T.Vector3(-0.18, 1.86, 0.36), new T.Vector3(-1, -0.15, -0.35)); // elbow out on the backrest, forearm across the front, hand in front of her
+  if (riding) reach(u.L, new T.Vector3(-0.3, 1.25, 0.55), new T.Vector3(-1, -0.4, 0.2)); // riding: one hand on the cart's push bar
+  else reach(u.L, new T.Vector3(-0.18, 1.86, 0.36), new T.Vector3(-1, -0.15, -0.35)); // elbow out on the backrest, forearm across the front, hand in front of her
   reach(u.R, new T.Vector3(0.56, 1.98 + bob, 0.14), new T.Vector3(0.6, -1, -0.4));
   u.R.el.updateWorldMatrix(true, false);
   const rh = u.R.el.localToWorld(new T.Vector3(0, -FORE, 0)); u.body.worldToLocal(rh);
   u.tray.position.set(rh.x + 0.02, rh.y + 0.05, rh.z); u.tray.rotation.set(0, t * 0.05, -0.05);
+}
+
+// ---- Marigold on the mic: her announcer portrait (while Gerald is out racing) ----
+// Same Marigold, standing square to the camera with a chrome ribbon mic in one hand and the other on her hip
+// (it comes up to gesture when she talks). No tray, no leaning on the booth.
+export function createMarigoldCaller() {
+  const g = createMarigold(), u = g.userData;
+  g.name = "Marigold · on the mic";
+  const chrome = mat(0xd8dce6, { metalness: 0.9, roughness: 0.18 }), grille = mat(0x16141c, { roughness: 0.6 }), gold = mat(0xe8b84a, { metalness: 0.8, roughness: 0.3 });
+  const mic = new T.Group(); mic.name = "mic"; u.body.add(mic);
+  m(new T.CylinderGeometry(0.022, 0.028, 0.16, 12), grille, 0, -0.06, 0, mic); // handle
+  m(new T.TorusGeometry(0.03, 0.008, 6, 14), gold, 0, 0.03, 0, mic).rotation.x = Math.PI / 2;
+  const head = m(new T.CapsuleGeometry(0.045, 0.06, 6, 14), chrome, 0, 0.1, 0, mic);
+  for (let k = 0; k < 5; k++) m(new T.TorusGeometry(0.046, 0.004, 4, 16), grille, 0, 0.07 + k * 0.015, 0, mic).rotation.x = Math.PI / 2; // the grille bands
+  head.scale.z = 0.8;
+  const cord = m(new T.CylinderGeometry(0.006, 0.006, 0.5, 6), grille, 0, -0.38, -0.02, mic); cord.rotation.x = 0.3;
+  u.mic = mic; u.tray.visible = false;
+  return g;
+}
+export function animateMarigoldCaller(g, t, talking = false, bubbly = false) {
+  const u = g.userData, sway = Math.sin(t * 0.6), bounce = bubbly ? Math.abs(Math.sin(t * 3.2)) * 0.03 : 0;
+  u.tray.visible = false;
+  u.body.position.y = bounce;
+  u.body.rotation.set(0, sway * 0.06, Math.sin(t * 0.45) * 0.025 + (bubbly ? Math.sin(t * 3.2) * 0.03 : 0));
+  const nod = talking ? Math.sin(t * 6) * 0.05 : 0;
+  u.head.rotation.set(-0.04 + nod + Math.sin(t * 0.8) * 0.02, -0.05 + Math.sin(t * 0.37) * 0.12, (bubbly ? 0.12 : 0.08) + Math.sin(t * 0.5) * 0.03);
+  u.eyes.forEach((e) => (e.scale.y = t % 4.9 < 0.13 ? 0.12 : 0.9));
+  const roll = talking && !bubbly && t % 7 < 1.2 ? Math.sin((t % 7) / 1.2 * Math.PI) : 0; // the occasional eye-roll mid-sentence
+  u.pupils.forEach((p) => p.position.set(-0.004, roll * 0.016, 0.026));
+  u.lips.scale.y = talking ? 0.55 + Math.abs(Math.sin(t * 11)) * 0.4 : 0.55;
+  const cyc = t % 10, k = !talking && cyc > 8 ? Math.sin(((cyc - 8) / 2) * Math.PI) : 0;
+  u.gum.scale.setScalar(Math.max(0.01, k * 1.6));
+  // right hand: mic up to her lips when she talks, resting at her collarbone between lines
+  const up = talking ? 1 : 0.35 + Math.sin(t * 0.9) * 0.05;
+  const micHand = new T.Vector3(0.1 - up * 0.03, 1.74 + up * 0.13, 0.3);
+  reach(u.R, micHand, new T.Vector3(0.5, -1, -0.2)); // elbow tucked down, not winged out
+  u.R.el.updateWorldMatrix(true, false);
+  const rh = u.R.el.localToWorld(new T.Vector3(0, -FORE, 0)); u.body.worldToLocal(rh);
+  u.mic.position.set(rh.x - 0.01, rh.y + 0.04, rh.z + 0.01);
+  u.mic.rotation.set(0.25 + 0.2 * up, 0, 0.2); // tilted toward her chin, below her lips
+  // left hand: on her hip, or out talking with her hand
+  const gest = talking ? Math.max(0, Math.sin(t * 2.4)) : 0;
+  const leftHand = new T.Vector3(-0.3 - gest * 0.06, 1.42 + gest * 0.36, 0.1 + gest * 0.24);
+  reach(u.L, leftHand, new T.Vector3(-0.7, -1, -0.3 + gest * 0.5));
 }

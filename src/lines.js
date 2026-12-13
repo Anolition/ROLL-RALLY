@@ -84,6 +84,28 @@ export const GORRAK = {
   crown: ["The victory crown is not for sale. You win it. With your face. Fast.", "Crown is for winners. Gorrak polishes it every night. Waiting."],
 };
 
+// Stand-ins: when someone in your game or party is riding as Gorrak or Marigold, these two cover the counter and the booth.
+export const BORRAK = {
+  hello: ["Borrak is minding counter. Gorrak is \"out racing\". Borrak is the handsome twin.", "Gorrak left Borrak in charge. Gorrak will regret this. Hats are half price. No they are not."],
+  bought: ["Borrak takes your coin. Borrak will tell Gorrak it was Borrak's idea.", "Good choice. Better than Gorrak's choices. Gorrak is out there on a BARREL."],
+  broke: ["No coin? Borrak also has no coin. Gorrak never pays Borrak.", "Come back with coin. Borrak will still be here. Borrak is always here."],
+  crown: ["Crown is for winners. Borrak has never won anything. Borrak is fine.", "Victory crown not for sale. Borrak asked. Gorrak said no."],
+};
+export const PEGGY = {
+  hello: ["Hiii! Mari's off racing so I'm covering! Isn't this booth just SO cozy?!", "Welcome welcome welcome! I'm Peggy! The crystal ball and I are best friends now!"],
+  host: ["A new table!! Share that code with ALL your friends!", "Ooh, a fresh room! I'll fluff the cushions!"],
+  join: ["Yay, you made it! Scooch in, sweetie!", "Hiii! There's a seat right here! It's the best one! They're all the best one!"],
+  full: ["Aww, six is the max! The booth has feelings too!", "Seven?! Oh no, oh no. Six is plenty! Six is perfect!"],
+  start: ["Good luck!! Everybody wins! (Not really. But in our hearts.)", "Go go go! I made you all friendship bracelets! I'll give them to you after!"],
+  leave: ["Byeee! Come back soon, okay? Okay!", "Aww! Bye! I'll keep your seat warm! Literally, I'll sit in it!"],
+  leaveAsk: ["Leaving already?! Your party gets sent home though! Are you sure-sure?", "Wait wait! If you go, the table closes! Are you suuure?"],
+  bots: ["Ooh, the regulars! They're shy but they're SO sweet!", "Bots! I named all of them! That one's Kevin!"],
+  gerald: ["Gerald says he's 'between wizarding jobs'! I think that's so brave!", "Gerald tipped me in 'future gold'! I'm saving it!"],
+  titles: ["Titles!! Pick a fun one! They're all fun!", "Mari usually does titles but she said I can't break anything! I won't! Probably!"],
+  bought: ["Yay! You look AMAZING!", "Ooh, that suits you SO much!"],
+  broke: ["Oh no, not enough coins! That's okay! You're still wonderful!", "Aww! Win a race and come back! I believe in you!"],
+  earned: ["That one's earned! You can do it! I believe in you!", "Can't buy that one! But you could EARN it! Eee!"],
+};
 export const MARIGOLD = {
   hello: ["Oh. Customers. Booth's that way, sweetie. Don't sit on the crystal ball.", "Welcome to the scrying booth. Six seats, zero refunds, one very judgmental crystal ball.", "Gerald says the ball shows the future. Gerald also says he's 'only a little bit cursed'. Sit down."],
   host: ["New table. Fine. Share the code before I change my mind.", "Room's open, darling. If Gerald bets on it, bet the other way."],
@@ -114,3 +136,174 @@ export const TITLES = [
   { id: "champion", text: "Grand Champion", name: "Grand Champion", earned: "wins10" },
 ];
 export const pick = (list, vars = {}) => (list[Math.floor(Math.random() * list.length)] || "").replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+
+// ======================================================================= 0.42: more to say
+// Adds lines to existing banks (arrays are appended; the spell table merges spell by spell).
+function more(bank, add) {
+  for (const [k, v] of Object.entries(add)) {
+    if (Array.isArray(v)) bank[k] = [...(bank[k] || []), ...v];
+    else { bank[k] = { ...(bank[k] || {}) }; for (const [s, l] of Object.entries(v)) bank[k][s] = [...(bank[k][s] || []), ...l]; }
+  }
+}
+more(GERALD, {
+  intro: ["Ladies, gentlemen, gentlewisps and whatever Lid is: welcome!", "The track is clear, the dice are loaded. Fairly loaded. Legally loaded.", "Today's race is sponsored by Bores Banquet. They don't know that yet."],
+  go: ["GO GO GO! My heart can't take it! My heart has taken worse!", "Release the wisps!"],
+  pickup: ["A Fate die! Shake it like you mean it!", "Ooh, dice. My one true love. Sorry, Ember."],
+  nat20: ["TWENTY! Somebody write that down! On something fireproof!", "A natural twenty! I'm framing this one!"],
+  nat1: ["A one! The dice are mocking us! I'll have words with them later.", "Natural one! Somewhere, a bard is writing a very sad song."],
+  rollHigh: ["{roll}! The dice are in a generous mood. Suspicious.", "{roll}! Not bad! Not good either! Fine!"],
+  rollLow: ["{roll}. We don't talk about {roll}.", "{roll}. The dice need a nap. So do I."],
+  cast: {
+    "Magic Missile": ["Magic Missile! The red one! The good one!"],
+    Thunderwave: ["THUNDERWAVE! I felt that in my fillings!"],
+    Haste: ["Haste! The legs go brrr!"],
+    Ward: ["A Ward! The magical equivalent of saying 'no'."],
+    Blink: ["Blink! Now you see them, now you owe me money!"],
+    Enlarge: ["ENLARGE! Make way for the big one!"],
+    Reduce: ["Reduce! Pocket-sized peril!"],
+    Grease: ["Grease! Classic! Petty! Beautiful!"],
+    "Wild Magic": ["Wild Magic! Please don't be a goat. Please don't be a goat."],
+  },
+  hit: ["Ouch! That's coming out of somebody's winnings. Probably mine.", "Bonk! Shake it off, champ!"],
+  hitThem: ["Ha! Right in the spirit!", "Bullseye! I'd clap but I'm holding my hat."],
+  save: ["A save! Reflexes like a startled cat!", "Missed you by a whisker! Do wisps have whiskers? Missed you anyway!"],
+  trick: ["Stylish! Pointless! Magnificent!", "Air time! The best time!"],
+  driftGold: ["Golden sparks! Ka-ching!"],
+  driftArcane: ["PURPLE! THE GOOD PURPLE!"],
+  lead: ["{name} in front! Don't look back! Looking back is for people who lose bets!"],
+  leadLost: ["{rival} takes the lead! I'm not crying, it's the wind."],
+  last: ["Last! The view from back there is very… educational."],
+  finalLap: ["FINAL LAP! I'm chewing my beard! It's not a good taste!"],
+  finishWin: ["WINNER! Somebody fetch a crown! And my wallet!"],
+  finishOther: ["Over the line! A finish is a finish! Mostly!"],
+  squash: ["FLATTENED! That's going on a commemorative plate!"],
+  shortcut: ["A Fey Path! Sneaky! I taught you that! I didn't, but I'll say I did!"],
+  botCast: ["{rival} brought {item} to a race! Rude! Effective!"],
+  idle: ["Marigold put a sign on my chair. It says 'NOT YOURS'. It is mine.", "Gorrak says I owe him for forty-three ales. Forty-one. Two were water.", "Borrak once asked me to make him handsome. I said 'you are'. He cried. Lovely orc.", "Peggy knitted me a scarf. It says GERALD in six colours. I wear it to bed."],
+});
+more(GORRAK, {
+  hello: ["Gorrak has new hats. Gorrak also has old hats. All hats cost coin.", "Welcome. Wipe your feet. Wisps have no feet. Wipe something.", "Gorrak's counter. No refunds. No haggling. Some hugging."],
+  bought: ["Good trade. Gorrak likes you a little more now.", "Hat suits you. Gorrak would say if it did not. Gorrak is honest."],
+  broke: ["No coin, no hat. This is the law of Gorrak.", "Gorrak cannot sell hope. Gorrak sells hats. For coin."],
+  crown: ["Crown must be won. Gorrak does not make rules. Gerald makes rules. Gorrak polishes mugs."],
+});
+more(BORRAK, {
+  hello: ["Borrak sells hats now. Borrak is good at it. Do not ask Gorrak.", "Gorrak said 'do not touch anything'. Borrak has touched everything."],
+  bought: ["Borrak made a sale! Borrak will put this on the wall.", "Excellent choice. Borrak picked that one first. In his heart."],
+  broke: ["Not enough coin. Borrak is also broke. We are friends now."],
+  crown: ["The crown is for racers. Borrak is for counters. Borrak is fine with this. Mostly."],
+});
+more(MARIGOLD, {
+  hello: ["Booth's open. Ball's working. Gerald's not here. Best day ever.", "Grab a cushion. Avoid the sticky one. You'll know which one."],
+  host: ["A room. Lovely. Somebody send the code before the ball gets bored."],
+  join: ["Welcome to the table. The drinks are cold, unlike my heart. Kidding. Mostly."],
+  start: ["Off you pop. Try not to get flattened. Or do. It's funny."],
+  leave: ["Off you go. I'll pretend I didn't notice."],
+  bots: ["Regulars, wake up. Time to lose to someone."],
+  gerald: ["Gerald bet me a crown he'd win a race. Gerald does not own a crown.", "Gerald says he invented drifting. Gerald invented falling over."],
+  bought: ["Look at you. Practically dangerous."],
+  broke: ["Broke? Win a race, sweetie. That's how this works."],
+});
+more(PEGGY, {
+  hello: ["Hiii! Did you know the crystal ball shows the future?! It showed me a sandwich!", "Mari left me a note! It says 'don't'! I don't know what not to do! Isn't that exciting!"],
+  host: ["Ooh, ooh! A brand-new table! I'm so proud of you!"],
+  join: ["Yay! Another friend! I'm counting! That's a lot of friends!"],
+  start: ["Race your best! I'll be cheering! Loudly! Sorry in advance!"],
+  bots: ["The regulars are awake! Kevin, sit up straight!"],
+  gerald: ["Gerald says I'm his favourite! He says that to Gorrak too! We're BOTH his favourite!"],
+  bought: ["Eee! You look like a whole celebrity!"],
+  broke: ["Not enough coins! But SO much heart!"],
+});
+
+// The announcer when Gerald himself is racing: Marigold takes the mic (and Peggy, if Marigold is racing too).
+// Same shape as GERALD, so every race event works with any announcer.
+export const MARI_CALL = {
+  intro: ["Gerald's racing, so I'm on the mic. Try to keep up. I won't be cheering.", "Welcome to the Arcane Grand Prix. I'm Marigold. I'm here because nobody else would be.", "Ground rules: no cursing the announcer. The announcer will curse back."],
+  backingYou: ["My money's on Nyx. Don't make me look sentimental.", "Nyx, sweetie. Win this and I'll stop calling you 'the little cloud'.", "I have exactly one coin on you, Nyx. It's the only coin I care about."],
+  notBackingYou: ["Ride well, {wisp}. My coin's on Nyx, but I like your energy.", "{wisp}, huh. Bold. Let's see it.", "Don't look at me like that, {wisp}. I bet on Nyx. Win anyway."],
+  go: ["Go. Go. GO. Fine, I said it with feeling.", "And they're off. Somebody's going to cry. Hopefully Gerald."],
+  pickup: ["A Fate die. Roll it like you mean it.", "Dice. The only thing in this tavern that never lies."],
+  nat20: ["A natural twenty. Okay. I'm impressed. Don't tell anyone.", "TWENTY. Fine, I yelled. It happens."],
+  nat1: ["A one. Beautiful. Tragic. Iconic.", "Natural one. The dice saw you and chose violence."],
+  rollHigh: ["{roll}. Not bad. I've seen worse. I've seen Gerald.", "{roll}. The dice like you. Weird."],
+  rollLow: ["{roll}. Oof.", "{roll}. I'd reroll your whole personality, but that's not a spell."],
+  cast: {
+    "Magic Missile": ["Magic Missile. Point. Click. Ruin someone's day.", "Red bolt incoming. Love that for them."],
+    Thunderwave: ["Thunderwave. Somebody's eardrums just quit.", "BOOM. I felt that in my piercings."],
+    Haste: ["Haste. Zoom. Whatever.", "Speed spell. Gerald's dream. Gerald's legs' nightmare."],
+    "Critical Surge": ["Critical Surge. Okay, that's kind of hot.", "Full power. Finally, some ambition."],
+    Ward: ["Ward's up. Very 'not today'.", "A ward. Boundaries. Healthy."],
+    Blink: ["Blink. Gone. Like my patience.", "Teleporting. Rude. Respect."],
+    Enlarge: ["Enlarge. Big. Petty. Perfect.", "Huge wisp, huge problems. For everyone else."],
+    Reduce: ["Reduce. Tiny. Unbothered.", "Pocket-sized menace. Cute."],
+    "Immovable Rod": ["Immovable Rod. Someone's about to have a very sudden stop.", "Rod down. The road is now a wall."],
+    Grease: ["Grease. Messy. Spiteful. My kind of spell.", "Oil slick. Someone's about to dance."],
+    "Wild Magic": ["Wild magic. Could be anything. Could be Gerald. Please don't be Gerald."],
+  },
+  hit: ["Ow. That looked expensive.", "Staggered. Shake it off, sweetie.", "Hit. Walk it off. Float it off. Whatever you do."],
+  hitThem: ["Direct hit. Chef's kiss.", "Got 'em. Brutal. Love it."],
+  save: ["Dodged it. Slick.", "Saved. Somebody's been practicing."],
+  trick: ["A trick. Show-off. Do another one.", "Air time. Very dramatic. Very you."],
+  driftGold: ["Gold sparks. Shiny."],
+  driftArcane: ["Purple sparks. Finally, a colour I respect.", "Max charge. Let it rip, sweetie."],
+  lead: ["{name} takes the lead. Don't get cocky.", "First place. Look at you. Unbearable."],
+  leadLost: ["{rival} takes the lead. Called it. I didn't call it. I'm calling it now."],
+  last: ["Last place. Hey. Someone has to be the cautionary tale.", "Bringing up the rear. Atmospheric."],
+  finalLap: ["Final lap. Do something dramatic.", "Last lap. Make it count. Or don't. Make it funny."],
+  finishWin: ["You won. I'm… proud? Gross. Okay. Proud.", "Winner. Drinks are on Gerald. He doesn't know yet."],
+  finishWinEmber: ["NYX WINS. I'm not screaming, you're screaming.", "Nyx takes it. Somebody hold my tray. I'm emotional."],
+  finishOther: ["Finished. That's a finish.", "Over the line. Gold star. A small one."],
+  squash: ["Squashed. Flat. Like Gerald's jokes.", "That's a rug now."],
+  squashed: ["You got flattened. Peel yourself up, sweetie.", "Pancaked. Iconic, honestly."],
+  reflect: ["Ward bounced it back. Return to sender.", "Reflected. Karma, but faster."],
+  dodge: ["Too small to hit. Petty. Love it."],
+  shortcut: ["Fey path. Sneaky. Approved.", "Taking the shortcut. Gerald hates that. Do it again."],
+  gate: ["The gate wants a boost, sweetie. Or a charged drift. It's picky. Like me."],
+  botCast: ["{rival} has {item}. Duck.", "{rival} pulled out {item}. Bold."],
+  idle: ["Gerald's out there in a hot rod. If he wins, I'm moving to Sunscar.", "Gorrak asked me to say 'thank you for racing'. Thank you for racing. There.", "Peggy's watching the booth. Pray for the booth.", "This headset smells like Gerald's beard. Everything smells like Gerald's beard.", "Fun fact: I can see your lap times. All of them. Even the embarrassing ones.", "Drift longer for purple sparks. Purple's the only colour that matters."],
+};
+export const PEGGY_CALL = {
+  intro: ["HIII everybody! Gerald AND Mari are racing so it's ME! I'm the announcer! Eee!", "Welcome welcome WELCOME to the Arcane Grand Prix! You're all winners! Officially!"],
+  backingYou: ["I bet on YOU! I bet on everyone! I spent all my coins! Worth it!", "Go, {wisp}, go! I made you a sign! It's very sparkly!"],
+  notBackingYou: ["Go, {wisp}! I believe in you! I believe in everyone!", "{wisp}! You're doing amazing already and you haven't even started!"],
+  go: ["GO GO GO! Wheee!", "And they're off! Be safe! Be fast! Be safe AND fast!"],
+  pickup: ["A Fate die! Ooh, what's it gonna be!", "Dice! I love dice! They're so bouncy!"],
+  nat20: ["TWENTY! TWENTY! I'm screaming! Happily!", "A natural twenty! You're a STAR!"],
+  nat1: ["A one! That's okay! One is the loneliest number, so let's be its friend!", "Natural one! It's fine! Everything's fine! Oh no!"],
+  rollHigh: ["{roll}! Woo!", "{roll}! That's a great number! All numbers are great!"],
+  rollLow: ["{roll}! Still counts! Kind of!", "{roll}! Next one's gonna be huge, I can feel it!"],
+  cast: {
+    "Magic Missile": ["Magic Missile! Ooh, pretty and pointy!"],
+    Thunderwave: ["THUNDERWAVE! My ears! My happy ears!"],
+    Haste: ["Haste! Zoomies!"],
+    "Critical Surge": ["Critical Surge! SO much power! I'm proud of you!"],
+    Ward: ["A Ward! Stay safe, sweetie!"],
+    Blink: ["Blink! Where'd you go?! Oh, there you are! Hi!"],
+    Enlarge: ["Enlarge! Big hugs incoming!"],
+    Reduce: ["Reduce! Teeny tiny! Adorable!"],
+    "Immovable Rod": ["A Rod! Oh no, watch out, sweetie!"],
+    Grease: ["Grease! Slippy slidey!"],
+    "Wild Magic": ["Wild Magic! Ooh, a surprise! I LOVE surprises!"],
+  },
+  hit: ["Oh no! Are you okay?! You're okay! You're doing great!", "Ouchie! Sending you good vibes!"],
+  hitThem: ["You got them! Gently, I hope!", "Bonk! Sorry! Not sorry! Sorry!"],
+  save: ["Dodged it! So nimble!", "Saved! You're amazing!"],
+  trick: ["A trick! Ten out of ten! Eleven out of ten!", "Flippy! Do it again!"],
+  driftGold: ["Gold sparkles! Like a party!"],
+  driftArcane: ["PURPLE SPARKLES! That's Mari's favourite!"],
+  lead: ["{name} is in first! Yaaay!", "Look at {name} go! Wheee!"],
+  leadLost: ["{rival} is in front now! Yay for {rival} too!"],
+  last: ["Last place is just first place from the other side!", "Bringing up the rear! The rear is very important!"],
+  finalLap: ["FINAL LAP! I'm so nervous! Happy nervous!"],
+  finishWin: ["YOU WON! I'm so happy I could cry! I'm crying!", "WINNER! Group hug! Everyone come here!"],
+  finishWinEmber: ["YOU WON! I bet on you! I bet on everyone but I REALLY bet on you!"],
+  finishOther: ["You finished! That's a win in my book! My book has a lot of wins!", "Over the line! Yay!"],
+  squash: ["Squished! Oh no! They'll pop back up! Right?!"],
+  squashed: ["You got squished! Pop back up, sweetie! You can do it!"],
+  reflect: ["Bounced it! Rubber, glue, all that!"],
+  dodge: ["Too tiny to hit! Teeny tiny champion!"],
+  shortcut: ["A secret path! Ooh, I won't tell!"],
+  gate: ["The gate needs a boost! You can do it! Drift-drift-drift!"],
+  botCast: ["{rival} has {item}! Be careful, everybody!", "Ooh, {rival} with {item}!"],
+  idle: ["Mari told me to 'just call the race'. I'm calling it! It's going GREAT!", "Gerald's driving a car! A car! Inside a race! Is that allowed? It's allowed!", "Borrak gave me a hat! It's too big! I love it!", "Fun fact: I have no idea how drifting works! You're all so brave!"],
+};

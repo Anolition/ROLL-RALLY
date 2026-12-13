@@ -1,16 +1,16 @@
 // Roll & Rally 0.10 — app shell: screens, tavern hub, race loop, HUD, input, profile and settings.
-import { RACERS, COURSES, COSMETICS, MOUNTS, mountsFor, COIN_REWARDS, Race, VERSION, ordinal, sectionAt, minimapPoint, PLAYABLE, withBonus } from "./core.js";
+import { RACERS, COURSES, COSMETICS, MOUNTS, mountsFor, COIN_REWARDS, Race, VERSION, ordinal, sectionAt, minimapPoint, PLAYABLE, withBonus, STAFF_FX } from "./core.js";
 // Developer flag (set by ?dev=<passphrase>, see below). Declared first: the roster reads it at startup.
 let DEV = (() => { try { return localStorage.getItem("rr-dev") === "1"; } catch { return false; } })();
 const RESERVED = /^anolition$/i;
 import { RallyScene } from "./scene.js";
 import { RallyAudio } from "./audio.js";
 import { RallyNet, shareLink } from "./net.js";
-import { GERALD, GORRAK as GORRAK_LINES, MARIGOLD, TITLES, pick } from "./lines.js";
+import { GERALD, GORRAK as GORRAK_LINES, MARIGOLD, BORRAK, PEGGY, MARI_CALL, PEGGY_CALL, TITLES, pick } from "./lines.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
-const GLYPHS = { gerald: "✶", kobold: "⚒\uFE0E", fairy: "✿\uFE0E", slime: "●", mimic: "▣", dragon: "♆\uFE0E", fire: "♨\uFE0E", water: "≈", wind: "≋", earth: "◆", ice: "❄\uFE0E", storm: "ϟ", nature: "♣\uFE0E", shadow: "☾\uFE0E" };
+const GLYPHS = { gerald: "✶", marigold: "❦", gorrak: "⚒\uFE0E", kobold: "⚒\uFE0E", fairy: "✿\uFE0E", slime: "●", mimic: "▣", dragon: "♆\uFE0E", fire: "♨\uFE0E", water: "≈", wind: "≋", earth: "◆", ice: "❄\uFE0E", storm: "ϟ", nature: "♣\uFE0E", shadow: "☾\uFE0E" };
 const TIER = ["#5fb4ff", "#5fb4ff", "#ffc23e", "#d36bff"];
 
 // ---------- persistence ----------
@@ -53,12 +53,17 @@ const keys = {};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const timeString = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 const clearKeys = () => { for (const k of Object.keys(keys)) delete keys[k]; };
-const heroSync = () => scene.setHero(profile.racer, profile.mount, profile.cosmetics);
+const heroSync = () => {
+  scene.setHero(profile.racer, profile.mount, profile.cosmetics);
+  let inRoom = false; try { inRoom = !!net?.code; } catch { /* early boot */ }
+  if (inRoom) { const p = { racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics }; clearTimeout(heroSync.t); heroSync.t = setTimeout(() => scene.prewarmLobby?.(p), 250); } // your booth seat is ready before you sit back down
+};
 
 // ---------- screens ----------
 const RENDER = { titles: () => renderTitles(), online: renderRoom, hub: renderHub, cosmetics: renderCosmetics, course: renderCourses, profile: renderProfile, settings: renderSettings };
 function setScreen(next) {
   screen = next;
+  if (next === "race") setCaller();
   clearKeys();
   $$(".screen").forEach((s) => (s.hidden = s.id !== next));
   document.body.classList.toggle("racing", next === "race");
@@ -71,6 +76,7 @@ function setScreen(next) {
   $("#news").hidden = !(next === "title" || next === "hub");
   // (background course pre-building removed: each build froze the tavern for a moment)
   if (next === "hub") { const hm = $(".hub-menu"); if (hm) hm.scrollTop = 0; }
+  updateStand();
   document.body.classList.toggle("party-pick", next === "hub" && !!net?.code);
   if (next !== "titles") { titlePending = null; const tc = $("#title-confirm"); if (tc) tc.hidden = true; }
   if (next !== "hub" && document.body.classList.contains("lounge")) { document.body.classList.remove("lounge"); scene.lounge = false; $("#lounge-btn").textContent = "☕"; }
@@ -86,6 +92,24 @@ function renderTop() {
   $("#coin-count").textContent = profile.coins;
   $("#profile-label").textContent = titleOf() ? `${profile.name} · ${titleOf()}` : profile.name;
 }
+// ---------- Stand-ins: when you or anyone in your party rides as Gorrak or Marigold, Borrak and Peggy cover for them ----------
+function staffOut() {
+  // your own seat counts as whoever you are right now (the room's copy of you can lag a poll behind)
+  const riders = [profile.racer, ...(net?.code ? net.players.filter((p) => p.pid !== net.pid).map((p) => p.racer) : [])];
+  return { gorrak: riders.includes("gorrak"), marigold: riders.includes("marigold") };
+}
+const npc = () => { const o = staffOut(); return { g: o.gorrak ? "Borrak" : "Gorrak", m: o.marigold ? "Peggy" : "Marigold", gLines: o.gorrak ? BORRAK : GORRAK_LINES, mLines: o.marigold ? PEGGY : MARIGOLD }; };
+const mp = (mari, peggy) => (staffOut().marigold ? peggy : mari); // Peggy says it her way while she covers the booth
+let standKey = "";
+function updateStand() {
+  const o = staffOut(), key = `${o.gorrak}|${o.marigold}`;
+  if (key === standKey) return;
+  standKey = key;
+  scene.setStand?.(o);
+  const n = npc();
+  $$(".npc-g").forEach((e) => (e.textContent = n.g));
+  $$(".npc-m").forEach((e) => (e.textContent = n.m));
+}
 function subtitle(who, text, detail = "", seconds = 3) {
   $("#subtitle-who").textContent = who;
   $("#subtitle-text").textContent = text;
@@ -93,6 +117,8 @@ function subtitle(who, text, detail = "", seconds = 3) {
   const el = $("#subtitle");
   el.classList.toggle("gorrak", who === "Gorrak");
   el.classList.toggle("marigold", who === "Marigold");
+  el.classList.toggle("borrak", who === "Borrak");
+  el.classList.toggle("peggy", who === "Peggy");
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   subtitleUntil = clock + seconds;
 }
@@ -100,18 +126,18 @@ function subtitle(who, text, detail = "", seconds = 3) {
 if (!settings.music25) { if (settings.music === 60) settings.music = 25; settings.music25 = true; save("rr-settings-v3", settings); }
 let marigoldUntil = 0;
 function marigoldSay(kind) {
-  const line = pick(MARIGOLD[kind]);
-  subtitle("Marigold", line, "", 2.2 + line.length * 0.05);
+  const n = npc(), line = pick(n.mLines[kind] || MARIGOLD[kind]);
+  subtitle(n.m, line, "", 2.2 + line.length * 0.05);
   marigoldUntil = clock + 1.4 + line.length * 0.035;
-  audio.babble?.("marigold", line.length); // her own voice now
+  audio.babble?.(n.m === "Peggy" ? "peggy" : "marigold", line.length); // her own voice (Peggy's is brighter)
 }
 let lastHost = null;
 function hostWatch() {
   const room = net?.room;
   if (!room || !net.code) { lastHost = null; return; }
   if (lastHost && room.host !== lastHost && room.phase !== "closed") {
-    if (room.host === net.pid) askMarigold("The table's yours now", "Your host walked out, sugar, so the booth is yours. Keep it running, or close it up?", "Keep the table", "Close it", () => {}, async () => { await leaveTable(); setScreen("hub"); });
-    else { const who = net.players.find((p) => p.pid === room.host)?.name || "Someone"; subtitle("Marigold", `The host left. ${who} is running the table now.`, "", 4); }
+    if (room.host === net.pid) askMarigold("The table's yours now", mp("Your host walked out, sugar, so the booth is yours. Keep it running, or close it up?", "Your host left, so YOU'RE the host now! Congratulations! Keep the table going, or close it up?"), "Keep the table", "Close it", () => {}, async () => { await leaveTable(); setScreen("hub"); });
+    else { const who = net.players.find((p) => p.pid === room.host)?.name || "Someone"; subtitle(npc().m, mp(`The host left. ${who} is running the table now.`, `The host left! ${who} is in charge now! Yay, ${who}!`), "", 4); }
   }
   lastHost = room.host;
 }
@@ -120,7 +146,8 @@ function askMarigold(title, text, yes, no, onYes, onNo = () => {}) {
   $("#leave-table-title").textContent = title; $("#leave-table-text").textContent = text;
   $("#leave-table-yes").textContent = yes; $("#leave-table-no").textContent = no;
   dialogYes = onYes; dialogNo = onNo; $("#leave-table").hidden = false;
-  subtitle("Marigold", text, "", 4); marigoldUntil = clock + 2;
+  const n = npc(); subtitle(n.m, text, "", 4); marigoldUntil = clock + 2;
+  audio.babble?.(n.m === "Peggy" ? "peggy" : "marigold", text.length);
 }
 // Leaving always ends your part in the room: polling stops, your seat frees up, and a host closes the table for everyone.
 async function leaveTable() {
@@ -142,12 +169,12 @@ function renderTitles() {
   }).join("");
 }
 function gorrakSay(kind) {
-  const line = pick(GORRAK_LINES[kind]);
+  const n = npc(), line = pick(n.gLines[kind] || GORRAK_LINES[kind]);
   $("#gorrak-line").textContent = line;
-  subtitle("Gorrak", line, "", 2 + line.length * 0.05);
+  subtitle(n.g, line, "", 2 + line.length * 0.05);
   const box = $(".gorrak-say"); box.classList.remove("talk"); void box.offsetWidth; box.classList.add("talk");
   gorrakUntil = clock + 1.6 + line.length * 0.035;
-  audio.babble?.("gorrak", line.length);
+  audio.babble?.(n.g === "Borrak" ? "borrak" : "gorrak", line.length);
 }
 function renderHub() {
   renderTop();
@@ -155,8 +182,11 @@ function renderHub() {
   const r = withBonus(profile.racer, profile.bonus?.[profile.racer]), base = RACERS[profile.racer];
   document.documentElement.style.setProperty("--accent", r.hex);
   if (RACERS[profile.racer]?.dev && !DEV) { profile.racer = "fire"; profile.mount = "skillet"; }
-  $("#roster").innerHTML = Object.entries(RACERS).filter(([, w]) => !w.dev || DEV).map(([key, w]) =>
+  // Staff (developer) riders share ONE roster slot: the last staff member you picked, with a ▾ menu for the others.
+  const staffPick = RACERS[profile.racer]?.dev ? profile.racer : RACERS[profile.staff]?.dev ? profile.staff : "gerald";
+  $("#roster").innerHTML = Object.entries(RACERS).filter(([key, w]) => !w.dev || (DEV && key === staffPick)).map(([key, w]) =>
     `<button data-racer="${key}" class="${key === profile.racer ? "active" : ""}" style="--c:${w.hex}" aria-pressed="${key === profile.racer}" aria-label="${w.name}, ${w.element}"><span class="glyph">${GLYPHS[key] || "✦"}</span><span class="name">${w.name}</span></button>`).join("");
+  if (DEV) { const orb = $(`#roster [data-racer="${staffPick}"]`); if (orb) orb.insertAdjacentHTML("afterend", `<button class="staff-caret" data-action="staff-menu" aria-label="Pick a staff rider" title="Gerald, Marigold or Gorrak">▾</button>`); }
   $("#hero-name").textContent = r.name;
   $("#hero-element").textContent = r.element;
   $("#hero-desc").textContent = r.description;
@@ -167,6 +197,7 @@ function renderHub() {
   $("#hero-bonus").innerHTML = base.trait ? "" : `<span>Bonus point</span>${["dex", "str", "con", "arc"].map((k) => `<button data-bonus="${k}" class="${pick === k ? "active" : ""}">+1 ${k.toUpperCase()}</button>`).join("")}`;
   $("#mount-picker").innerHTML = mountsFor(profile.racer).map((m) => `<button data-mount="${m.id}" class="${m.owner ? "signature " : ""}${m.id === profile.mount ? "active" : ""}" aria-pressed="${m.id === profile.mount}" title="${m.owner ? "Signature mount for " + r.name : m.name}">${m.owner ? "★ " : ""}${m.name}</button>`).join("");
   heroSync();
+  updateStand();
 }
 function renderCosmetics() {
   const groups = [["hat", "Headwear", COSMETICS.hats], ["headwear", "Headwear metal", COSMETICS.headwear], ["trim", "Mount trim", COSMETICS.trims], ["dice", "Fate D20", COSMETICS.dice], ["trail", "Magic trail", COSMETICS.trails]];
@@ -205,10 +236,12 @@ function renderCourses() {
   const start = minimapPoint(0, course);
   for (const id of ["#course-preview-start", "#course-preview-finish"]) { $(id).setAttribute("cx", start.x); $(id).setAttribute("cy", start.y); }
 }
+const STAFF_LINES = { gerald: "Gerald's actually racing. In a hot rod. So you get me on the mic. Lucky you.", marigold: "Marigold's racing? Then who's... oh no. Peggy's on the booth. Somebody check on Peggy.", gorrak: "Gorrak is racing and BORRAK is minding the counter? Lock up the good hats." };
 function applyBonus() {
   if (!race?.player) return;
   race.player.stats = withBonus(race.player.racer, profile.bonus?.[race.player.racer]);
-  if (race.player.racer === "gerald") setTimeout(() => speak("Gerald is racing? Finally, a worthy opponent. Me.", 3), 2600);
+  const line = caller.id === "peggy" ? "Gerald AND Mari are both racing, so I'm in charge! Nobody panic! I'm panicking a little!" : STAFF_LINES[race.player.racer];
+  if (line) setTimeout(() => speak(line, 3), 2600);
 }
 function drawRaceMap() {
   if (!race) return;
@@ -296,12 +329,12 @@ function takeOff() { if (!trying) return; trying = null; $("#try-on").hidden = t
 
 // ---------- What's new (player-facing headline features for this version) ----------
 const NEWS = [
-  "Fey Paths: one per race. Boost or drift-charge into the rune gate, and Gerald calls each one out ahead.",
-  "Base wisps get a bonus stat point to place where you like. STR and CON now matter on the track.",
-  "Try on gear at Gorrak's counter, and titles ask before they charge.",
-  "Change your rider without leaving the party table.",
-  "Real music: Ivan Duch in the tavern and Map Room, and a song for every course.",
-  "Time Trial: race your own ghost for medals.",
+  "0.48: scenery sits on the ground everywhere, real launch ramps, windmills, a dragon skull with bone wings, Moonwillow giants, and new looks for Gorrak, Gerald and Marigold.",
+  "Glimmerglen and Sunscar rebuilt: fairy waterfalls, a pixie village, a real Spore Bounce, a bazaar street, a proper pyramid and desert mirages.",
+  "Frostveil rebuilt: race through a snowed-in fort, across the frozen Mirror Lake, past a glacier cave and over an aurora-lit gorge.",
+  "Cinder Crown rebuilt: an ash-buried town, foundry towers, a lava river under the basalt bridge, obsidian arches and the Phoenix Gate.",
+  "Lanternwood Circuit rebuilt in places: a solid waterfall grotto, a hollow fallen-giant log to ride through, a proper bridge fence, and a varied village.",
+  "Fey Paths: one per race, solo or in a party. Ride through the gate itself to open it. Try a second and the fey come after you.",
 ]
 function renderNews() {
   $("#news-list").innerHTML = NEWS.map((n) => `<li>${n}</li>`).join("");
@@ -310,7 +343,27 @@ function renderNews() {
   $("#news-pill").textContent = `✦ What's new in ${VERSION.replace(/\.0$/, "")}`;
 }
 
-// ---------- Gerald ----------
+// ---------- Gerald (or whoever's minding the mic while he races) ----------
+const CALLERS = {
+  gerald: { id: "gerald", name: "Gerald", role: "Race wizard", bank: GERALD, backs: "fire" },
+  marigold: { id: "marigold", name: "Marigold", role: "On the mic for Gerald", bank: { ...GERALD, ...MARI_CALL }, backs: "shadow" },
+  peggy: { id: "peggy", name: "Peggy", role: "On the mic (help)", bank: { ...GERALD, ...PEGGY_CALL }, backs: "*" },
+};
+let caller = CALLERS.gerald;
+const CALL = () => caller.bank;
+const backed = () => caller.backs === "*" || profile.racer === caller.backs;
+// Gerald calls the race unless he's in it: then Marigold takes the portrait (and Peggy, if Marigold's racing too).
+function wantedCaller() {
+  const rs = race?.riders || [], g = !training && rs.some((r) => r.racer === "gerald"), m = rs.some((r) => r.racer === "marigold");
+  return g ? (m ? "peggy" : "marigold") : "gerald";
+}
+function setCaller() {
+  caller = CALLERS[wantedCaller()];
+  $("#gerald .plate").textContent = caller.name;
+  $("#gerald .speech b").textContent = caller.role;
+  $("#gerald").setAttribute("aria-label", `${caller.name}, calling the race`);
+  scene.setCaller?.(caller.id);
+}
 function speak(text, priority = 1, detail = "") {
   if (!text) return;
   if (clock < geraldUntil && priority < speechPriority) return; // never cut off something more important
@@ -319,10 +372,11 @@ function speak(text, priority = 1, detail = "") {
   const secs = Math.min(5.5, 2 + text.length * 0.05);
   geraldUntil = clock + secs;
   nextIdle = clock + secs + ({ chatty: 6, normal: 11, quiet: 26 }[settings.chatter] || 11) + Math.random() * 8;
-  subtitle("Gerald", text, detail, secs);
-  audio.babble?.("gerald", text.length);
+  subtitle(caller.name, text, detail, secs);
+  audio.babble?.(caller.id, text.length);
 }
 function updateGerald() {
+  if (race && caller.id !== wantedCaller()) setCaller(); // a party rider's pick can land a beat late: the portrait follows the roster all race long
   const talking = clock < geraldUntil;
   $("#gerald").classList.toggle("talking", talking);
   scene.gerald(clock < hornUntil ? "blow" : race?.phase === "countdown" && race.countdown < 1.6 ? "raise" : "idle", talking && clock >= hornUntil);
@@ -358,7 +412,9 @@ function renderRoom() {
   $("#online-room").hidden = !inRoom;
   const seated = inRoom ? net.players.slice().sort((a, b) => a.joined - b.joined) : []; // the booth fills while you're in a room (and stays filled between races)
   if (inRoom) { const used = new Set(seated.map((p) => p.racer)), spare = PLAYABLE.filter((k) => !used.has(k)); const want = Math.min(net.room.bots, 6 - seated.length); for (let i = 0; i < want; i++) seated.push({ pid: "bot" + i, racer: spare[(i * 2) % spare.length], mount: "shield", cosmetics: { hat: ["crown", "none", "wizard", "jester", "tophat"][i] } }); }
+  if (inRoom) seated.forEach((p, i) => { if (p.pid === net.pid) seated[i] = { ...p, racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics }; }); // your own seat shows you as you are now, not as the room last heard
   scene.setLobby?.(seated);
+  updateStand();
   if (inRoom && net.room?.phase === "closed" && !net.isHost) { const n = net; online = false; document.body.classList.remove("online"); n.leave(); renderRoom(); $("#online-message").textContent = "The host closed the table."; return; }
   if (!inRoom) return;
   const room = net.room, host = net.isHost;
@@ -467,37 +523,37 @@ async function startRace() {
   scene.startRace(race);
   dnfAt = 0; drawRaceMap(); applyBonus();
   saidBet = false; lastRank = 0; lastLap = 1;
-  speak(pick(GERALD.intro), 3);
+  speak(pick(CALL().intro), 3);
 }
 // Gerald's commentary: picks a line for each race event; detail keeps the rules info (rolls, saves) glanceable.
 function geraldReact(e) {
   const vars = { name: profile.name, wisp: RACERS[profile.racer].name, roll: e.roll };
   const mine = !e.actor || e.actor === "you";
   switch (e.type) {
-    case "go": return speak(pick(GERALD.go), 3);
-    case "pickup": return speak(pick(GERALD.pickup), 1);
+    case "go": return speak(pick(CALL().go), 3);
+    case "pickup": return speak(pick(CALL().pickup), 1);
     case "roll-result":
-      if (e.roll === 20) return speak(pick(GERALD.nat20), 3, `Natural 20 · ${e.item}`);
-      if (e.roll === 1) return speak(pick(GERALD.nat1), 3, `Natural 1 · ${e.item}`);
-      return speak(pick(e.roll >= 12 ? GERALD.rollHigh : GERALD.rollLow, vars), 1, `Rolled ${e.roll} · ${e.item}`);
+      if (e.roll === 20) return speak(pick(CALL().nat20), 3, `Natural 20 · ${e.item}`);
+      if (e.roll === 1) return speak(pick(CALL().nat1), 3, `Natural 1 · ${e.item}`);
+      return speak(pick(e.roll >= 12 ? CALL().rollHigh : CALL().rollLow, vars), 1, `Rolled ${e.roll} · ${e.item}`);
     case "cast":
-      if (e.actor && e.actor !== "you") return speak(pick(GERALD.botCast, { rival: race.riders.find((r) => r.id === e.actor)?.name || "A rival", item: e.item }), 1, e.item);
-      return speak(pick(GERALD.cast[e.item] || GERALD.go), 2, e.item);
-    case "squash": return speak(pick(GERALD.squash), 2, e.text);
-    case "squashed": return speak(pick(GERALD.squashed), 2);
-    case "reflect": return speak(pick(GERALD.reflect), 2);
-    case "dodge": return speak(pick(GERALD.dodge), 1);
-    case "shortcut": return speak(pick(GERALD.shortcut), 3, e.text);
+      if (e.actor && e.actor !== "you") return speak(pick(CALL().botCast, { rival: race.riders.find((r) => r.id === e.actor)?.name || "A rival", item: e.item }), 1, e.item);
+      return speak(pick(CALL().cast[e.item] || CALL().go), 2, e.item);
+    case "squash": return speak(pick(CALL().squash), 2, e.text);
+    case "squashed": return speak(pick(CALL().squashed), 2);
+    case "reflect": return speak(pick(CALL().reflect), 2);
+    case "dodge": return speak(pick(CALL().dodge), 1);
+    case "shortcut": return speak(pick(CALL().shortcut), 3, e.text);
     case "gate": return speak(e.text, 1);
     case "fey-ahead": return speak(e.text, 3); // which side, before you get there
-    case "hit": return speak(pick(mine ? GERALD.hit : GERALD.hitThem), 2, /DEX/.test(e.text) ? e.text : "");
-    case "save": return speak(pick(GERALD.save), 1, e.text);
-    case "trick": return speak(pick(GERALD.trick), 2, e.text);
+    case "hit": return speak(pick(mine ? CALL().hit : CALL().hitThem), 2, /DEX/.test(e.text) ? e.text : "");
+    case "save": return speak(pick(CALL().save), 1, e.text);
+    case "trick": return speak(pick(CALL().trick), 2, e.text);
     case "ramp": return speak(e.text, 1);
-    case "boost": return e.tier >= 2 ? speak(pick(e.tier >= 3 ? GERALD.driftArcane : GERALD.driftGold), 1) : undefined;
+    case "boost": return e.tier >= 2 ? speak(pick(e.tier >= 3 ? CALL().driftArcane : CALL().driftGold), 1) : undefined;
     case "finish": {
       const won = race.standings()[0]?.id === "you";
-      return speak(pick(won ? (profile.racer === "fire" ? GERALD.finishWinEmber : GERALD.finishWin) : GERALD.finishOther), 3);
+      return speak(pick(won ? (backed() ? CALL().finishWinEmber : CALL().finishWin) : CALL().finishOther), 3);
     }
     default: return e.text ? speak(e.text, 0) : undefined;
   }
@@ -505,16 +561,16 @@ function geraldReact(e) {
 function geraldWatch() {
   if (!race || race.phase !== "race") return;
   const standing = race.standings(), rank = standing.findIndex((r) => r.id === "you") + 1, lap = Math.floor(race.player.progress / race.length) + 1;
-  if (!saidBet && race.time > 2.5) { saidBet = true; speak(pick(profile.racer === "fire" ? GERALD.backingYou : GERALD.notBackingYou, { wisp: RACERS[profile.racer].name }), 2); }
-  if (lap > lastLap && lap === race.course.laps) speak(pick(GERALD.finalLap), 3);
+  if (!saidBet && race.time > 2.5) { saidBet = true; speak(pick(backed() ? CALL().backingYou : CALL().notBackingYou, { wisp: RACERS[profile.racer].name }), 2); }
+  if (lap > lastLap && lap === race.course.laps) speak(pick(CALL().finalLap), 3);
   lastLap = lap;
   if (lastRank && rank !== lastRank && race.time > 5) {
-    if (rank === 1) speak(pick(GERALD.lead, { name: profile.name }), 2);
-    else if (lastRank === 1) speak(pick(GERALD.leadLost, { rival: standing[0].name }), 2);
-    else if (rank === race.riders.length && race.riders.length > 2) speak(pick(GERALD.last), 1);
+    if (rank === 1) speak(pick(CALL().lead, { name: profile.name }), 2);
+    else if (lastRank === 1) speak(pick(CALL().leadLost, { rival: standing[0].name }), 2);
+    else if (rank === race.riders.length && race.riders.length > 2) speak(pick(CALL().last), 1);
   }
   lastRank = rank;
-  if (clock > nextIdle && clock > geraldUntil && !training) speak(pick(GERALD.idle), 0);
+  if (clock > nextIdle && clock > geraldUntil && !training) speak(pick(CALL().idle), 0);
 }
 // ---------- Gerald's tutorial: each step advances when you actually do the thing ----------
 const TUTORIAL = [
@@ -524,7 +580,7 @@ const TUTORIAL = [
   { title: "Grab a Fate die", key: "D20", touch: "Drive through one", text: "Golden dice on the road roll you a random spell. Higher rolls, bigger magic.", done: (p, ev) => ev.some((e) => e.type === "pickup") },
   { title: "Cast your spell", key: "E", touch: "Tap CAST", text: "When the die settles, cast it! Missiles hit riders ahead; grease and rods drop behind you.", done: (p, ev) => ev.some((e) => e.type === "cast" && (!e.actor || e.actor === "you")) },
   { title: "Hop", key: "Space", touch: "HOP", text: "Tap hop to jump over rocks and spills. Ramps launch you; hold drift in the air to trick for a boost.", done: (p, ev) => ev.some((e) => e.type === "jump") || p.y > 0.6 },
-  { title: "Take a Fey Path", key: "Keep to that side", touch: "Keep to that side", text: "Gerald calls out each Fey Path ahead. Keep to that side of the road and drive through the glowing rune gate at speed to open a secret shortcut.", done: (p, ev) => ev.some((e) => e.type === "shortcut") },
+  { title: "Take a Fey Path", key: "Keep to that side", touch: "Keep to that side", text: "Gerald calls out each Fey Path ahead. You get one per race, so pick it well! Keep to that side of the road and drive through the glowing rune gate at speed to open a secret shortcut.", done: (p, ev) => ev.some((e) => e.type === "shortcut") },
 ];
 let tut = null, training = false;
 // Gerald's Training: just you on an empty Lanternwood, no clock pressure; each step must be done to move on.
@@ -705,7 +761,7 @@ function updateHud() {
   const rolling = p.rollTimer > 0;
   $("#die").textContent = rolling ? "?" : p.roll || "20";
   $("#die").classList.toggle("rolling", rolling);
-  $("#die").style.setProperty("--dice-color", COSMETICS.dice.find((c) => c.id === profile.cosmetics.dice)?.color || "#305a4c");
+  $("#die").style.setProperty("--dice-color", STAFF_FX[profile.racer]?.dice || COSMETICS.dice.find((c) => c.id === profile.cosmetics.dice)?.color || "#305a4c");
   $("#spell").textContent = rolling ? "Fate is rolling…" : p.item || "Find a Fate die";
   $("#spell-hint").textContent = p.item ? "E / Cast" : "Golden dice on the road";
   if (touchMode) {
@@ -737,7 +793,7 @@ function updateHud() {
 const actions = {
   hub: () => {
     if (["titles", "cosmetics", "profile", "settings", "controls"].includes(screen) && net?.code) { takeOff(); setScreen("online"); return; }
-    if (screen === "online" && net?.code) { askMarigold("Leaving the table?", net.isHost ? "You're the host, sweetie. Leave and the whole party gets dismissed." : "Leaving the table? Your seat goes back to the regulars.", "Leave the table", "Stay", async () => { await leaveTable(); setScreen("hub"); }); return; }
+    if (screen === "online" && net?.code) { askMarigold("Leaving the table?", net.isHost ? mp("You're the host, sweetie. Leave and the whole party gets dismissed.", "You're the host! If you leave, everybody has to go home! Are you sure?") : mp("Leaving the table? Your seat goes back to the regulars.", "Leaving already? Your seat will miss you! I'll miss you!"), "Leave the table", "Stay", async () => { await leaveTable(); setScreen("hub"); }); return; }
     setScreen("hub");
   },
   enter: async () => {
@@ -758,7 +814,7 @@ const actions = {
   },
   home: () => (screen === "race" ? pause(true) : screen !== "title" && setScreen("hub")),
   title: () => { race = null; setScreen("title"); scene.playExit?.(); },
-  cosmetics: () => { setScreen("cosmetics"); gorrakSay("hello"); }, course: () => { if (net?.code) { askMarigold("Racing solo?", net.isHost ? "Race alone and your table closes, sugar. Your friends get sent home." : "You'll leave your friends' table if you race alone.", "Race solo", "Stay with the party", async () => { await leaveTable(); setScreen("course"); }); return; } setScreen("course"); },
+  cosmetics: () => { setScreen("cosmetics"); gorrakSay("hello"); }, course: () => { if (net?.code) { askMarigold("Racing solo?", net.isHost ? mp("Race alone and your table closes, sugar. Your friends get sent home.", "If you race alone, the table closes and your friends go home! Sad!") : mp("You'll leave your friends' table if you race alone.", "Racing alone means leaving your friends' table! Are you sure?"), "Race solo", "Stay with the party", async () => { await leaveTable(); setScreen("course"); }); return; } setScreen("course"); },
   profile: () => setScreen("profile"), settings: () => setScreen("settings"), controls: () => setScreen("controls"),
   start: startRace, restart: startRace,
   pause: () => pause(true), resume: () => pause(false),
@@ -791,7 +847,7 @@ const actions = {
   },
   "skip-tutorial": () => endTutorial(false),
   "replay-tutorial": () => startTraining(),
-  training: () => { if (net?.code) { askMarigold("Training alone?", "Gerald's training is a solo lesson, so you'd leave the table.", "Leave and train", "Stay", async () => { await leaveTable(); startTraining(); }); return; } startTraining(); },
+  training: () => { if (net?.code) { askMarigold("Training alone?", mp("Gerald's training is a solo lesson, so you'd leave the table.", "Gerald's training is just you! So you'd have to leave the table. Okay?"), "Leave and train", "Stay", async () => { await leaveTable(); startTraining(); }); return; } startTraining(); },
   "stay-table": () => { $("#leave-table").hidden = true; const f = dialogNo; dialogNo = dialogYes = null; f?.(); },
   "confirm-leave-table": async () => { $("#leave-table").hidden = true; const f = dialogYes; dialogNo = dialogYes = null; await f?.(); },
   lounge: () => { const on = !document.body.classList.contains("lounge"); document.body.classList.toggle("lounge", on); scene.lounge = on; $("#lounge-btn").textContent = on ? "✕" : "☕"; },
@@ -801,6 +857,12 @@ const actions = {
   "title-buy": () => { if (titlePending) document.querySelector(`[data-title="${titlePending}"]`)?.click(); },
   "title-cancel": () => { titlePending = null; $("#title-confirm").hidden = true; },
   "party-rider": () => setScreen("hub"),
+  "staff-menu": () => {
+    const menu = $("#staff-menu"), orb = $(`#roster [data-racer="${RACERS[profile.racer]?.dev ? profile.racer : profile.staff || "gerald"}"]`);
+    menu.innerHTML = Object.entries(RACERS).filter(([, w]) => w.dev).map(([k, w]) => `<button data-staff="${k}" class="${k === profile.racer ? "active" : ""}" style="--c:${w.hex}"><span class="glyph">${GLYPHS[k] || "✦"}</span>${w.name}</button>`).join("");
+    if (orb) { const r = orb.getBoundingClientRect(); menu.style.left = `${r.left + r.width / 2}px`; menu.style.bottom = `${innerHeight - r.top + 10}px`; }
+    menu.hidden = !menu.hidden;
+  },
   "back-to-table": () => setScreen("online"),
   "copy-map-notes": async () => {
     const text = mapNotes.length ? `Roll & Rally map notes (v${VERSION})\n` + mapNotes.map((n, i) => `${i + 1}. ${n}`).join("\n") : "No map notes yet.";
@@ -819,10 +881,13 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.action) { audio.effect("click"); Promise.resolve(actions[d.action]?.()).catch(showError); }
   if (d.bonus) { profile.bonus = { ...(profile.bonus || {}), [profile.racer]: d.bonus }; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
-  if (d.racer) {
-    profile.racer = d.racer;
-    if (d.racer === "gerald") profile.mount = "hotrod"; // the boss arrives in style
-    else if (!mountsFor(d.racer).some((m) => m.id === profile.mount)) profile.mount = mountsFor(d.racer).find((m) => m.owner)?.id || "shield";
+  if (d.staff) $("#staff-menu").hidden = true;
+  if (d.staff || d.racer) {
+    const picked = d.staff || d.racer;
+    if (RACERS[picked]?.dev) profile.staff = picked;
+    profile.racer = picked;
+    if (RACERS[picked]?.dev) profile.mount = mountsFor(picked).find((m) => m.owner)?.id || "shield"; // staff arrive in their own rides
+    else if (!mountsFor(picked).some((m) => m.id === profile.mount)) profile.mount = mountsFor(picked).find((m) => m.owner)?.id || "shield";
     save("rr-profile-v3", profile); renderHub(); audio.effect("click");
   }
   if (d.mount) { profile.mount = d.mount; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
@@ -867,7 +932,7 @@ document.addEventListener("click", (e) => {
     if (n > 6 - net.players.length) marigoldSay("full");
     else { if (n > (net.room?.bots || 0)) marigoldSay("bots"); net.update({ bots: n }).then(renderRoom).catch(() => {}); }
   }
-  if ((d.racer || d.mount || d.cosmetic) && net?.code) net.update(meForNet()).catch(() => {});
+  if ((d.racer || d.mount || d.cosmetic) && net?.code) net.update(meForNet()).then(() => { renderRoom(); updateStand(); }).catch(() => {});
 });
 for (const [id, key] of [["music-volume", "music"], ["sfx-volume", "sfx"]]) {
   $("#" + id).addEventListener("input", (e) => {
@@ -1027,7 +1092,7 @@ try {
   let dismissed = false; try { dismissed = !!localStorage.getItem("rr-tip"); } catch { /* fine */ }
   if (iOS && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches && !dismissed) $("#install-tip").hidden = false;
   requestAnimationFrame(frame);
-  window.__RALLY__ = { get audio() { return audio; }, get net() { return net; }, get screen() { return screen; }, get race() { return race; }, get scene() { return scene; }, get profile() { return profile; }, version: VERSION };
+  window.__RALLY__ = { get audio() { return audio; }, get net() { return net; }, set net(v) { net = v; }, get screen() { return screen; }, get race() { return race; }, get scene() { return scene; }, get profile() { return profile; }, version: VERSION };
 } catch (e) {
   showError(e);
 }

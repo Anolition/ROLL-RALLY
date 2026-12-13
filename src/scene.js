@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.js";
-import { COURSES, RACERS, LENGTH, basis, track, seeded, layout, widthAt, roadClearance, COSMETICS, SHORTCUTS, shortcutGeom, shortcutPoint } from "./core.js";
+import { COURSES, RACERS, STAFF_FX, LENGTH, basis, track, seeded, layout, widthAt, roadClearance, COSMETICS, SHORTCUTS, shortcutGeom, shortcutPoint } from "./core.js";
 import { createD20, settleDie } from "./dice.js";
 import {
   createWisp,
@@ -12,12 +12,17 @@ import {
   createLantern,
   createHouse,
   createBulwark,
+  createBrazier,
+  createForgeTower,
+  createRuin,
 } from "./models.js";
 import { buildWorld, sunDirection, glow as glowMap } from "./world.js";
 import { tickWisps } from "./wisps.js";
 import { buildSetPieces } from "./setpieces.js";
 import { buildExterior } from "./exterior.js";
 import { buildTavern } from "./tavern.js";
+import { createMarigoldCaller, animateMarigoldCaller } from "./marigold.js";
+import { makePeggyCaller } from "./standins.js";
 import { Trail, Sparks, SpeedLines, Bolt, driftTier, TIER_COLORS } from "./fx.js";
 import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
@@ -231,6 +236,36 @@ export class RallyScene {
       this.wizardRenderer = null;
     }
   }
+  // Whoever's calling the race sits in the portrait: Gerald, or Marigold (or Peggy) when he's out racing.
+  setCaller(id = "gerald") {
+    if (!this.wizardScene) return;
+    this.callerId = id; this.callers ??= {};
+    if (id !== "gerald" && !this.callers[id]) { const m = id === "peggy" ? makePeggyCaller() : createMarigoldCaller(); m.rotation.y = 0.12; this.wizardScene.add(m); this.callers[id] = m; }
+    // each caller gets her own backdrop: Gerald's candlelit study, Marigold's velvet stage curtain, Peggy's sunny bunting
+    this.callerBg ??= { gerald: this.wizardScene.background };
+    if (!this.callerBg[id]) this.callerBg[id] = this.paintCallerBackdrop(id);
+    this.wizardScene.background = this.callerBg[id];
+    this.wizard.visible = id === "gerald";
+    for (const [k, m] of Object.entries(this.callers)) m.visible = k === id;
+    const cam = this.wizardCamera;
+    if (id === "gerald") { cam.position.set(0.45, 2.15, 4.6); cam.lookAt(0, 1.95, 0); }
+    else { cam.position.set(0.1, 2.14, 2.45); cam.lookAt(0.0, 2.0, 0); } // head, shoulders and the mic
+  }
+  paintCallerBackdrop(id) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 320; const x = c.getContext("2d");
+    if (id === "marigold") {
+      const g = x.createLinearGradient(0, 0, 0, 320); g.addColorStop(0, "#1a0e24"); g.addColorStop(1, "#08050c"); x.fillStyle = g; x.fillRect(0, 0, 256, 320);
+      for (let i = 0; i < 11; i++) { const cx = i * 26 - 6, fold = x.createLinearGradient(cx, 0, cx + 26, 0); fold.addColorStop(0, "rgba(40,10,60,.9)"); fold.addColorStop(0.5, "rgba(120,50,170,.75)"); fold.addColorStop(1, "rgba(30,8,44,.9)"); x.fillStyle = fold; x.fillRect(cx, 0, 26, 320); } // velvet curtain folds
+      const sp = x.createRadialGradient(128, 150, 10, 128, 160, 150); sp.addColorStop(0, "rgba(220,170,255,.55)"); sp.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = sp; x.fillRect(0, 0, 256, 320); // a spotlight on her
+      x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < 40; i++) x.fillRect(Math.random() * 256, Math.random() * 120, 1.5, 1.5);
+    } else {
+      const g = x.createLinearGradient(0, 0, 0, 320); g.addColorStop(0, "#ffd8ec"); g.addColorStop(1, "#fff4c0"); x.fillStyle = g; x.fillRect(0, 0, 256, 320);
+      const cols = ["#ff8ac0", "#ffe14a", "#7ad0f0", "#b8ff7a"]; // bunting
+      for (let row = 0; row < 2; row++) for (let i = 0; i < 9; i++) { x.fillStyle = cols[(i + row) % 4]; const y0 = 30 + row * 70 + Math.sin(i / 8 * Math.PI) * 14; x.beginPath(); x.moveTo(i * 30, y0); x.lineTo(i * 30 + 28, y0); x.lineTo(i * 30 + 14, y0 + 26); x.fill(); }
+      x.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 30; i++) { const px = Math.random() * 256, py = 150 + Math.random() * 170; x.beginPath(); x.arc(px, py, 2 + Math.random() * 3, 0, 7); x.fill(); }
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  }
   gerald(mode, talking) {
     if (mode) this.geraldMode = mode;
     if (talking !== undefined) this.geraldTalking = talking;
@@ -274,7 +309,7 @@ export class RallyScene {
   stashCourse() {
     if (!this.course) return;
     this.courseCache ||= new Map();
-    const keys = ["world", "pickupMeshes", "hazardMeshes", "padMeshes", "millWheel", "fireflies", "weatherPoints", "worldFx", "setPieces", "cloudBank", "sunDir"];
+    const keys = ["world", "pickupMeshes", "hazardMeshes", "padMeshes", "millWheel", "fireflies", "weatherPoints", "worldFx", "setPieces", "cloudBank", "sunDir", "rampSpots", "terrainY"];
     const entry = Object.fromEntries(keys.map((k) => [k, this[k]]));
     entry.fog = this.scene.fog; entry.background = this.scene.background; entry.sunColor = this.sun.color.getHex();
     this.scene.remove(this.world);
@@ -423,6 +458,7 @@ export class RallyScene {
     terrainGeo.setAttribute("color", new T.Float32BufferAttribute(groundColors, 3));
     terrainGeo.computeVertexNormals();
     const terrain = new T.Mesh(terrainGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    terrain.userData.dynamic = true; // never folded into the static merge: the ground is still reshaped under the road and set pieces after it
     terrain.receiveShadow = true;
     this.cloudBank = null;
     const sky = id === "sky"; // Skyfall floats: no ground, nothing planted on it
@@ -460,6 +496,8 @@ export class RallyScene {
     texture.colorSpace = T.SRGBColorSpace;
     const roadMat = new T.MeshStandardMaterial({ color: config.road, map: texture, roughness: 0.98 }),
       edgeMat = new T.MeshStandardMaterial({ color: 0xc1b79b, roughness: 0.9 });
+    // Skyfall's Skyglass Bridge has a glass deck (set pieces): leave the stone road out from under it.
+    const glassGap = (i) => (id === "sky" && config.features.some((x) => x.type === "bridge" && Math.abs((i / 360) - x.f) < 0.05)) || (id === "frost" && i / 360 > 0.292 && i / 360 < 0.352); // Frostveil: the road gives way to the frozen lake
     const ribbon = (lo, hi, offset, material) => {
       const vertices = [],
         indices = [],
@@ -471,7 +509,7 @@ export class RallyScene {
           vertices.push(p.x + p.nx * lane * w, p.y + offset, p.z + p.nz * lane * w);
         }
         uv.push(0, ((i / 360) * length) / 8, 1, ((i / 360) * length) / 8);
-        if (i < 360) {
+        if (i < 360 && !(glassGap(i) && glassGap(i + 1))) {
           const n = i * 2;
           indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
         }
@@ -561,11 +599,13 @@ export class RallyScene {
       dash.setMatrixAt(i, dummy.matrix);
     }
     this.world.add(dash);
+    const nearBridge = (f) => config.features.some((x) => x.type === "bridge" && Math.abs(f - x.f) < 0.07); // bridges carry their own lamps on the rail posts
     for (let i = 0; i < 32; i++) {
+      if (nearBridge(i / 32)) continue;
       const p = basis((i / 32) * length, id),
         sign = i % 2 ? 1 : -1,
-        lamp = createLantern(accent);
-      lamp.position.set(p.x + p.nx * 8.2 * sign, p.y, p.z + p.nz * 8.2 * sign);
+        lamp = id === "ember" ? createBrazier(accent) : createLantern(accent); // Cinder Crown: big iron braziers on stone posts
+      lamp.position.set(p.x + p.nx * (id === "ember" ? 9.2 : 8.2) * sign, p.y, p.z + p.nz * (id === "ember" ? 9.2 : 8.2) * sign);
       if (!sky) safeAdd(lamp, 0.6);
     }
     for (let i = 0; i < 6; i++) {
@@ -578,7 +618,7 @@ export class RallyScene {
     const castleMat = new T.MeshStandardMaterial({ color: 0xaaa79c, roughness: 0.9 });
     for (let i = 0; i < 5; i++) {
       const angle = (i * Math.PI * 2) / 5,
-        tower = createTower(accent, id === "ember" ? 0x9e5636 : 0x3a5d62, 22 + i * 3);
+        tower = id === "ember" ? createForgeTower(34 + i * 4) : createTower(accent, 0x3a5d62, 22 + i * 3, 10); // foundry towers on Cinder Crown; footings everywhere
       tower.position.set(Math.cos(angle) * 27, -3, Math.sin(angle) * 27);
       if (!sky && !NEW_LANDS.has(id)) safeAdd(tower, 5);
     }
@@ -595,13 +635,16 @@ export class RallyScene {
       const p = basis(length * (id === "wildwood" ? 0.142 + i * 0.0045 : 0.015 + i * 0.008), id),
         sign = i % 2 ? 1 : -1,
         castle = id === "sky" || id === "ember",
-        house = castle ? createBulwark(accent) : createHouse(accent),
+        ash = id === "ember", // Cinder Crown's start is an ash-buried town (houses, porticos, a temple, shops)
+        house = ash ? createRuin(i) : castle ? createBulwark(accent) : createHouse(accent, (i * 3 + (i >> 2)) % 15), // five builds, mixed so neighbours differ
         // Castle towers were full-size at 17 m and walled in the road; set them back and scale to the riders.
-        offset = castle ? 30 : 17;
-      if (castle) house.scale.setScalar(0.6);
+        offset = ash ? 20 + (i % 3) * 3 : castle ? 30 : 17 + (i % 3) * 2.5;
+      if (ash) house.scale.setScalar(0.95 + (i % 4) * 0.08);
+      else if (castle) house.scale.setScalar(0.6);
+      else house.scale.setScalar(0.88 + ((i * 7) % 5) * 0.06);
       house.position.set(p.x + p.nx * offset * sign, p.y, p.z + p.nz * offset * sign);
       house.rotation.y = Math.atan2(p.tx, p.tz) + (sign * Math.PI) / 2;
-      if (!sky && !NEW_LANDS.has(id)) safeAdd(house, 6);
+      if (!sky && !NEW_LANDS.has(id)) safeAdd(house, ash ? 8.5 : 6);
     }
     const shrubs = new T.InstancedMesh(
       new T.SphereGeometry(1, 7, 5),
@@ -804,7 +847,7 @@ export class RallyScene {
       this.foldGroup(obstacle);
       this.hazardMeshes.push(obstacle);
     }
-    this.padMeshes = [];
+    this.padMeshes = []; this.rampSpots = [];
     for (const f of config.features) {
       const s = f.f * length,
         p = basis(s, id),
@@ -818,14 +861,29 @@ export class RallyScene {
           new T.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.4, roughness: 0.5 }),
         );
         if (f.type === "ramp") {
-          deck.rotation.x = -0.14;
-          deck.position.y = 0.4;
-        }
-        pad.add(deck);
-        for (let j = 0; j < 3; j++) {
-          const rune = new T.Mesh(new T.BoxGeometry(2.8, 0.04, 0.18), new T.MeshBasicMaterial({ color: 0xfff3c8 }));
-          rune.position.set(0, 0.11, 0.8 * j - 0.8);
-          pad.add(rune);
+          // A real wedge you can see coming: flush with the road at the lip, ~1.5 m tall at the launch edge, with solid sides.
+          const shroom = id === "glimmer" && f.f < 0.8; // Spore Bounce: the ramp IS the spongy mushroom cap
+          const wedge = new T.BoxGeometry(8, 1, 7, 1, 1, 6), wp = wedge.attributes.position;
+          (this.rampSpots ??= []).push({ s, lane: f.lane || 0, L: length });
+          for (let v = 0; v < wp.count; v++) { const zz = wp.getZ(v) - 2.5, t = (zz + 6) / 7; wp.setZ(v, zz); const top = 0.06 + 1.45 * Math.pow(t, 1.35); wp.setY(v, wp.getY(v) > 0 ? top + (shroom ? Math.sin(t * Math.PI) * 0.25 : 0) : -0.08); } // launch edge (the trigger) sits 1 m before the top
+          wedge.computeVertexNormals();
+          deck.geometry.dispose(); deck.geometry = wedge;
+          if (shroom) { deck.material.color.set(0xa860e8); deck.material.emissive.set(0x5a2a9a); deck.material.emissiveIntensity = 0.45; deck.material.roughness = 0.8; }
+          else { const side = new T.MeshStandardMaterial({ color: id === "dune" ? 0xb88a54 : id === "frost" ? 0xa9c8d2 : id === "ember" ? 0x3a2e2a : 0x6b5a48, roughness: 0.9 }); deck.material = [side, side, deck.material, side, side, side]; }
+          pad.add(deck);
+          for (let j = 0; j < 4; j++) {
+            const t = (j + 0.5) / 4, zz = -6 + t * 7, top = 0.06 + 1.45 * Math.pow(t, 1.35) + (shroom ? Math.sin(t * Math.PI) * 0.25 : 0);
+            if (shroom) for (const xx of [-2.6, 0, 2.6]) { const dot = new T.Mesh(new T.SphereGeometry(0.42, 8, 6), new T.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0x6a4a8a, emissiveIntensity: 0.3 })); dot.position.set(xx + (j % 2) * 1.2 - 0.6, top + 0.02, zz); dot.scale.y = 0.35; pad.add(dot); }
+            else { const rune = new T.Mesh(new T.BoxGeometry(5.6, 0.05, 0.22), new T.MeshBasicMaterial({ color: 0xfff3c8 })); rune.position.set(0, top + 0.04, zz); rune.rotation.x = -Math.atan(1.45 * 1.35 * Math.pow(t, 0.35) / 7); pad.add(rune); }
+          }
+          for (const sx of [-1, 1]) { const arrow = new T.Mesh(new T.ConeGeometry(0.5, 1.2, 3), new T.MeshBasicMaterial({ color: shroom ? 0xffe8ff : 0xfff3c8 })); arrow.rotation.x = Math.PI / 2; arrow.position.set(sx * 3.1, 1.75, 0.6); pad.add(arrow); }
+        } else {
+          pad.add(deck);
+          for (let j = 0; j < 3; j++) {
+            const rune = new T.Mesh(new T.BoxGeometry(2.8, 0.04, 0.18), new T.MeshBasicMaterial({ color: 0xfff3c8 }));
+            rune.position.set(0, 0.11, 0.8 * j - 0.8);
+            pad.add(rune);
+          }
         }
         this.world.add(pad);
         this.padMeshes.push(pad);
@@ -865,26 +923,43 @@ export class RallyScene {
         this.world.add(hoop);
       }
       if (f.type === "bridge") {
-        for (let q = -length * 0.04; q <= length * 0.04; q += 6) {
-          const bp = basis(s + q, id);
+        // Posts every 3 m right at the road edge, with top and middle rails that follow the deck's height and curve
+        // (the old 6 m boxes stayed level on slopes and bends, so their ends floated), plus a fascia under the deck edge.
+        const glass = id === "sky", basaltB = id === "ember", gold = new T.MeshStandardMaterial({ color: 0xd8a63a, metalness: 0.7, roughness: 0.3 });
+        const lavaSeam = new T.MeshStandardMaterial({ color: 0xff7a2a, emissive: 0xff4a10, emissiveIntensity: 1.3 });
+        const snowRail = new T.MeshStandardMaterial({ color: 0xf4f8fb, roughness: 0.9 });
+        const vineGlow = new T.MeshStandardMaterial({ color: 0x8affd8, emissive: 0x4ad0b0, emissiveIntensity: 1.3 });
+        const wood = glass ? gold : new T.MeshStandardMaterial({ color: basaltB ? 0x2e2624 : id === "wildwood" || id === "frost" ? 0x6b4e36 : id === "glimmer" ? 0x5a4a6a : id === "dune" ? 0xc89a64 : accent, roughness: basaltB ? 0.95 : 0.7, flatShading: basaltB }),
+          dark = glass ? gold : new T.MeshStandardMaterial({ color: basaltB ? 0x241c1a : id === "wildwood" ? 0x5a4430 : 0x827764, roughness: 0.9, flatShading: basaltB }),
+          pane = new T.MeshStandardMaterial({ color: 0xcff4ff, transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0.2, emissive: 0x3a8ab0, emissiveIntensity: 0.25, depthWrite: false, side: T.DoubleSide });
+        // the glass bridge's rails flare out through the taper to meet the stone balustrade exactly
+        const span = glass ? length * 0.05 : length * 0.04 - 3, rows = { [-1]: [], [1]: [] };
+        for (let q = -span; q <= span + 0.01; q += 3) {
+          const bp = basis(s + q, id), w = widthAt(s + q, id) + (glass ? 0.7 : 0.15);
           for (const sign of [-1, 1]) {
-            const rail = new T.Mesh(
-              new T.BoxGeometry(0.18, 1.3, 6.3),
-              new T.MeshStandardMaterial({ color: id === "wildwood" ? 0x7b5e3e : accent, roughness: 0.7 }),
-            );
-            rail.position.set(bp.x + bp.nx * 4.2 * sign, bp.y + 0.7, bp.z + bp.nz * 4.2 * sign);
-            rail.rotation.y = Math.atan2(bp.tx, bp.tz);
-            this.world.add(rail);
-            const support = new T.Mesh(
-              new T.BoxGeometry(0.55, 12, 0.55),
-              new T.MeshStandardMaterial({ color: 0x827764, roughness: 0.9 }),
-            );
-            support.position.set(bp.x + bp.nx * 4.1 * sign, bp.y - 6, bp.z + bp.nz * 4.1 * sign);
-            this.world.add(support);
+            const x = bp.x + bp.nx * w * sign, z = bp.z + bp.nz * w * sign;
+            const post = new T.Mesh(basaltB ? new T.CylinderGeometry(0.34, 0.42, 1.5, 6) : new T.BoxGeometry(0.28, 1.35, 0.28), wood); /* basalt: hexagonal columns */ post.position.set(x, bp.y + 0.6, z); post.rotation.y = Math.atan2(bp.tx, bp.tz); this.world.add(post);
+            rows[sign].push(new T.Vector3(x, bp.y, z));
+            if (!glass && !sky && Math.round(q / 3) % 5 === 2) { // lamps built into the rail: a lantern (or a little brazier on Cinder Crown) on top of the post
+              const lamp = basaltB ? createBrazier(accent) : createLantern(accent);
+              lamp.scale.setScalar(basaltB ? 0.42 : 0.62); lamp.position.set(x, bp.y + (basaltB ? 0.05 : 0.2), z); lamp.rotation.y = Math.atan2(bp.tx, bp.tz); this.world.add(lamp);
+            }
+            if (!glass && Math.round(q / 3) % 3 === 0) { const support = new T.Mesh(basaltB ? new T.CylinderGeometry(1.1, 1.4, 12, 6) : new T.BoxGeometry(0.55, 12, 0.55), dark); support.position.set(x, bp.y - 6.2, z); this.world.add(support); }
+          }
+        }
+        for (const sign of [-1, 1]) {
+          const pts = rows[sign];
+          for (let k = 1; k < pts.length; k++) {
+            const a = pts[k - 1], b = pts[k], len = a.distanceTo(b) + 0.12;
+            for (const [h, th, mat] of glass ? [[1.22, 0.12, gold], [0.62, 1.1, pane], [-0.08, 0.14, gold]] : id === "glimmer" ? [[1.22, 0.16, wood], [1.34, 0.07, vineGlow], [0.62, 0.12, wood], [-0.35, 0.8, dark]] : id === "frost" ? [[1.22, 0.16, wood], [1.36, 0.12, snowRail], [0.62, 0.12, wood], [-0.35, 0.8, dark]] : basaltB ? [[1.3, 0.34, wood], [1.5, 0.06, lavaSeam], [0.5, 0.5, wood], [-0.6, 1.1, dark]] : [[1.22, 0.16, wood], [0.62, 0.12, wood], [-0.35, 0.8, dark]]) {
+              const beam = new T.Mesh(new T.BoxGeometry(mat === pane ? 0.05 : th === 0.8 ? 0.3 : th, th, len), mat);
+              beam.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + h, (a.z + b.z) / 2);
+              beam.lookAt(b.x, b.y + h, b.z); this.world.add(beam);
+            }
           }
         }
       }
-      if (f.type === "tunnel" && id !== "ember" && id !== "frost") {
+      if (f.type === "tunnel" && id !== "ember" && id !== "frost" && id !== "wildwood") { // Lanternwood's tunnel is the Fallen Giant set piece
         for (let q = -24; q <= 24; q += 7) {
           const tp = basis(s + q, id),
             mat = new T.MeshStandardMaterial({
@@ -969,11 +1044,9 @@ export class RallyScene {
     this.worldFx = buildWorld(this, config, id, { world: this.world, groundHeight, createTower });
     const worldFxKids = this.world.children.filter((c) => !beforeWorldFx.has(c));
     this.setPieces = buildSetPieces({ world: this.world, id, config, groundHeight, rand, createTower });
-    // Performance: fold every static mesh that shares a material into one mesh (≈1500 draw calls → a few dozen).
-    this.mergeStatic(new Set([...worldFxKids, ...this.pickupMeshes, ...this.hazardMeshes, ...(this.padMeshes || []), this.millWheel].filter(Boolean)));
-    this.applyLights();
     // Keep the ground under the road everywhere (between nearby road segments the blended terrain could poke through).
-    if (!sky) {
+    // Run again after the set-piece passes below, so no flattening can push snow, sand or grass up through the road.
+    const clampUnderRoad = () => {
       const tp = terrainGeo.attributes.position, cell = 24, grid = new Map(), key = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
       for (let s = 0; s < length; s += 3) { const q = basis(s, id), k = key(q.x, q.z); (grid.get(k) || grid.set(k, []).get(k)).push(q); }
       for (let v = 0; v < tp.count; v++) {
@@ -987,7 +1060,8 @@ export class RallyScene {
         if (tp.getY(v) > lim) tp.setY(v, lim);
       }
       tp.needsUpdate = true; terrainGeo.computeVertexNormals();
-    }
+    };
+    if (!sky) clampUnderRoad();
     // Ground meets the set pieces: flatten to road height under castles, caves, markets and halls; dip into basins under lakes.
     if (!sky) {
       const tp = terrainGeo.attributes.position;
@@ -999,8 +1073,8 @@ export class RallyScene {
           for (const q of zn.pts) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = q; } }
           const d = Math.sqrt(bd), margin = zn.basin ? 4 : 7;
           if (d > zn.half + margin) continue;
-          const target = zn.basin ? zn.y - 1.4 : (best.y ?? tp.getY(v)) - 0.08, k = d < zn.half ? 1 : 1 - (d - zn.half) / margin;
-          if (zn.basin ? tp.getY(v) > target : true) tp.setY(v, tp.getY(v) + (target - tp.getY(v)) * k);
+          const target = zn.basin ? zn.y - 1.4 : (best.y ?? tp.getY(v)) - 0.35, k = d < zn.half ? 1 : 1 - (d - zn.half) / margin;
+          if (zn.basin || zn.lowerOnly ? tp.getY(v) > target : true) tp.setY(v, tp.getY(v) + (target - tp.getY(v)) * k);
         }
       }
       tp.needsUpdate = true; terrainGeo.computeVertexNormals();
@@ -1017,20 +1091,86 @@ export class RallyScene {
       }
       tp.needsUpdate = true; terrainGeo.computeVertexNormals();
     }
+    if (!sky) clampUnderRoad(); // last word: the road always sits on top
     // Clear trees, rocks, shrubs, houses and lamps out of castles, caves, falls and lakes.
     const inZone = this.setPieces.inZone, mtx = new T.Matrix4(), pos = new T.Vector3(), zero = new T.Matrix4().makeScale(0, 0, 0);
-    for (const inst of [trunk, foliage, rocks, shrubs]) {
+    const details = [], grounded = []; this.world.traverse((o) => { if (o.isInstancedMesh && o.userData.detail) details.push(o); if (o.isInstancedMesh && o.userData.groundInst) grounded.push(o); });
+    for (const inst of [trunk, foliage, rocks, shrubs, ...details]) {
       let changed = false;
       for (let i = 0; i < inst.count; i++) { inst.getMatrixAt(i, mtx); pos.setFromMatrixPosition(mtx); if (inZone(pos.x, pos.z)) { inst.setMatrixAt(i, zero); changed = true; } }
       if (changed) inst.instanceMatrix.needsUpdate = true;
     }
     for (const o of [...this.world.children]) if (o.userData.scatter && inZone(o.position.x, o.position.z)) this.world.remove(o);
+    // Settle everything onto the ground as it was finally shaped. The terrain mesh is a 96×96 grid of flat triangles that the
+    // road clamp, zones and fey carves pushed around, so things placed on the smooth ground formula could float over a dip
+    // or hover above the road edge. Each one moves by the gap between the real mesh and where it was planted.
+    if (!sky) {
+      const tp = terrainGeo.attributes.position, n = 97, x0 = tp.getX(0), z0 = tp.getZ(0), dx = tp.getX(1) - x0, dz = tp.getZ(n) - z0;
+      const terrainY = (x, z) => {
+        const fx = (x - x0) / dx, fz = (z - z0) / dz;
+        if (!(fx >= 0 && fz >= 0 && fx < n - 1 && fz < n - 1)) return null;
+        const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j, y = (a, b) => tp.getY((j + b) * n + i + a);
+        return u + w <= 1 ? y(0, 0) + u * (y(1, 0) - y(0, 0)) + w * (y(0, 1) - y(0, 0)) : y(1, 1) + (1 - u) * (y(0, 1) - y(1, 1)) + (1 - w) * (y(1, 0) - y(1, 1)); // PlaneGeometry's own triangle split
+      };
+      this.terrainY = terrainY;
+      const gap = (x, z) => { const t = terrainY(x, z); return t === null ? 0 : t - groundHeight(x, z); };
+      for (const inst of [trunk, foliage, rocks, shrubs, ...details, ...grounded]) {
+        const parent = inst.parent?.isScene ? null : inst.parent; parent?.updateMatrixWorld?.(true);
+        for (let i = 0; i < inst.count; i++) {
+          inst.getMatrixAt(i, mtx); pos.setFromMatrixPosition(mtx);
+          if (mtx.elements[0] === 0 && mtx.elements[5] === 0) continue; // cleared out of a zone
+          const g = gap(pos.x, pos.z); if (Math.abs(g) < 0.02) continue;
+          mtx.elements[13] += g - (inst.userData.detail && g < -0.5 ? 0.2 : 0); inst.setMatrixAt(i, mtx);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+      }
+      // Houses, lamps, crystals and mills: settle onto the lowest corner of the footprint so no edge hangs in the air.
+      const box = new T.Box3();
+      for (const o of this.world.children) {
+        if (!o.userData.scatter) continue;
+        box.setFromObject(o);
+        const cx = o.position.x, cz = o.position.z, hx = Math.min(8, (box.max.x - box.min.x) * 0.4), hz = Math.min(8, (box.max.z - box.min.z) * 0.4);
+        let lo = Infinity; for (const [ax, az] of [[0, 0], [hx, hz], [-hx, hz], [hx, -hz], [-hx, -hz]]) { const t = terrainY(cx + ax, cz + az); if (t !== null) lo = Math.min(lo, t); }
+        if (lo < Infinity) o.position.y = Math.min(o.position.y + gap(cx, cz), lo) - 0.05;
+      }
+      // Set pieces planted on the ground ask to be settled too (stems, huts, posts, willows).
+      for (const sn of this.setPieces.snaps || []) { const ty = (x, z) => terrainY(x, z) ?? -22; /* past the terrain's edge: the far ground skirt */ let t = ty(sn.x, sn.z); if (sn.r) for (let k = 0; k < 8; k++) t = Math.min(t, ty(sn.x + Math.cos(k * 0.785) * sn.r, sn.z + Math.sin(k * 0.785) * sn.r)); const d = t - sn.base + (sn.sink ?? -0.15); for (const o of sn.objs) o.position.y += d; }
+    }
+    // Performance: fold every static mesh that shares a material into one mesh (≈1500 draw calls → a few dozen).
+    this.mergeStatic(new Set([...worldFxKids, ...this.pickupMeshes, ...this.hazardMeshes, ...(this.padMeshes || []), this.millWheel].filter(Boolean)));
+    this.applyLights();
   }
   setHero(type, mount, cosmetics = {}) {
     this.tavern.setHero(type, mount, cosmetics);
   }
+  // One rider's wisp, mount, drift flare and Fate die. Rebuilt mid-race if a party rider's pick arrives late.
+  makeRiderMesh(r) {
+    const g = createWisp(r.racer, r.mount, r.cosmetics);
+    // Tier-coloured glow under the mount while drifting, readable from the chase camera.
+    const flare = new T.Sprite(new T.SpriteMaterial({ map: glowMap(), color: 0x5fb4ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
+    flare.position.set(0, 0.25, -0.9); flare.visible = false; g.add(flare); g.userData.driftFlare = flare;
+    const die = createD20(STAFF_FX[r.racer]?.dice ?? COSMETICS.dice.find((c) => c.id === r.cosmetics?.dice)?.color);
+    g.add(die);
+    g.userData.fateDie = die;
+    g.userData.rollDisplay = 0;
+    g.userData.racerId = r.racer;
+    this.scene.add(g);
+    return g;
+  }
+  // Riders climb the launch ramps' wedges instead of driving through them, then the lift eases off as the jump takes over.
+  rampLift(r) {
+    if (!this.rampSpots?.length) return 0;
+    for (const q of this.rampSpots) {
+      const s = ((r.progress % q.L) + q.L) % q.L;
+      if (Math.abs(r.lane - q.lane) > 4.2) continue;
+      const d = s - q.s, h = (t) => 0.06 + 1.45 * Math.pow(Math.max(0, Math.min(1, t)), 1.35);
+      if (d >= -6 && d <= 0) return h((d + 6) / 7);
+      if (d > 0 && d < 10 && r.y > 0) return h(6 / 7) * (1 - d / 10);
+    }
+    return 0;
+  }
   startRace(race) {
-    const palette = COSMETICS.dice.find((c) => c.id === race.player.cosmetics.dice)?.color;
+    const palette = STAFF_FX[race.player.racer]?.dice ?? COSMETICS.dice.find((c) => c.id === race.player.cosmetics.dice)?.color;
     for (let i = 0; i < this.pickupMeshes.length; i++) {
       const old = this.pickupMeshes[i],
         die = createD20(palette);
@@ -1045,26 +1185,17 @@ export class RallyScene {
       this.scene.remove(g);
       this.disposeGroup(g);
     });
-    this.riderMeshes = race.riders.map((r) => {
-      const g = createWisp(r.racer, r.mount, r.cosmetics);
-      // Tier-coloured glow under the mount while drifting, readable from the chase camera.
-      const flare = new T.Sprite(new T.SpriteMaterial({ map: glowMap(), color: 0x5fb4ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 }));
-      flare.position.set(0, 0.25, -0.9); flare.visible = false; g.add(flare); g.userData.driftFlare = flare;
-      const die = createD20(COSMETICS.dice.find((c) => c.id === r.cosmetics.dice)?.color);
-      g.add(die);
-      g.userData.fateDie = die;
-      g.userData.rollDisplay = 0;
-      this.scene.add(g);
-      return g;
-    });
+    this.riderMeshes = race.riders.map((r) => this.makeRiderMesh(r));
+    // hazards start where the race put them (it nudges any that land on a ramp, trick gate or boost pad), not the raw layout spot
+    race.hazards?.forEach((h, i) => { const m = this.hazardMeshes[i]; if (!m) return; const p = basis(h.s, this.course); m.position.set(p.x + p.nx * h.lane, p.y + 0.5, p.z + p.nz * h.lane); m.rotation.y = Math.atan2(p.tx, p.tz); m.userData.moved = h.moved || 0; });
     this.trails.forEach((t) => {
       this.scene.remove(t.mesh);
       t.dispose();
     });
     this.trails = race.riders.map((r) => {
       const trailCos = COSMETICS.trails.find((c) => c.id === r.cosmetics?.trail)?.color;
-      const t = new Trail(trailCos ?? RACERS[r.racer].color ?? 0xffd27a);
-      t.hue = !!COSMETICS.trails.find((c) => c.id === r.cosmetics?.trail)?.hue;
+      const sig = STAFF_FX[r.racer]?.trail, t = new Trail(sig ?? trailCos ?? RACERS[r.racer].color ?? 0xffd27a);
+      t.hue = sig === undefined && !!COSMETICS.trails.find((c) => c.id === r.cosmetics?.trail)?.hue;
       this.scene.add(t.mesh);
       return t;
     });
@@ -1122,7 +1253,7 @@ export class RallyScene {
     at.y += 0.6;
     if (type === "pickup") this.sparks.burst(at, 0xffd36b, 30, 7, 0.55, 0.8);
     if (type === "hit") this.sparks.burst(at, 0xff6a4a, 36, 8, 0.6, 0.7);
-    if (type === "boost") this.sparks.burst(at, TIER_COLORS[event.tier || 1], 26 + (event.tier || 1) * 10, 6, 0.5, 0.6, 1);
+    if (type === "boost") this.sparks.burst(at, (STAFF_FX[this.race.riders[index]?.racer]?.drift || TIER_COLORS)[event.tier || 1], 26 + (event.tier || 1) * 10, 6, 0.5, 0.6, 1);
     if (type === "cast" && event.item !== "Magic Missile") {
       const color =
           event.item === "Thunderwave"
@@ -1167,17 +1298,17 @@ export class RallyScene {
     if (!near) return;
     const flare = g.userData.driftFlare;
     if (r.drifting && r.y === 0) {
-      const tier = driftTier(r);
+      const tier = driftTier(r), TC = STAFF_FX[r.racer]?.drift || TIER_COLORS;
       for (const side of [-1, 1]) {
         const at = g.localToWorld(this.tmpV.set(side * 1.15, 0.2, -1.2));
         // Sparks spray outward and back from both rear corners of the mount; more and bigger as the charge climbs.
         for (let k = 0; k < 2 + tier * 2; k++)
           this.sparks.emit(at.x, at.y, at.z, (Math.random() - 0.5) * 5 + side * 2, 2 + Math.random() * 3.5, (Math.random() - 0.5) * 5,
-            TIER_COLORS[tier], 0.45 + tier * 0.22, 0.35 + Math.random() * 0.3, 14);
+            TC[tier], 0.45 + tier * 0.22, 0.35 + Math.random() * 0.3, 14);
       }
       if (flare) {
         flare.visible = true;
-        flare.material.color.setHex(TIER_COLORS[tier]);
+        flare.material.color.setHex(TC[tier]);
         flare.scale.setScalar(2.6 + tier * 0.9 + Math.sin(performance.now() * 0.03) * 0.25);
       }
     } else if (flare) flare.visible = false;
@@ -1304,14 +1435,18 @@ export class RallyScene {
         this.rodMeshes.push(group);
         this.rodMap.set(rod, group);
       }
+      if (race.rosterChanged) {
+        race.rosterChanged = false;
+        this.riderMeshes = this.riderMeshes.map((g, i) => { const r = race.riders[i]; if (!r || g.userData.racerId === r.racer) return g; this.scene.remove(g); this.disposeGroup(g); return this.makeRiderMesh(r); });
+      }
       this.riderMeshes.forEach((g, i) => {
         const r = race.riders[i],
           p = basis(r.progress, this.course);
         g.visible = true;
         if (r.sc) { const q = shortcutPoint(this.course, r.sc.i, r.sc.t), o = r.sc.off || 0; g.position.set(q.x - Math.cos(q.yaw) * o, q.y + 0.5 + r.y, q.z + Math.sin(q.yaw) * o); g.rotation.y = q.yaw + r.heading; }
-        else { g.position.set(p.x + p.nx * r.lane, p.y + 0.5 + r.y, p.z + p.nz * r.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + r.heading; }
+        else { g.position.set(p.x + p.nx * r.lane, p.y + 0.5 + r.y + this.rampLift(r), p.z + p.nz * r.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + r.heading; }
         g.rotation.x = 0; g.rotation.z = r.vx * 0.008; // every axis is set fresh each frame: no leftover tilt after a flip or spin
-        const riderScale = 0.38 * g.userData.size * (r.enlarge > 0 ? 1.45 : r.enlarge < 0 ? 0.7 : 1);
+        const riderScale = 0.38 * (g.userData.raceSize ?? g.userData.size) * (r.enlarge > 0 ? 1.45 : r.enlarge < 0 ? 0.7 : 1);
         g.scale.setScalar(riderScale);
         if (r.squash > 0) { const k = Math.min(1, r.squash / 0.4); g.scale.set(riderScale * (1 + 0.6 * k), riderScale * (1 - 0.72 * k), riderScale * (1 + 0.6 * k)); } // flattened pancake
         // Tricks: once a rider pulls one off a ramp, the whole rider and mount completes one roll / flip / spin before landing.
@@ -1470,7 +1605,7 @@ export class RallyScene {
     this.renderer.shadowMap.autoUpdate = screen !== "course";
     if (screen === "course" && (this.shadowTick = (this.shadowTick || 0) + 1) % 20 === 1) this.renderer.shadowMap.needsUpdate = true;
     this.worldFx?.update(time, this.camera, screen);
-    this.setPieces?.update(time);
+    this.setPieces?.update(time, this.camera);
     // Overview shots need to see the whole circuit; racing keeps the tighter atmospheric fog.
     if (this.scene.fog) {
       const [nearF, farF] = screen === "course" ? [900, 3400] : screen === "race" ? [80, 520] : [110, 760];
@@ -1481,7 +1616,9 @@ export class RallyScene {
     this.sparks.update(dt);
     this.present(this.scene, this.camera, dt);
     if (this.wizardRenderer && screen === "race") {
-      animateWizard(this.wizard, time, !!this.geraldTalking, this.geraldMode || "idle");
+      const stand = this.callerId && this.callerId !== "gerald" ? this.callers[this.callerId] : null;
+      if (stand) animateMarigoldCaller(stand, time, !!this.geraldTalking, this.callerId === "peggy");
+      else animateWizard(this.wizard, time, !!this.geraldTalking, this.geraldMode || "idle");
       this.wizardRenderer.render(this.wizardScene, this.wizardCamera);
     }
   }
@@ -1494,7 +1631,7 @@ export class RallyScene {
     cam.lookAt(center.x, center.y - radius * 0.1, center.z);
     if (this.scene.fog) { this.scene.fog.near = 520; this.scene.fog.far = 2400; }
     this.worldFx.update(time, cam, "course");
-    this.setPieces?.update(time);
+    this.setPieces?.update(time, this.camera);
     if (this.cloudBank) this.cloudBank.visible = false;
     const prev = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.ballRT);
@@ -1502,6 +1639,8 @@ export class RallyScene {
     this.renderer.setRenderTarget(prev);
   }
   setLobby(players) { this.tavern.setLobby(players); }
+  prewarmLobby(p) { const m = this.tavern.prewarm?.(p); if (m) try { this.renderer.compile(m, this.camera, this.tavern.scene); } catch { /* compiles on first draw instead */ } }
+  setStand(s) { this.tavern.setStand?.(s); }
   playEnter() { return this.exterior.enter(); }
   // Time Trial ghost: data = { racer, mount, cosmetics, samples: [t, progress, lane, y, heading, scIndex, scT, scOff, ...] }
   setGhost(data) {

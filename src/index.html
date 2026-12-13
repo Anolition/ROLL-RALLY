@@ -63,8 +63,8 @@
           <button class="btn btn-gold btn-lg menu-race" data-action="course"><span class="medal">⚔︎</span>Race!</button>
           <button class="btn btn-plum menu-online" data-action="online"><span class="medal">⚑</span>Online rally</button>
           <button class="menu-item" data-action="training"><span class="medal">✦</span>Gerald's training <b id="training-badge" class="new-badge">NEW</b></button>
-          <button class="menu-item" data-action="cosmetics"><span class="medal">II</span>Gorrak's counter</button>
-          <button class="menu-item" data-action="titles"><span class="medal">❦</span>Marigold's titles</button>
+          <button class="menu-item" data-action="cosmetics"><span class="medal">II</span><span class="npc-label"><span class="npc-g">Gorrak</span>'s counter</span></button>
+          <button class="menu-item" data-action="titles"><span class="medal">❦</span><span class="npc-label"><span class="npc-m">Marigold</span>'s titles</span></button>
           <button class="menu-item" data-action="profile"><span class="medal">III</span>Rider's ledger</button>
           <button class="menu-item" data-action="settings"><span class="medal">IV</span>Camp &amp; sound</button>
           <button class="menu-item" data-action="controls"><span class="medal">V</span>Gerald's rules</button>
@@ -81,6 +81,7 @@
         <div class="mount-picker" id="mount-picker"></div>
       </div>
       <div id="roster" class="roster" role="group" aria-label="Choose your wisp"></div>
+      <div id="staff-menu" class="staff-menu" hidden></div>
       <button id="back-to-table" class="btn btn-plum back-to-table" data-action="back-to-table">← Back to the table</button>
       <button id="lounge-btn" class="lounge-btn" data-action="lounge" title="Sit back and enjoy the tavern" aria-label="Sit back and enjoy the tavern">☕</button>
     </section>
@@ -88,7 +89,7 @@
     <section id="cosmetics" class="screen" hidden>
       <aside class="panel wood side-panel">
         <button class="link-btn" data-action="hub">← Back to the tavern</button>
-        <p class="kicker">Gorrak's counter</p>
+        <p class="kicker"><span class="npc-label"><span class="npc-g">Gorrak</span>'s counter</span></p>
         <h1>Shiny things.<br>Fair prices.</h1>
         <div class="gorrak-say"><b>Gorrak</b><p id="gorrak-line">You race. You win coin. Gorrak sells hats. Simple.</p></div>
         <p class="note">Looks only — your stats stay the same. Owned items equip with a tap.</p>
@@ -144,8 +145,8 @@
           </div>
           <p id="room-wait" class="note"></p>
           <button class="link-btn" data-action="party-rider">Change rider ✦</button>
-          <button class="link-btn" data-action="cosmetics">Gorrak's counter ⚒</button>
-          <button class="link-btn" data-action="titles">Marigold's titles ❦</button>
+          <button class="link-btn" data-action="cosmetics"><span class="npc-label"><span class="npc-g">Gorrak</span>'s counter</span> ⚒</button>
+          <button class="link-btn" data-action="titles"><span class="npc-label"><span class="npc-m">Marigold</span>'s titles</span> ❦</button>
           <button class="link-btn" data-action="leave-room">Leave room</button>
         </div>
         <p id="online-message" class="note" role="status"></p>
@@ -155,7 +156,7 @@
     <section id="titles" class="screen" hidden>
       <aside class="panel wood side-panel">
         <button class="link-btn" data-action="hub">← Back to the tavern</button>
-        <p class="kicker">Marigold's titles</p>
+        <p class="kicker"><span class="npc-label"><span class="npc-m">Marigold</span>'s titles</span></p>
         <h1>Words after<br>your name.</h1>
         <p class="note">Shown next to your name in the tavern, online lobbies and results. Some can only be earned.</p>
         <div id="title-confirm" class="confirm-bar" hidden><span id="title-confirm-text"></span><div><button class="btn btn-gold" id="title-confirm-buy" data-action="title-buy">Buy</button> <button class="btn btn-plum" data-action="title-cancel">Cancel</button></div></div>
@@ -215,7 +216,7 @@
         <div class="rule"><kbd>E</kbd><span>Cast the spell your Fate die rolled.</span></div>
         <div class="rule"><kbd>Q</kbd><span>Lock a target for Magic Missile.</span></div>
         <div class="rule"><kbd>Esc</kbd><span>Pause.</span></div>
-        <div class="rule"><kbd>✦</kbd><span><b>Fey Paths:</b> Gerald calls them out ahead. Keep to that side of the road and drive through the glowing rune gate at speed.</span></div>
+        <div class="rule"><kbd>✦</kbd><span><b>Fey Paths:</b> one per race, anywhere: solo or in a party, on any lap. Take a second and the fey themselves come after you. Gerald calls each one out ahead: keep to that side and boost or drift-charge through the rune gate.</span></div>
         <h2 class="rules-sub">Reading a character sheet</h2>
         <div class="rule"><kbd>DEX</kbd><span><b>Dexterity:</b> your saving throw. Higher DEX shrugs off more rocks, grease and Immovable Rods.</span></div>
         <div class="rule"><kbd>STR</kbd><span><b>Strength:</b> get-up-and-go. Strong riders accelerate harder out of corners and staggers.</span></div>

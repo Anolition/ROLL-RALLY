@@ -125,7 +125,7 @@ const REC_LEVEL = 0.5; // mastered recordings run hotter than the generated scor
 
 // Per-mount ride sound: wind amount/tone and engine-hum amount/pitch/brightness (all multipliers on a quiet base).
 const MOUNT_SOUND = {
-  hotrod: { wind: 0.5, windHz: 0.5, hum: 1.6, pitch: 0.45, bright: 0.65 }, shield: {}, skillet: { wind: 0.8, pitch: 0.8 }, egg: { wind: 0.7, hum: 0.9, pitch: 0.9 },
+  nightshade: { wind: 0.7, windHz: 0.9, hum: 1.5, pitch: 0.62, bright: 0.85 }, barcart: { wind: 0.9, windHz: 1.4, hum: 0.5, pitch: 1.3, bright: 1.1 }, keg: { wind: 0.6, windHz: 0.5, hum: 1.3, pitch: 0.5, bright: 0.6 }, hotrod: { wind: 0.5, windHz: 0.5, hum: 1.6, pitch: 0.45, bright: 0.65 }, shield: {}, skillet: { wind: 0.8, pitch: 0.8 }, egg: { wind: 0.7, hum: 0.9, pitch: 0.9 },
   broom: { wind: 1.3, windHz: 1.5, hum: 0.4, pitch: 1.3, bright: 1.2 }, surfshield: { wind: 1.4, windHz: 0.7, hum: 0.5 },
   carpet: { wind: 1.1, windHz: 1.2, hum: 0.4, pitch: 1.1 }, spellbook: { wind: 0.7, windHz: 1.8, hum: 0.8, pitch: 1.6 },
   cauldron: { wind: 0.6, windHz: 0.6, hum: 1.2, pitch: 0.6, bright: 0.7 }, teacup: { wind: 0.7, windHz: 1.6, hum: 0.7, pitch: 1.8, bright: 1.3 },
@@ -918,20 +918,20 @@ export class RallyAudio {
   // Character "voices": pitched, formant-shaped babble timed to a line of dialogue.
   babble(who = "gerald", length = 20) {
     if (!this.context) return;
-    const c = this.context, t0 = c.currentTime + 0.02, mari = who === "marigold", out = this.fxOut(who === "gorrak" ? -0.1 : mari ? 0.3 : -0.4, 0.15);
-    const base = who === "gorrak" ? 82 : mari ? 225 : 175, count = Math.min(14, 3 + Math.floor(length / 7)), vowels = mari ? [[850, 1250], [450, 2300], [600, 1050], [350, 2600], [750, 1500]] : [[700, 1100], [400, 1900], [500, 900], [300, 2200], [650, 1300]];
+    const c = this.context, t0 = c.currentTime + 0.02, peg = who === "peggy", mari = who === "marigold" || peg, orc = who === "gorrak" || who === "borrak", out = this.fxOut(orc ? -0.1 : mari ? 0.3 : -0.4, 0.15);
+    const base = who === "gorrak" ? 82 : who === "borrak" ? 96 : peg ? 290 : mari ? 225 : 175, count = Math.min(14, 3 + Math.floor(length / 7)), vowels = mari ? [[850, 1250], [450, 2300], [600, 1050], [350, 2600], [750, 1500]] : [[700, 1100], [400, 1900], [500, 900], [300, 2200], [650, 1300]];
     const src = c.createGain(), f1 = this.filter("bandpass", 600, 4), f2 = this.filter("bandpass", 1200, 5), g = c.createGain(), mix = c.createGain();
     const o = this.osc("sawtooth", base, t0, t0 + count * 0.16 + 0.2, src);
-    if (who === "gorrak") this.osc("square", base * 0.5, t0, t0 + count * 0.13 + 0.2, src).detune.value = 6;
+    if (orc) this.osc("square", base * 0.5, t0, t0 + count * 0.13 + 0.2, src).detune.value = 6;
     src.connect(f1).connect(mix); src.connect(f2).connect(mix);
     mix.connect(g).connect(out);
     g.gain.setValueAtTime(0.0001, t0);
     for (let i = 0; i < count; i++) {
-      const t = t0 + i * (mari ? 0.15 : 0.12) + Math.random() * 0.02, [a, b] = vowels[Math.floor(Math.random() * vowels.length)], pitch = base * (mari ? (i === count - 1 ? 0.78 : 0.95 + Math.random() * 0.22) : 0.85 + Math.random() * (who === "gorrak" ? 0.25 : 0.5)); // she drops at the end: sass
+      const t = t0 + i * (mari ? 0.15 : 0.12) + Math.random() * 0.02, [a, b] = vowels[Math.floor(Math.random() * vowels.length)], pitch = base * (peg ? (i === count - 1 ? 1.25 : 0.9 + Math.random() * 0.4) : mari ? (i === count - 1 ? 0.78 : 0.95 + Math.random() * 0.22) : 0.85 + Math.random() * (orc ? 0.25 : 0.5)); // Peggy ends every line UP // she drops at the end: sass
       o.frequency.setTargetAtTime(pitch, t, 0.02);
       f1.frequency.setTargetAtTime(a * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
       f2.frequency.setTargetAtTime(b * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
-      g.gain.setTargetAtTime(who === "gorrak" ? 0.32 : mari ? 0.3 : 0.22, t, 0.012);
+      g.gain.setTargetAtTime(orc ? 0.32 : mari ? 0.3 : 0.22, t, 0.012);
       g.gain.setTargetAtTime(0.0001, t + 0.08, 0.02);
     }
   }
