@@ -125,7 +125,7 @@ const REC_LEVEL = 0.5; // mastered recordings run hotter than the generated scor
 
 // Per-mount ride sound: wind amount/tone and engine-hum amount/pitch/brightness (all multipliers on a quiet base).
 const MOUNT_SOUND = {
-  shield: {}, skillet: { wind: 0.8, pitch: 0.8 }, egg: { wind: 0.7, hum: 0.9, pitch: 0.9 },
+  hotrod: { wind: 0.5, windHz: 0.5, hum: 1.6, pitch: 0.45, bright: 0.65 }, shield: {}, skillet: { wind: 0.8, pitch: 0.8 }, egg: { wind: 0.7, hum: 0.9, pitch: 0.9 },
   broom: { wind: 1.3, windHz: 1.5, hum: 0.4, pitch: 1.3, bright: 1.2 }, surfshield: { wind: 1.4, windHz: 0.7, hum: 0.5 },
   carpet: { wind: 1.1, windHz: 1.2, hum: 0.4, pitch: 1.1 }, spellbook: { wind: 0.7, windHz: 1.8, hum: 0.8, pitch: 1.6 },
   cauldron: { wind: 0.6, windHz: 0.6, hum: 1.2, pitch: 0.6, bright: 0.7 }, teacup: { wind: 0.7, windHz: 1.6, hum: 0.7, pitch: 1.8, bright: 1.3 },

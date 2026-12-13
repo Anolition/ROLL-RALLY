@@ -552,3 +552,26 @@ Measured on the tavern hub: about 1,700 draws per frame down to about 550.
   - Profile, Settings and Rules opened from a party return to the booth.
 - **Gorrak's counter:** try before you buy. The first tap previews the item on your rider; the "Buy for ◉ N" button (or a second tap) confirms. Leaving takes it off.
 - **Rules:** a "Reading a character sheet" section (DEX, STR, CON, ARC, traits) and the Fey Path rule.
+
+
+## 0.38 — Fey Path fixes, full booth, bonus points, Gerald (developer-only)
+- **Fey Paths:**
+  - Steering on a path was drawn mirrored on the four right-side paths (Lanternwood, Skyfall, Cinder Crown, Frostveil): steering right moved you left, which felt like being shoved into the wall. The offset now means "the rider's right" everywhere (core, rider render, chase camera, ghosts); verified on all six.
+  - Entry needs a boost or a charged drift again, with the wide 28 m window and no shove.
+  - **One Fey Path per rider per race.** Gerald only calls out paths you can still take, and bots obey the same rule.
+- **Booth:**
+  - The bot seating loop re-checked "seats left" against the list it was filling, so with you plus 5 bots only 3 sat; all six do now.
+  - Seats are re-spaced and filled in visibility order, and the booth camera is more head-on, so nobody hides behind the crystal ball or a backrest, and Marigold stays in frame.
+- **Stats:** STR now adds acceleration (+3% per point) and CON shortens staggers and grease knockback (−6% per point); before, both were display-only. The eight base wisps (no trait) get a **bonus point** to place in DEX, STR, CON or ARC, shown on the card and applied in every race.
+- **Party:**
+  - "Change rider ✦" in the party panel opens the roster in a party mode (menu hidden) with "← Back to the table".
+  - Shops, profile, settings and rules return to the booth.
+- **Shops:** "Take it off" is now a plum button. Marigold's titles ask "Buy … for ◉ N?" before charging.
+- **What's new** is trimmed to six current headlines.
+- **Black flashes:** dynamic resolution changes far less (down only after two slow 2 s windows, up only after five fast ones and never mid-race, at most once per 8 s); each change resizes the canvas, the likely flash.
+- **Gerald (developer-only rider):**
+  - in his candy-red hot rod (chrome blower, side pipes, flame decals, fat rear tyres, exhaust fire on boosts, honking his horn)
+  - stats +3/+2/+2/+3; House Edge: Fate dice never roll below 10
+  - unlocked per device with `?dev=<passphrase>` (only a SHA-256 hash ships; the passphrase is stripped from the address bar); `?dev=off` locks again
+  - the name "Anolition" is reserved for the unlocked device, and the unlock also enables Map Notes
+  - never used by bots or tavern regulars (`PLAYABLE`)

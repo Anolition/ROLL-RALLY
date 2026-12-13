@@ -13,7 +13,7 @@ async function boot(storage={}){
   for(const [k,v] of Object.entries(storage))w.localStorage.setItem(k,JSON.stringify(v));
   w.core=core;w.lines=lines;w.MockScene=fakeScene();w.MockAudio=FakeAudio;w.matchMedia=()=>({matches:false});w.requestAnimationFrame=fn=>{w.frame=fn;};
   const source=(await readFile('src/app.js','utf8')).replace(/^import .*;\n/gm,'');
-  w.eval('const {RACERS,COURSES,COSMETICS,MOUNTS,mountsFor,COIN_REWARDS,Race,VERSION,ordinal,sectionAt,minimapPoint}=window.core;const {GERALD,GORRAK:GORRAK_LINES,MARIGOLD,TITLES,pick}=window.lines;const RallyScene=window.MockScene;const RallyAudio=window.MockAudio;\n'+source);
+  w.eval('const {RACERS,COURSES,COSMETICS,MOUNTS,mountsFor,COIN_REWARDS,Race,VERSION,ordinal,sectionAt,minimapPoint,PLAYABLE,withBonus}=window.core;const {GERALD,GORRAK:GORRAK_LINES,MARIGOLD,TITLES,pick}=window.lines;const RallyScene=window.MockScene;const RallyAudio=window.MockAudio;\n'+source);
   const $=(s)=>w.document.querySelector(s);
   const click=async(s)=>{$(s).click();await new Promise(r=>setTimeout(r,0));};
   const visible=(id)=>!$('#'+id).hidden;
@@ -224,4 +224,41 @@ test('map notes stay hidden and inert for regular players',async()=>{
   await new Promise(r=>setTimeout(r,80));
   assert.equal(asked,false,'N does nothing');
   assert.ok(!w.document.documentElement.classList.contains('mapnotes'));
+});
+
+test('Gerald is developer-only: hidden from the roster and the name Anolition is reserved',async()=>{
+  const {$,click,R}=await boot({'rr-profile-v3':{tutorialDone:true,racer:'gerald',mount:'hotrod'}});
+  await click('[data-action=enter]');
+  assert.equal($('#roster').querySelectorAll('[data-racer]').length,13);
+  assert.ok(!$('[data-racer=gerald]'),'no Gerald button');
+  assert.equal(R.profile.racer,'fire','a saved Gerald falls back to Ember without the unlock');
+  await click('[data-action=profile]');
+  $('#rider-name').value='anolition';await click('[data-action=save-profile]');
+  assert.notEqual(R.profile.name.toLowerCase(),'anolition');
+  assert.match($('#profile-message').textContent,/management/i);
+});
+
+test('with the developer unlock, Gerald and his hot rod are in the roster',async()=>{
+  const {$,click,R}=await boot({'rr-profile-v3':{tutorialDone:true},'rr-dev':1});
+  await click('[data-action=enter]');
+  assert.equal($('#roster').querySelectorAll('[data-racer]').length,14);
+  await click('[data-racer=gerald]');
+  assert.equal(R.profile.racer,'gerald');assert.equal(R.profile.mount,'hotrod');
+});
+
+test('base wisps place a bonus point; it shows on the card and counts in the race',async()=>{
+  const {$,click,R}=await boot({'rr-profile-v3':{tutorialDone:true,racer:'water'}});
+  await click('[data-action=enter]');
+  assert.ok(!$('#hero-bonus').hidden);
+  await click('[data-bonus=str]');
+  assert.match($('#hero-stats').textContent,/STR\+1/);
+  await click('#hub [data-action=course]');await click('#course [data-action=start]');
+  assert.equal(R.race.player.stats.str,1);
+  await click('[data-action=hub]');
+});
+
+test('creatures with a trait get no bonus point',async()=>{
+  const {$,click}=await boot({'rr-profile-v3':{tutorialDone:true,racer:'slime'}});
+  await click('[data-action=enter]');
+  assert.ok($('#hero-bonus').hidden);
 });

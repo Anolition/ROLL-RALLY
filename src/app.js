@@ -1,5 +1,8 @@
 // Roll & Rally 0.10 — app shell: screens, tavern hub, race loop, HUD, input, profile and settings.
-import { RACERS, COURSES, COSMETICS, MOUNTS, mountsFor, COIN_REWARDS, Race, VERSION, ordinal, sectionAt, minimapPoint } from "./core.js";
+import { RACERS, COURSES, COSMETICS, MOUNTS, mountsFor, COIN_REWARDS, Race, VERSION, ordinal, sectionAt, minimapPoint, PLAYABLE, withBonus } from "./core.js";
+// Developer flag (set by ?dev=<passphrase>, see below). Declared first: the roster reads it at startup.
+let DEV = (() => { try { return localStorage.getItem("rr-dev") === "1"; } catch { return false; } })();
+const RESERVED = /^anolition$/i;
 import { RallyScene } from "./scene.js";
 import { RallyAudio } from "./audio.js";
 import { RallyNet, shareLink } from "./net.js";
@@ -7,7 +10,7 @@ import { GERALD, GORRAK as GORRAK_LINES, MARIGOLD, TITLES, pick } from "./lines.
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
-const GLYPHS = { kobold: "⚒\uFE0E", fairy: "✿\uFE0E", slime: "●", mimic: "▣", dragon: "♆\uFE0E", fire: "♨\uFE0E", water: "≈", wind: "≋", earth: "◆", ice: "❄\uFE0E", storm: "ϟ", nature: "♣\uFE0E", shadow: "☾\uFE0E" };
+const GLYPHS = { gerald: "✶", kobold: "⚒\uFE0E", fairy: "✿\uFE0E", slime: "●", mimic: "▣", dragon: "♆\uFE0E", fire: "♨\uFE0E", water: "≈", wind: "≋", earth: "◆", ice: "❄\uFE0E", storm: "ϟ", nature: "♣\uFE0E", shadow: "☾\uFE0E" };
 const TIER = ["#5fb4ff", "#5fb4ff", "#ffc23e", "#d36bff"];
 
 // ---------- persistence ----------
@@ -68,6 +71,8 @@ function setScreen(next) {
   $("#news").hidden = !(next === "title" || next === "hub");
   // (background course pre-building removed: each build froze the tavern for a moment)
   if (next === "hub") { const hm = $(".hub-menu"); if (hm) hm.scrollTop = 0; }
+  document.body.classList.toggle("party-pick", next === "hub" && !!net?.code);
+  if (next !== "titles") { titlePending = null; const tc = $("#title-confirm"); if (tc) tc.hidden = true; }
   if (next !== "hub" && document.body.classList.contains("lounge")) { document.body.classList.remove("lounge"); scene.lounge = false; $("#lounge-btn").textContent = "☕"; }
   if (next !== "cosmetics") takeOff();
   if (next !== "race" && next !== "online" && next !== "cosmetics" && next !== "titles") { subtitleUntil = 0; $("#subtitle").classList.remove("show"); } // lines don't follow you between screens
@@ -146,15 +151,20 @@ function gorrakSay(kind) {
 }
 function renderHub() {
   renderTop();
-  const r = RACERS[profile.racer];
+  if (RACERS[profile.racer]?.dev && !DEV) { profile.racer = "fire"; profile.mount = "skillet"; }
+  const r = withBonus(profile.racer, profile.bonus?.[profile.racer]), base = RACERS[profile.racer];
   document.documentElement.style.setProperty("--accent", r.hex);
-  $("#roster").innerHTML = Object.entries(RACERS).map(([key, w]) =>
+  if (RACERS[profile.racer]?.dev && !DEV) { profile.racer = "fire"; profile.mount = "skillet"; }
+  $("#roster").innerHTML = Object.entries(RACERS).filter(([, w]) => !w.dev || DEV).map(([key, w]) =>
     `<button data-racer="${key}" class="${key === profile.racer ? "active" : ""}" style="--c:${w.hex}" aria-pressed="${key === profile.racer}" aria-label="${w.name}, ${w.element}"><span class="glyph">${GLYPHS[key] || "✦"}</span><span class="name">${w.name}</span></button>`).join("");
   $("#hero-name").textContent = r.name;
   $("#hero-element").textContent = r.element;
   $("#hero-desc").textContent = r.description;
   $("#hero-trait").textContent = r.trait || "";
-  $("#hero-stats").innerHTML = ["dex", "str", "con", "arc"].map((k) => `<div class="${r[k] > 0 ? "pos" : r[k] < 0 ? "neg" : ""}"><span>${k.toUpperCase()}</span><strong>${r[k] > 0 ? "+" : ""}${r[k]}</strong></div>`).join("");
+  $("#hero-stats").innerHTML = ["dex", "str", "con", "arc"].map((k) => `<div class="${r[k] > 0 ? "pos" : r[k] < 0 ? "neg" : ""}${r[k] !== base[k] ? " bonus" : ""}"><span>${k.toUpperCase()}</span><strong>${r[k] > 0 ? "+" : ""}${r[k]}</strong></div>`).join("");
+  const pick = profile.bonus?.[profile.racer];
+  $("#hero-bonus").hidden = !!base.trait;
+  $("#hero-bonus").innerHTML = base.trait ? "" : `<span>Bonus point</span>${["dex", "str", "con", "arc"].map((k) => `<button data-bonus="${k}" class="${pick === k ? "active" : ""}">+1 ${k.toUpperCase()}</button>`).join("")}`;
   $("#mount-picker").innerHTML = mountsFor(profile.racer).map((m) => `<button data-mount="${m.id}" class="${m.owner ? "signature " : ""}${m.id === profile.mount ? "active" : ""}" aria-pressed="${m.id === profile.mount}" title="${m.owner ? "Signature mount for " + r.name : m.name}">${m.owner ? "★ " : ""}${m.name}</button>`).join("");
   heroSync();
 }
@@ -195,6 +205,11 @@ function renderCourses() {
   const start = minimapPoint(0, course);
   for (const id of ["#course-preview-start", "#course-preview-finish"]) { $(id).setAttribute("cx", start.x); $(id).setAttribute("cy", start.y); }
 }
+function applyBonus() {
+  if (!race?.player) return;
+  race.player.stats = withBonus(race.player.racer, profile.bonus?.[race.player.racer]);
+  if (race.player.racer === "gerald") setTimeout(() => speak("Gerald is racing? Finally, a worthy opponent. Me.", 3), 2600);
+}
 function drawRaceMap() {
   if (!race) return;
   const id = race.course.id; let d = "";
@@ -233,8 +248,20 @@ function schedulePrebuild() {
 function safeAudio(fn) { try { const r = fn(); return r && typeof r.catch === "function" ? r.catch((e) => console.warn("audio:", e)) : r; } catch (e) { console.warn("audio:", e); } }
 
 // ---------- Map notes: precise, pasteable feedback about a spot on a course ----------
+// ---------- Developer unlock: ?dev=<passphrase> (only its SHA-256 ships in the game), ?dev=off to lock again ----------
+const DEV_HASH = "16653e7cb25bc590a28f9a4c62edf0295d87b8d8a329758342ed5aa7de15d23a";
+(async () => {
+  let q = null; try { q = new URLSearchParams(location.search).get("dev"); } catch { /* fine */ }
+  if (q === null) return;
+  try { const u = new URL(location.href); u.searchParams.delete("dev"); history.replaceState(null, "", u); } catch { /* fine */ } // never leave the passphrase in the address bar
+  if (q === "off") { try { localStorage.removeItem("rr-dev"); } catch { /* fine */ } DEV = false; if (profile.racer === "gerald") { profile.racer = "fire"; profile.mount = "skillet"; save("rr-profile-v3", profile); } renderHub(); return; }
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (h === DEV_HASH) { localStorage.setItem("rr-dev", "1"); DEV = true; document.documentElement.classList.add("mapnotes"); renderHub(); speak("Oh. OH. It's you. The hot rod is gassed up, boss.", 3); }
+  } catch { /* no crypto.subtle: stay locked */ }
+})();
 // Map notes are a developer tool: enable on a device with ?mapnotes=on (remembered), disable with ?mapnotes=off.
-const MAP_NOTES = (() => { try { const q = new URLSearchParams(location.search).get("mapnotes"); if (q === "on") localStorage.setItem("rr-mapnotes", "1"); if (q === "off") localStorage.removeItem("rr-mapnotes"); return localStorage.getItem("rr-mapnotes") === "1"; } catch { return false; } })();
+const MAP_NOTES = (() => { try { const q = new URLSearchParams(location.search).get("mapnotes"); if (q === "on") localStorage.setItem("rr-mapnotes", "1"); if (q === "off") localStorage.removeItem("rr-mapnotes"); return localStorage.getItem("rr-mapnotes") === "1" || localStorage.getItem("rr-dev") === "1"; } catch { return false; } })();
 document.documentElement.classList.toggle("mapnotes", MAP_NOTES);
 const mapNotes = (() => { try { const v = JSON.parse(localStorage.getItem("rr-map-notes") || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } })();
 function renderMapNotes() { const el = $("#map-notes-count"); if (el) el.textContent = `${mapNotes.length} saved.`; }
@@ -254,6 +281,7 @@ function markSpot() {
   }, 40);
 }
 
+let titlePending = null;
 // ---------- Try before you buy (Gorrak's counter) ----------
 let trying = null;
 function tryOn(key, item) {
@@ -268,24 +296,13 @@ function takeOff() { if (!trying) return; trying = null; $("#try-on").hidden = t
 
 // ---------- What's new (player-facing headline features for this version) ----------
 const NEWS = [
-  "Fey Paths are much easier to take, and Gerald calls each one out ahead.",
-  "Try on hats and gear at Gorrak's counter before you buy.",
-  "Obstacles now break when hit and pop up somewhere new.",
-  "Real music in the tavern and the Map Room, by Ivan Duch (ivanduch.com).",
-  "Every course has its own race song, and it picks up the pace on the final lap.",
-  "A brand-new soundtrack, written fresh for every land.",
-  "The Lucky Lum now sounds alive: a crackling fire, chatter and clinking mugs.",
-  "Lounge mode: tap ☕ in the tavern to sit back and enjoy the room.",
-  "Ramp tricks: barrel rolls, front flips and spins.",
-  "Time Trial: race your own ghost for Bronze, Silver, Gold and Gerald's Time.",
-  "A snowy new front door: step outside the Lucky Lum, then come back in from the cold.",
-  "Online tables for up to 6 riders, hosted by Marigold at the scrying booth.",
-  "Offline races with 4, 5 or 6 riders.",
-  "Marigold's Titles: wear one next to your name.",
-  "Two new lands: Glimmerglen Hollow and Sunscar Bazaar.",
-  "Five new riders with their own traits: Snik, Pip, Gloop, Lid and Sizzle.",
-  "Secret Fey Paths: hit a glowing rune gate while boosting.",
-];
+  "Fey Paths: one per race. Boost or drift-charge into the rune gate, and Gerald calls each one out ahead.",
+  "Base wisps get a bonus stat point to place where you like. STR and CON now matter on the track.",
+  "Try on gear at Gorrak's counter, and titles ask before they charge.",
+  "Change your rider without leaving the party table.",
+  "Real music: Ivan Duch in the tavern and Map Room, and a song for every course.",
+  "Time Trial: race your own ghost for medals.",
+]
 function renderNews() {
   $("#news-list").innerHTML = NEWS.map((n) => `<li>${n}</li>`).join("");
   let seen = ""; try { seen = localStorage.getItem("rr-news-seen") || ""; } catch { /* fine */ }
@@ -340,7 +357,7 @@ function renderRoom() {
   $("#online-start").hidden = inRoom;
   $("#online-room").hidden = !inRoom;
   const seated = inRoom ? net.players.slice().sort((a, b) => a.joined - b.joined) : []; // the booth fills while you're in a room (and stays filled between races)
-  if (inRoom) { const used = new Set(seated.map((p) => p.racer)), spare = Object.keys(RACERS).filter((k) => !used.has(k)); for (let i = 0; i < Math.min(net.room.bots, 6 - seated.length); i++) seated.push({ pid: "bot" + i, racer: spare[(i * 2) % spare.length], mount: "shield", cosmetics: { hat: ["crown", "none", "wizard", "jester", "tophat"][i] } }); }
+  if (inRoom) { const used = new Set(seated.map((p) => p.racer)), spare = PLAYABLE.filter((k) => !used.has(k)); const want = Math.min(net.room.bots, 6 - seated.length); for (let i = 0; i < want; i++) seated.push({ pid: "bot" + i, racer: spare[(i * 2) % spare.length], mount: "shield", cosmetics: { hat: ["crown", "none", "wizard", "jester", "tophat"][i] } }); }
   scene.setLobby?.(seated);
   if (inRoom && net.room?.phase === "closed" && !net.isHost) { const n = net; online = false; document.body.classList.remove("online"); n.leave(); renderRoom(); $("#online-message").textContent = "The host closed the table."; return; }
   if (!inRoom) return;
@@ -367,7 +384,7 @@ async function maybeStartOnline() {
   if (!room || room.phase !== "racing" || room.round === onlineRound || !room.start) return;
   onlineRound = room.round;
   const humans = net.players.slice().sort((a, b) => a.joined - b.joined);
-  const used = new Set(humans.map((p) => p.racer)), spare = Object.keys(RACERS).filter((k) => !used.has(k));
+  const used = new Set(humans.map((p) => p.racer)), spare = PLAYABLE.filter((k) => !used.has(k));
   const roster = humans.map((p, slot) => p.pid === net.pid
     ? { id: "you", name: profile.name, racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics, kind: "local", slot }
     : { id: "p:" + p.pid, name: p.name, racer: p.racer, mount: p.mount, cosmetics: p.cosmetics, kind: "remote", slot });
@@ -386,7 +403,7 @@ async function maybeStartOnline() {
   setScreen("race");
   safeAudio(() => audio.newRace?.());
   scene.startRace(race);
-  dnfAt = 0; drawRaceMap();
+  dnfAt = 0; drawRaceMap(); applyBonus();
   saidBet = false; lastRank = 0; lastLap = 1;
   speak(`An online rally! ${humans.length} rider${humans.length > 1 ? "s" : ""} on the line. Bets are open. Mine are already placed.`, 3);
 }
@@ -440,7 +457,7 @@ async function startRace() {
     return;
   }
   scene.setGhost?.(null);
-  const others = Object.keys(RACERS).filter((x) => x !== profile.racer).sort(() => Math.random() - 0.5);
+  const others = PLAYABLE.filter((x) => x !== profile.racer).sort(() => Math.random() - 0.5);
   race = riders === 4 ? new Race({ racer: profile.racer, mount: profile.mount, name: profile.name, course, cosmetics: profile.cosmetics }) : new Race({ course, roster: [{ id: "you", name: profile.name, racer: profile.racer, mount: profile.mount, cosmetics: profile.cosmetics, kind: "local", slot: 0 }, ...Array.from({ length: riders - 1 }, (_, i) => ({ id: "ai" + i, name: BOT_NAMES[i], racer: others[i], mount: mountsFor(others[i]).find((m) => m.owner)?.id || "shield", cosmetics: { hat: ["crown", "none", "wizard", "jester", "tophat"][i] }, kind: "bot", slot: i + 1 }))] });
   savedResult = false;
   accumulator = 0;
@@ -448,7 +465,7 @@ async function startRace() {
   setScreen("race");
   safeAudio(() => audio.newRace?.());
   scene.startRace(race);
-  dnfAt = 0; drawRaceMap();
+  dnfAt = 0; drawRaceMap(); applyBonus();
   saidBet = false; lastRank = 0; lastLap = 1;
   speak(pick(GERALD.intro), 3);
 }
@@ -522,7 +539,7 @@ async function startTraining() {
   document.body.classList.add("training");
   safeAudio(() => audio.newRace?.());
   scene.startRace(race);
-  dnfAt = 0; drawRaceMap();
+  dnfAt = 0; drawRaceMap(); applyBonus();
   saidBet = true; lastRank = 0; lastLap = 1;
   tut = { i: 0, steered: 0, stepTime: 0 }; showCoach();
   speak("Welcome to Gerald's Training! Just you, the road, and my extremely reasonable instructions.", 3);
@@ -765,7 +782,9 @@ const actions = {
   },
   "room-lobby": async () => { race = null; if (net?.isHost) { try { await net.update({ phase: "lobby" }); } catch { /* poll will catch up */ } } setScreen("online"); },
   "save-profile": () => {
-    profile.name = $("#rider-name").value.trim().replace(/\s+/g, " ").slice(0, 24) || "Rider";
+    const wanted = $("#rider-name").value.trim().replace(/\s+/g, " ").slice(0, 24) || "Rider";
+    if (RESERVED.test(wanted.replace(/\s/g, "")) && !DEV) { $("#rider-name").value = profile.name; $("#profile-message").textContent = "That name belongs to the management. Gerald says pick another."; return; }
+    profile.name = wanted;
     $("#rider-name").value = profile.name;
     $("#profile-message").textContent = save("rr-profile-v3", profile) ? "Rider saved. See you on the starting line." : "Rider updated for this session. Browser storage is unavailable.";
     renderTop();
@@ -779,6 +798,10 @@ const actions = {
   "mark-spot": () => markSpot(),
   "try-buy": () => { if (!trying) return; const { key, item } = trying; document.querySelector(`[data-cosmetic="${key}"][data-value="${item.id}"]`)?.click(); },
   "try-off": () => takeOff(),
+  "title-buy": () => { if (titlePending) document.querySelector(`[data-title="${titlePending}"]`)?.click(); },
+  "title-cancel": () => { titlePending = null; $("#title-confirm").hidden = true; },
+  "party-rider": () => setScreen("hub"),
+  "back-to-table": () => setScreen("online"),
   "copy-map-notes": async () => {
     const text = mapNotes.length ? `Roll & Rally map notes (v${VERSION})\n` + mapNotes.map((n, i) => `${i + 1}. ${n}`).join("\n") : "No map notes yet.";
     try { await navigator.clipboard.writeText(text); $("#map-notes-count").textContent = `${mapNotes.length} copied — paste them to Claude.`; }
@@ -795,9 +818,11 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.action) { audio.effect("click"); Promise.resolve(actions[d.action]?.()).catch(showError); }
+  if (d.bonus) { profile.bonus = { ...(profile.bonus || {}), [profile.racer]: d.bonus }; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
   if (d.racer) {
     profile.racer = d.racer;
-    if (!mountsFor(d.racer).some((m) => m.id === profile.mount)) profile.mount = mountsFor(d.racer).find((m) => m.owner)?.id || "shield";
+    if (d.racer === "gerald") profile.mount = "hotrod"; // the boss arrives in style
+    else if (!mountsFor(d.racer).some((m) => m.id === profile.mount)) profile.mount = mountsFor(d.racer).find((m) => m.owner)?.id || "shield";
     save("rr-profile-v3", profile); renderHub(); audio.effect("click");
   }
   if (d.mount) { profile.mount = d.mount; save("rr-profile-v3", profile); renderHub(); audio.effect("click"); }
@@ -805,7 +830,14 @@ document.addEventListener("click", (e) => {
     const t = TITLES.find((x) => x.id === d.title);
     if (ownsTitle(t)) { profile.title = t.id; audio.effect("click"); }
     else if (t.earned) marigoldSay("earned");
-    else if (profile.coins >= t.price) { profile.coins -= t.price; profile.titles.push(t.id); profile.title = t.id; audio.effect("pickup"); marigoldSay("bought"); }
+    else if (titlePending !== t.id) { // first tap: ask
+      titlePending = t.id;
+      $("#title-confirm-text").textContent = `Buy “${t.name}” for ◉ ${t.price}?`;
+      $("#title-confirm-buy").textContent = profile.coins >= t.price ? `Buy for ◉ ${t.price}` : `Need ◉ ${t.price - profile.coins} more`;
+      $("#title-confirm-buy").disabled = profile.coins < t.price;
+      $("#title-confirm").hidden = false; audio.effect("click"); return;
+    }
+    else if (profile.coins >= t.price) { titlePending = null; $("#title-confirm").hidden = true; profile.coins -= t.price; profile.titles.push(t.id); profile.title = t.id; audio.effect("pickup"); marigoldSay("bought"); }
     else marigoldSay("broke");
     save("rr-profile-v3", profile); renderTitles(); renderTop();
     if (net?.code) net.update(meForNet()).catch(() => {});
@@ -908,13 +940,19 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- loop ----------
 // Dynamic resolution: hold ~50 fps on any device by trading render resolution, everywhere (tavern, previews, races).
-let drsScale = 1, drsTime = 0, drsFrames = 0;
+let drsScale = 1, drsTime = 0, drsFrames = 0, drsSlow = 0, drsFast = 0, drsLast = 0;
+// Dynamic resolution, calmly: every change resizes the canvas (which can flash a frame on some GPUs), so it only steps
+// down after 2 slow windows, only steps up after 5 fast ones and never during a race, and at most once every 8 s.
 function drsWatch(rawDt) {
   drsTime += rawDt; drsFrames++;
-  if (drsTime < 1.5) return;
+  if (drsTime < 2) return;
   const fps = drsFrames / drsTime; drsTime = 0; drsFrames = 0;
-  const next = fps < 45 ? Math.max(0.55, drsScale - 0.12) : fps > 57 ? Math.min(1, drsScale + 0.06) : drsScale;
-  if (next !== drsScale) { drsScale = next; scene.setRenderScale?.(drsScale); }
+  drsSlow = fps < 42 ? drsSlow + 1 : 0; drsFast = fps > 57 ? drsFast + 1 : 0;
+  if (clock - drsLast < 8) return;
+  let next = drsScale;
+  if (drsSlow >= 2) next = Math.max(0.55, drsScale - 0.15);
+  else if (drsFast >= 5 && screen !== "race") next = Math.min(1, drsScale + 0.15);
+  if (next !== drsScale) { drsScale = next; drsLast = clock; drsSlow = drsFast = 0; scene.setRenderScale?.(drsScale); }
 }
 function frame(now) {
   const rawDt = (now - last) / 1000, dt = Math.min(0.1, rawDt);

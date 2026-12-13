@@ -1308,7 +1308,7 @@ export class RallyScene {
         const r = race.riders[i],
           p = basis(r.progress, this.course);
         g.visible = true;
-        if (r.sc) { const q = shortcutPoint(this.course, r.sc.i, r.sc.t), o = r.sc.off || 0; g.position.set(q.x + Math.cos(q.yaw) * o, q.y + 0.5 + r.y, q.z - Math.sin(q.yaw) * o); g.rotation.y = q.yaw + r.heading; }
+        if (r.sc) { const q = shortcutPoint(this.course, r.sc.i, r.sc.t), o = r.sc.off || 0; g.position.set(q.x - Math.cos(q.yaw) * o, q.y + 0.5 + r.y, q.z + Math.sin(q.yaw) * o); g.rotation.y = q.yaw + r.heading; }
         else { g.position.set(p.x + p.nx * r.lane, p.y + 0.5 + r.y, p.z + p.nz * r.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + r.heading; }
         g.rotation.x = 0; g.rotation.z = r.vx * 0.008; // every axis is set fresh each frame: no leftover tilt after a flip or spin
         const riderScale = 0.38 * g.userData.size * (r.enlarge > 0 ? 1.45 : r.enlarge < 0 ? 0.7 : 1);
@@ -1406,8 +1406,8 @@ export class RallyScene {
         rightX = Math.cos(this.chaseYaw),
         rightZ = -Math.sin(this.chaseYaw),
         p = scq ? { ...basis(r.progress, this.course), y: scq.y } : basis(r.progress, this.course),
-        rx = scq ? scq.x + Math.cos(scq.yaw) * (r.sc.off || 0) : p.x + p.nx * r.lane,
-        rz = scq ? scq.z - Math.sin(scq.yaw) * (r.sc.off || 0) : p.z + p.nz * r.lane,
+        rx = scq ? scq.x - Math.cos(scq.yaw) * (r.sc.off || 0) : p.x + p.nx * r.lane,
+        rz = scq ? scq.z + Math.sin(scq.yaw) * (r.sc.off || 0) : p.z + p.nz * r.lane,
         camD = { close: [3.3, 1.7], normal: [3.9, 1.95], far: [4.9, 2.45] }[this.settings.camera] || [3.9, 1.95],
         cameraTarget = new T.Vector3(rx - fx * camD[0], p.y + camD[1] + r.y * 0.5, rz - fz * camD[0]),
         focusTarget = new T.Vector3(rx + fx * 6.2, p.y + 0.95 + r.y * 0.25, rz + fz * 6.2);
@@ -1526,7 +1526,7 @@ export class RallyScene {
     const q = this.ghostAt(race.time), g = this.ghostModel;
     g.visible = !!q && race.phase !== "countdown";
     if (!q) return;
-    if (q.sc) { const p = shortcutPoint(this.course, q.sc.i, Math.min(1, q.sc.t)); g.position.set(p.x + Math.cos(p.yaw) * q.sc.off, p.y + 0.5 + q.y, p.z - Math.sin(p.yaw) * q.sc.off); g.rotation.y = p.yaw + q.heading; }
+    if (q.sc) { const p = shortcutPoint(this.course, q.sc.i, Math.min(1, q.sc.t)); g.position.set(p.x - Math.cos(p.yaw) * q.sc.off, p.y + 0.5 + q.y, p.z + Math.sin(p.yaw) * q.sc.off); g.rotation.y = p.yaw + q.heading; }
     else { const p = basis(q.progress, this.course); g.position.set(p.x + p.nx * q.lane, p.y + 0.5 + q.y, p.z + p.nz * q.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + q.heading; }
     animateWisp(g, time, { speed: 30, y: q.y });
   }

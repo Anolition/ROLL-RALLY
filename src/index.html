@@ -76,10 +76,12 @@
         <p id="hero-desc"></p>
         <p id="hero-trait" class="trait"></p>
         <div id="hero-stats" class="stats"></div>
+        <div id="hero-bonus" class="hero-bonus" hidden></div>
         <div class="label">Mount</div>
         <div class="mount-picker" id="mount-picker"></div>
       </div>
       <div id="roster" class="roster" role="group" aria-label="Choose your wisp"></div>
+      <button id="back-to-table" class="btn btn-plum back-to-table" data-action="back-to-table">← Back to the table</button>
       <button id="lounge-btn" class="lounge-btn" data-action="lounge" title="Sit back and enjoy the tavern" aria-label="Sit back and enjoy the tavern">☕</button>
     </section>
 
@@ -90,7 +92,7 @@
         <h1>Shiny things.<br>Fair prices.</h1>
         <div class="gorrak-say"><b>Gorrak</b><p id="gorrak-line">You race. You win coin. Gorrak sells hats. Simple.</p></div>
         <p class="note">Looks only — your stats stay the same. Owned items equip with a tap.</p>
-        <div id="try-on" hidden><span id="try-on-text"></span><div><button class="btn btn-gold" id="try-on-buy" data-action="try-buy">Buy</button> <button class="link-btn" data-action="try-off">Take it off</button></div></div>
+        <div id="try-on" hidden><span id="try-on-text"></span><div><button class="btn btn-gold" id="try-on-buy" data-action="try-buy">Buy</button> <button class="btn btn-plum" data-action="try-off">Take it off</button></div></div>
         <div id="cosmetic-options"></div>
         <button class="btn btn-gold" data-action="course">Pick a course →</button>
       </aside>
@@ -141,6 +143,7 @@
             <button class="btn btn-gold" data-action="room-start">Start the race!</button>
           </div>
           <p id="room-wait" class="note"></p>
+          <button class="link-btn" data-action="party-rider">Change rider ✦</button>
           <button class="link-btn" data-action="cosmetics">Gorrak's counter ⚒</button>
           <button class="link-btn" data-action="titles">Marigold's titles ❦</button>
           <button class="link-btn" data-action="leave-room">Leave room</button>
@@ -155,6 +158,7 @@
         <p class="kicker">Marigold's titles</p>
         <h1>Words after<br>your name.</h1>
         <p class="note">Shown next to your name in the tavern, online lobbies and results. Some can only be earned.</p>
+        <div id="title-confirm" class="confirm-bar" hidden><span id="title-confirm-text"></span><div><button class="btn btn-gold" id="title-confirm-buy" data-action="title-buy">Buy</button> <button class="btn btn-plum" data-action="title-cancel">Cancel</button></div></div>
         <div class="cosmetic-row" id="title-options"></div>
       </aside>
     </section>

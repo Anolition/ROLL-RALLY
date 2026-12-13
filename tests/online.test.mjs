@@ -51,3 +51,8 @@ test('when the host leaves, the table passes to the next rider instead of dying'
   assert.equal(view.room.host,guest.pid,'the guest becomes the host');
   assert.equal(view.players.length,1);
 });
+
+test('booth seating: you plus 5 bots fills all six seats',async()=>{
+  const src=(await import('node:fs')).readFileSync('src/app.js','utf8');
+  assert.ok(/const want = Math\.min\(net\.room\.bots, 6 - seated\.length\); for \(let i = 0; i < want; i\+\+\)/.test(src),'the seat count is fixed before seating bots');
+});

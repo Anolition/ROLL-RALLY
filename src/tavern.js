@@ -1,7 +1,7 @@
 // "The Lucky Lum" — the tavern hub. All eight wisps hang out here; the one you pick hops onto the
 // rune stage at the front with its mount. Units are metres; the room spans x −10..10, z −7..9.
 import * as T from "./vendor/three.module.js";
-import { RACERS, COURSES, basis } from "./core.js";
+import { RACERS, COURSES, basis, PLAYABLE } from "./core.js";
 import { createWisp, animateWisp } from "./wisps.js";
 import { createGorrak, animateGorrak } from "./gorrak.js";
 import { createMarigold, animateMarigold } from "./marigold.js";
@@ -226,7 +226,8 @@ export function buildTavern() {
     podiumWisps = list.slice(0, 3).map((w, i) => { const m = createWisp(w.racer, w.mount, w.cosmetics || {}); m.userData.place = i; scene.add(m); return m; });
   }
 
-  const SEATS = [[-1.65, 0.5, -1.25], [-0.75, 0.5, -1.3], [0.75, 0.5, -1.3], [1.65, 0.5, -1.25], [-2.05, 0.5, 0.25], [2.05, 0.5, 0.25]].map(([x, y, z]) => new T.Vector3(BOOTH.x + x, y, BOOTH.z + z));
+  // filled in this order, so the first riders take the seats the camera sees best (none hide behind the ball or a backrest)
+  const SEATS = [[-1.0, 0.5, -1.3], [1.0, 0.5, -1.3], [-1.85, 0.5, -1.2], [1.85, 0.5, -1.2], [-2.05, 0.5, 0.6], [2.05, 0.5, 0.6]].map(([x, y, z]) => new T.Vector3(BOOTH.x + x, y, BOOTH.z + z));
   const lobby = new Map();
   function setLobby(players = []) {
     const keep = new Set(players.map((p) => p.pid));
@@ -330,7 +331,7 @@ export function buildTavern() {
   scene.add(lums);
 
   // ---- wisps ----
-  const types = Object.keys(RACERS);
+  const types = PLAYABLE.slice();
   const cast = new Map(); // type -> { model, spot, from, t }
   let hero = null, heroKey = "";
   const placeOf = (spot, model) => {
@@ -341,11 +342,11 @@ export function buildTavern() {
   function spawn(type, spot, mount, cosmetics) {
     const prev = cast.get(type);
     if (prev) { scene.remove(prev.model); prev.model.traverse((o) => o.geometry?.dispose()); }
-    const model = createWisp(type, SPOTS[spot].hero ? mount : "shield", SPOTS[spot].hero ? cosmetics : {});
+    const sp = SPOTS[spot], model = createWisp(type, sp?.hero ? mount : "shield", sp?.hero ? cosmetics : {});
     model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     scene.add(model);
-    const pl = placeOf(spot, model);
-    model.position.copy(pl.pos); model.scale.setScalar(pl.scale); model.rotation.y = pl.ry;
+    if (sp) { const pl = placeOf(spot, model); model.position.copy(pl.pos); model.scale.setScalar(pl.scale); model.rotation.y = pl.ry; }
+    else model.visible = false; // parked: waiting out of sight while a guest (Gerald) holds the stage
     const entry = { model, spot, from: null, t: 1, pop: 0 };
     cast.set(type, entry);
     return entry;
@@ -355,7 +356,19 @@ export function buildTavern() {
     if (key === heroKey) return;
     if (!cast.size) {
       let k = 1;
-      for (const t of types) spawn(t, t === type ? 0 : k++, mount, cosmetics);
+      for (const t of types) spawn(t, t === type ? 0 : k < SPOTS.length ? k++ : -1, mount, cosmetics);
+      if (!types.includes(type)) spawn(type, 0, mount, cosmetics); // a guest hero (Gerald): one regular waits parked
+      hero = type; heroKey = key; return;
+    }
+    if (!cast.get(type) || !types.includes(hero)) { // Gerald (not a tavern regular) steps onto, or off, the stage
+      if (!types.includes(type)) { const out = cast.get(hero); if (out) { out.spot = -1; out.model.visible = false; } spawn(type, 0, mount, cosmetics).pop = 1; }
+      else {
+        const guest = cast.get(hero); if (guest) { scene.remove(guest.model); cast.delete(hero); }
+        const inc = cast.get(type), freed = inc ? inc.spot : -1;
+        spawn(type, 0, mount, cosmetics).pop = 1;
+        const parked = [...cast].find(([t, e]) => e.spot < 0 && t !== type);
+        if (parked && freed > 0) spawn(parked[0], freed, mount, cosmetics);
+      }
       hero = type; heroKey = key; return;
     }
     if (type === hero) { // same wisp, new mount or cosmetics: rebuild in place with a pop
@@ -376,7 +389,7 @@ export function buildTavern() {
     cosmetics: { pos: [1.7, 1.9, 7.6], look: [2.15, 1.15, 2.55], fov: 38, shift: [-0.2, 0.02] },
     results: { pos: [2.0, 1.9, 7.6], look: [2.25, 1.0, 2.4], fov: 40, shift: [-0.13, 0.03] },
     shop: { pos: [2.6, 2.4, 3.0], look: [4.3, 1.7, -4.6], fov: 42, shift: [-0.17, 0.02] },
-    online: { pos: [-2.6, 2.45, 1.0], look: [-5.5, 1.25, -4.6], fov: 46, shift: [-0.2, 0.02] },
+    online: { pos: [-4.1, 2.55, 0.3], look: [-5.55, 1.15, -4.5], fov: 60, shift: [-0.2, 0.02] }, // more head-on: every seat is visible
     titles: { pos: [-2.0, 2.2, -1.2], look: [-3.7, 1.75, -4.35], fov: 40, shift: [-0.2, 0.02] },
   };
   const camPos = new T.Vector3(...SHOTS.title.pos), camLook = new T.Vector3(...SHOTS.title.look), shift = [0, 0];
@@ -440,6 +453,7 @@ export function buildTavern() {
       animateWisp(m, time + e.seat * 1.7, { idle: e.seat % 2 ? "chat" : "sit", mounted: false });
     }
     for (const [type, e] of cast) {
+      if (e.spot < 0) { e.model.visible = false; continue; }
       const isHero = e.spot === 0, atShop = isHero && screen === "shop";
       const pl = atShop ? { pos: new T.Vector3(...SHOP_SPOT.p), scale: SHOP_SPOT.s * (e.model.userData.size || 1), ry: SHOP_SPOT.ry } : placeOf(e.spot, e.model);
       const key = atShop ? "shop" : "spot" + e.spot;
@@ -461,5 +475,5 @@ export function buildTavern() {
   }
   // Performance: the room's furniture, walls, bottles and props become a few dozen meshes instead of ~900.
   room.userData.foldStats = foldStatic(room, new Set([chand, gorrak, marigold, ball, ring, ...flames]));
-  return { scene, camera, setHero, setLobby, setPodium, update, spots: SPOTS, stats: room.userData.foldStats };
+  return { scene, camera, setHero, setLobby, setPodium, update, spots: SPOTS, stats: room.userData.foldStats, lobby, seats: SEATS, booth: BOOTH };
 }

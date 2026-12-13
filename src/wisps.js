@@ -5,6 +5,7 @@
 // Local space: +Z is forward (the face), +Y is up, the mount sits at y≈0.3, the body floats above it.
 import * as T from "./vendor/three.module.js";
 import { foldRig } from "./fold.js";
+import { createWizard, animateWizard } from "./gerald.js";
 import { RACERS, COSMETICS, WISP_SIZES } from "./core.js";
 
 export const WISP_TIME = { value: 0 };
@@ -425,6 +426,42 @@ function canvasTex(w, h, draw) {
 
 // ---------- signature mounts (one per wisp) ----------
 const SIGNATURE = {
+  // Gerald's hot rod: candy-red, chrome blower, side pipes, flames, a fat rear end and fire on every boost.
+  hotrod(g, trim, anims) {
+    const paint = std(0xb8141e, { metalness: 0.45, roughness: 0.28, flatShading: false }), chrome = std(0xdfe4ea, { metalness: 0.95, roughness: 0.14, flatShading: false });
+    const tire = std(0x18181c, { roughness: 0.95 }), dark = std(0x2a2630), leather = std(0x5a2a1a, { roughness: 0.7 });
+    mesh(new T.BoxGeometry(1.5, 0.42, 2.7), paint, 0, 0.58, 0, g);
+    mesh(new T.BoxGeometry(1.24, 0.3, 1.05), paint, 0, 0.92, 0.8, g);
+    const engine = new T.Group(); engine.position.set(0, 1.04, 0.95); engine.scale.set(0.85, 0.7, 0.85); g.add(engine);
+    mesh(new T.BoxGeometry(0.72, 0.3, 0.62), chrome, 0, 0.1, 0, engine);
+    mesh(new T.BoxGeometry(0.52, 0.22, 0.4), dark, 0, 0.36, 0, engine);
+    mesh(new T.BoxGeometry(0.6, 0.06, 0.48), chrome, 0, 0.5, 0, engine);
+    for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { const p = mesh(new T.CylinderGeometry(0.06, 0.07, 0.5, 8), chrome, sx * 0.86, 0.5, 0.55 - k * 0.32, g); p.rotation.z = sx * 0.9; } mesh(new T.CylinderGeometry(0.08, 0.1, 1.6, 10), chrome, sx * 0.9, 0.38, -0.35, g).rotation.x = Math.PI / 2; }
+    const flameTex = (() => { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext?.("2d"); if (!x) return null; x.fillStyle = "#b8141e"; x.fillRect(0, 0, 256, 64);
+      for (const [col, sc] of [["#ff9a1a", 1], ["#ffe14a", 0.62]]) { x.fillStyle = col; x.beginPath(); x.moveTo(256, 10); for (let k = 0; k < 5; k++) { const y0 = 6 + k * 13; x.quadraticCurveTo(256 - 120 * sc, y0, 256 - (150 + (k % 2) * 60) * sc, y0 + 6); x.quadraticCurveTo(256 - 110 * sc, y0 + 9, 256, y0 + 12); } x.closePath(); x.fill(); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+    for (const sx of [-1, 1]) { const d = mesh(new T.PlaneGeometry(1.5, 0.36), new T.MeshStandardMaterial({ map: flameTex, color: flameTex ? 0xffffff : 0xff8a1a, roughness: 0.3, metalness: 0.3 }), sx * 0.752, 0.6, 0.45, g); d.rotation.y = sx * Math.PI / 2; if (sx < 0) d.scale.x = -1; }
+    mesh(new T.BoxGeometry(1.1, 0.55, 0.14), leather, 0, 1.0, -0.5, g);
+    mesh(new T.BoxGeometry(1.6, 0.07, 0.42), paint, 0, 1.2, -1.3, g);
+    for (const sx of [-1, 1]) mesh(new T.BoxGeometry(0.07, 0.4, 0.12), chrome, sx * 0.5, 0.98, -1.25, g);
+    mesh(new T.BoxGeometry(1.3, 0.14, 0.1), chrome, 0, 0.48, 1.36, g);
+    for (const sx of [-1, 1]) mesh(new T.SphereGeometry(0.11, 10, 8), new T.MeshBasicMaterial({ color: 0xfff2c0 }), sx * 0.5, 0.74, 1.36, g);
+    const wheels = [];
+    for (const [x, z, r, w] of [[-0.86, 0.95, 0.3, 0.24], [0.86, 0.95, 0.3, 0.24], [-0.9, -0.85, 0.46, 0.42], [0.9, -0.85, 0.46, 0.42]]) {
+      const wh = new T.Group(); wh.position.set(x, r, z); g.add(wh);
+      mesh(new T.CylinderGeometry(r, r, w, 18), tire, 0, 0, 0, wh).rotation.z = Math.PI / 2;
+      mesh(new T.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 12), chrome, 0, 0, 0, wh).rotation.z = Math.PI / 2;
+      wheels.push(wh);
+    }
+    const fire = []; for (const sx of [-1, 1]) { const f = mesh(new T.ConeGeometry(0.16, 0.9, 10, 1, true), new T.MeshBasicMaterial({ color: 0xff8a1a, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), sx * 0.9, 0.38, -1.55, g); f.rotation.x = -Math.PI / 2; f.castShadow = false; fire.push(f); }
+    anims.push((t, s) => {
+      wheels.forEach((w) => (w.rotation.x = t * (3 + Math.abs(s.speed || 0) * 0.7)));
+      engine.position.y = 1.04 + Math.sin(t * 46) * 0.012;
+      const b = s.boost > 0 ? 1.6 + Math.sin(t * 40) * 0.3 : 0.35 + Math.sin(t * 23) * 0.08;
+      fire.forEach((f) => { f.scale.set(1, b, 1); f.position.z = -1.55 - b * 0.3; });
+    });
+    return 0.78;
+  },
   spellbook(g, trim, anims) {
     const cover = std(0x7a1d24), pageM = std(0xf4ead4, { flatShading: false }), rune = new T.MeshBasicMaterial({ color: 0x8fe8ff });
     const halves = [];
@@ -751,7 +788,7 @@ function buildHat(id, metal, y) {
 
 // ---------- public API ----------
 export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
-  const r = RACERS[type] || RACERS.fire, el = ELEMENTS[type] || ELEMENTS.fire, R = el.R;
+  const isG = type === "gerald", r = RACERS[type] || RACERS.fire, el = isG ? { ...ELEMENTS.fire, hideShell: true, noFeet: true, build() {}, after: null } : ELEMENTS[type] || ELEMENTS.fire, R = el.R;
   const g = new T.Group(); g.name = r.name + " Wisp";
   const trimColor = (COSMETICS.trims.find((c) => c.id === cosmetics.trim) || COSMETICS.trims[0]).color;
   const metal = std((COSMETICS.headwear.find((c) => c.id === cosmetics.headwear) || COSMETICS.headwear[0]).color, { metalness: 0.75, roughness: 0.3, flatShading: false });
@@ -768,7 +805,11 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
   const face = buildFace(body, prof, R, el);
   if (el.faceOffset) face.group.position.set(...el.faceOffset);
   el.after?.(body, face.group, u);
-  if (cosmetics.hat && cosmetics.hat !== "none") {
+  if (isG) { // the wizard himself rides in the seat (his own hat, beard, staff and horn)
+    face.group.visible = false;
+    const wz = createWizard(); wz.scale.setScalar(0.52); wz.position.set(0, -(0.55 + R) + 0.22, -0.35); body.add(wz); u.wizard = wz;
+  }
+  if (!isG && cosmetics.hat && cosmetics.hat !== "none") {
     const hat = buildHat(cosmetics.hat, metal, R * el.hat);
     body.add(hat);
     if (hat.userData.spin) anims.push((t) => (hat.rotation.y = t * hat.userData.spin));
@@ -780,6 +821,7 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
     h.userData.base = new T.Vector3(s * (R + 0.42), bodyY - R * 0.15, 0.15); h.position.copy(h.userData.base); g.add(h); return h;
   });
   const feetMat = el.solid ? std(new T.Color(el.solid).multiplyScalar(0.6).getHex(), { flatShading: false }) : spiritMat({ top: el.mat.bottom, bottom: new T.Color(el.mat.bottom).multiplyScalar(0.5).getHex(), rim: el.mat.rim, hmin: -0.1, hmax: 0.1 });
+  if (isG) hands.forEach((h) => (h.visible = false));
   const feet = [-1, 1].map((s) => { const f = shoe(feetMat); f.userData.base = new T.Vector3(s * 0.3, mount.top + 0.1, 0.05); f.position.copy(f.userData.base); f.visible = !el.noFeet; g.add(f); return f; });
   u.noMouth = !!el.noMouth;
 
@@ -820,6 +862,7 @@ export function animateWisp(g, time, s = {}) {
   if (s.stun > 0) sq = 0.9;
   if (boosting) sq *= 1.05;
 
+  if (u.wizard) animateWizard(u.wizard, time, !!s.talk, boosting ? "blow" : air || idle === "cheer" ? "raise" : "idle"); // Gerald honks his horn on boosts
   const body = u.body;
   body.position.y = u.bodyY + bob;
   body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
