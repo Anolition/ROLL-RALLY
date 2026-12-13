@@ -1,0 +1,12 @@
+Music by Ivan Duch · ivanduch.com (free license with attribution)
+- "The Crazy Squirrel Tavern" (Dragon Tales 1) — the Lucky Lum tavern and the title screen
+- "Discovery" (Northlanders) — the Map Room (course select); a 3-minute excerpt, faded out
+- "Aegir" (Northlanders) — the Map Room (course select)
+
+Race music (made with Suno for Roll & Rally) — one per course, picked once per race:
+- Lanternwood: "Lanternwood Circuit" (2 in 3 races) and its alternate take (1 in 3)
+- Skyfall Ruins: "Leaping Above Ruins"
+- Cinder Crown: "Forge of Speed"
+- Frostveil Run: "Magical Drift"
+- Glimmerglen Hollow: "Untitled"
+- Sunscar Bazaar: "Deschase"

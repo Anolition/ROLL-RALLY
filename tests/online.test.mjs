@@ -30,3 +30,24 @@ test('room API: create, join by code, signal, host-only settings, full rooms and
   const late=await call(`/api/rooms/${host.code}/join`,{name:'Late'});assert.equal(late.status,409);
   assert.equal((await call('/api/rooms/QQQQ/join',{name:'x'})).status,404);
 });
+test('online rooms accept every course in the game',async()=>{
+  const {COURSES}=await import('../src/core.js'),store=new MemStore();
+  const call=(path,body)=>handleApi(new Request('http://x'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),store).then(r=>r.json());
+  const host=await call('/api/rooms',{name:'H'});
+  for(const c of COURSES){const res=await call(`/api/rooms/${host.code}/update`,{pid:host.pid,course:c.id});assert.equal(res.room.course,c.id);}
+});
+test('a host can close the table and closed tables refuse new riders',async()=>{
+  const store=new MemStore(),call=(path,body)=>handleApi(new Request('http://x'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),store).then(async r=>({status:r.status,...await r.json()}));
+  const host=await call('/api/rooms',{name:'H'});
+  await call(`/api/rooms/${host.code}/update`,{pid:host.pid,phase:'closed'});
+  const late=await call(`/api/rooms/${host.code}/join`,{name:'Late'});
+  assert.equal(late.status,410);
+});
+test('when the host leaves, the table passes to the next rider instead of dying',async()=>{
+  const store=new MemStore(),post=(path,body)=>handleApi(new Request('http://x'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),store).then(r=>r.json()),get=(path)=>handleApi(new Request('http://x'+path),store).then(r=>r.json());
+  const host=await post('/api/rooms',{name:'Blake'}),guest=await post(`/api/rooms/${host.code}/join`,{name:'Nya'});
+  await post(`/api/rooms/${host.code}/leave`,{pid:host.pid});
+  const view=await get(`/api/rooms/${host.code}?pid=${guest.pid}`);
+  assert.equal(view.room.host,guest.pid,'the guest becomes the host');
+  assert.equal(view.players.length,1);
+});

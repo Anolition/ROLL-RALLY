@@ -1,7 +1,7 @@
 // Local dev server: serves dist/ and runs the same room API as the Sites Worker (in memory).
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 const root = path.join(__dirname, "dist");
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".glb": "model/gltf-binary", ".txt": "text/plain", ".woff2": "font/woff2", ".json": "application/json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".glb": "model/gltf-binary", ".txt": "text/plain", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg" };
 let api;
 const apiReady = import("./worker/api.js").then((m) => (api = { handle: m.handleApi, store: new m.MemStore() }));
 

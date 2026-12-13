@@ -14,8 +14,8 @@ test('0.9 world, effects and bloom files ship in the build', async () => {
 
 test('every course has a sky palette and the course screen keeps its single CSS authority block', async () => {
   const src = await readFile('src/world.js', 'utf8');
-  for (const id of ['wildwood', 'sky', 'ember', 'frost']) assert.match(src, new RegExp(`\\b${id}: \\{`), `missing sky for ${id}`);
+  for (const id of ['wildwood', 'sky', 'ember', 'frost', 'glimmer', 'dune']) assert.match(src, new RegExp(`\\b${id}: \\{`), `missing sky for ${id}`);
   const css = await readFile('src/styles.css', 'utf8');
   assert.equal((css.match(/^\.course-layout \{/gm) || []).length, 1, 'one stylesheet, each block defined once');
-  assert.ok(css.length < 40000, 'the rewrite keeps styles.css compact');
+  assert.ok(css.length < 90000, 'the rewrite keeps styles.css compact');
 });

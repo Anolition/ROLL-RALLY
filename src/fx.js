@@ -152,4 +152,28 @@ export class SpeedLines {
   }
 }
 
+// Crackling lightning ribbon between two points (Magic Missile). Re-jagged every frame.
+export class Bolt {
+  constructor(color = 0xff2a1a, n = 18) {
+    this.n = n;
+    this.inner = new Trail(0xfff0e8, n);
+    this.outer = new Trail(color, n);
+    this.group = new T.Group();
+    this.group.add(this.outer.mesh, this.inner.mesh);
+    this.tmp = new T.Vector3();
+  }
+  update(from, to, camPos, alpha) {
+    this.group.visible = alpha > 0.02;
+    if (!this.group.visible) return;
+    const pts = [], side = new T.Vector3(), up = new T.Vector3(0, 1, 0), dir = this.tmp.subVectors(to, from);
+    side.crossVectors(dir, up).normalize();
+    for (let i = 0; i < this.n; i++) {
+      const u = i / (this.n - 1), env = Math.sin(u * Math.PI);
+      pts.push(from.clone().lerp(to, u).addScaledVector(side, (Math.random() - 0.5) * 1.3 * env).add(new T.Vector3(0, (Math.random() - 0.5) * 0.9 * env, 0)));
+    }
+    for (const [trail, w] of [[this.outer, 0.32], [this.inner, 0.11]]) { trail.points = pts.map((p) => p.clone()); trail.update(pts[pts.length - 1], camPos, alpha, w); }
+  }
+  dispose() { this.inner.dispose(); this.outer.dispose(); }
+}
+
 export { TIER_COLORS };

@@ -5,12 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#24113b">
 <!-- Room API base URL. Empty = same site (/api). Set to the API Sites project URL when it lives elsewhere. -->
-<meta name="rally-api" content="https://roll-and-rally-rooms.anolition.chatgpt.site">
+<meta name="rally-api" content="">
 <title>Roll & Rally — The Arcane Grand Prix</title>
 <meta name="description" content="A fantasy wisp-racing game. Pick a spirit in the Lucky Lum tavern, ride a rune shield or broom, and roll Fate dice for spells.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 10 29 22 16 30 3 22 3 10Z' fill='%23ffcc3d' stroke='%231d0f0a' stroke-width='2'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-size='11' font-weight='bold' fill='%231d0f0a'%3E20%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="fonts/grenze-gotisch-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roll & Rally">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -43,19 +49,22 @@
         <p class="tagline">The Arcane Grand Prix</p>
         <p class="subtag">Wick up. Hold fast. Ride like the fey are after you.</p>
         <button class="btn btn-gold btn-xl" data-action="enter">Enter the tavern</button>
-        <small class="hint">The band starts when you step inside</small>
+        <small class="hint">Hear the band? Come in from the cold.</small>
       </div>
     </section>
 
     <section id="hub" class="screen" hidden>
       <aside class="panel wood hub-menu">
+        
         <p class="kicker">The Lucky Lum Tavern</p>
         <h1>Who rides<br>tonight?</h1>
         <p id="welcome" class="note">Welcome back, Rider.</p>
         <nav class="menu-list" aria-label="Main menu">
           <button class="btn btn-gold btn-lg menu-race" data-action="course"><span class="medal">⚔︎</span>Race!</button>
           <button class="btn btn-plum menu-online" data-action="online"><span class="medal">⚑</span>Online rally</button>
+          <button class="menu-item" data-action="training"><span class="medal">✦</span>Gerald's training <b id="training-badge" class="new-badge">NEW</b></button>
           <button class="menu-item" data-action="cosmetics"><span class="medal">II</span>Gorrak's counter</button>
+          <button class="menu-item" data-action="titles"><span class="medal">❦</span>Marigold's titles</button>
           <button class="menu-item" data-action="profile"><span class="medal">III</span>Rider's ledger</button>
           <button class="menu-item" data-action="settings"><span class="medal">IV</span>Camp &amp; sound</button>
           <button class="menu-item" data-action="controls"><span class="medal">V</span>Gerald's rules</button>
@@ -65,11 +74,13 @@
       <div class="hero-card panel parchment">
         <div class="hero-head"><h2 id="hero-name">Ember</h2><span id="hero-element" class="tag">Fire wisp</span></div>
         <p id="hero-desc"></p>
+        <p id="hero-trait" class="trait"></p>
         <div id="hero-stats" class="stats"></div>
         <div class="label">Mount</div>
         <div class="mount-picker" id="mount-picker"></div>
       </div>
       <div id="roster" class="roster" role="group" aria-label="Choose your wisp"></div>
+      <button id="lounge-btn" class="lounge-btn" data-action="lounge" title="Sit back and enjoy the tavern" aria-label="Sit back and enjoy the tavern">☕</button>
     </section>
 
     <section id="cosmetics" class="screen" hidden>
@@ -79,6 +90,7 @@
         <h1>Shiny things.<br>Fair prices.</h1>
         <div class="gorrak-say"><b>Gorrak</b><p id="gorrak-line">You race. You win coin. Gorrak sells hats. Simple.</p></div>
         <p class="note">Looks only — your stats stay the same. Owned items equip with a tap.</p>
+        <div id="try-on" hidden><span id="try-on-text"></span><div><button class="btn btn-gold" id="try-on-buy" data-action="try-buy">Buy</button> <button class="link-btn" data-action="try-off">Take it off</button></div></div>
         <div id="cosmetic-options"></div>
         <button class="btn btn-gold" data-action="course">Pick a course →</button>
       </aside>
@@ -99,6 +111,9 @@
         <div id="course-grid" class="course-grid"></div>
         <div class="course-footer">
           <div><strong id="race-summary"></strong><p>2 laps · 4 riders · Fate dice</p></div>
+          <div class="mode-pick" title="Grand Prix against bots, or a Time Trial against your own ghost"><button data-race-mode="gp">Grand Prix</button><button data-race-mode="tt">Time Trial</button></div>
+          <div class="rider-count" title="Riders on the grid (you plus bots)"><span>Riders</span><button data-riders="4">4</button><button data-riders="5">5</button><button data-riders="6">6</button></div>
+
           <button class="btn btn-gold btn-lg" data-action="start">Start race!</button>
         </div>
       </div>
@@ -110,7 +125,7 @@
         <p class="kicker">Online rally</p>
         <div id="online-start">
           <h1>Race your<br>friends.</h1>
-          <p class="note">Up to 4 riders. Anyone can join from a phone or laptop with the room code — no accounts, no installs.</p>
+          <p class="note">Up to 6 riders. Anyone can join from a phone or laptop with the room code — no accounts, no installs.</p>
           <button class="btn btn-gold" data-action="host-room">Host a room</button>
           <label for="join-code">Join with a code</label>
           <div class="join-row"><input id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button class="btn btn-plum" data-action="join-room">Join</button></div>
@@ -126,9 +141,21 @@
             <button class="btn btn-gold" data-action="room-start">Start the race!</button>
           </div>
           <p id="room-wait" class="note"></p>
+          <button class="link-btn" data-action="cosmetics">Gorrak's counter ⚒</button>
+          <button class="link-btn" data-action="titles">Marigold's titles ❦</button>
           <button class="link-btn" data-action="leave-room">Leave room</button>
         </div>
         <p id="online-message" class="note" role="status"></p>
+      </aside>
+    </section>
+
+    <section id="titles" class="screen" hidden>
+      <aside class="panel wood side-panel">
+        <button class="link-btn" data-action="hub">← Back to the tavern</button>
+        <p class="kicker">Marigold's titles</p>
+        <h1>Words after<br>your name.</h1>
+        <p class="note">Shown next to your name in the tavern, online lobbies and results. Some can only be earned.</p>
+        <div class="cosmetic-row" id="title-options"></div>
       </aside>
     </section>
 
@@ -160,6 +187,12 @@
         <input id="sfx-volume" type="range" min="0" max="100">
         <label for="quality">Graphics</label>
         <select id="quality"><option value="high">High · glow, shadows, full band</option><option value="low">Performance · lighter on phones</option></select>
+        <label for="camera-dist">Race camera</label>
+        <select id="camera-dist"><option value="close">Close</option><option value="normal">Normal</option><option value="far">Far · see more of the road</option></select>
+        <label for="chatter">Gerald's chatter</label>
+        <select id="chatter"><option value="chatty">Chatty</option><option value="normal">Normal</option><option value="quiet">Quiet · big moments only</option></select>
+        <label for="steer-sens">Touch steering</label>
+        <select id="steer-sens"><option value="gentle">Gentle · long slide for full lock</option><option value="normal">Normal</option><option value="sharp">Sharp · short slide for full lock</option></select>
         <button class="btn btn-plum" data-action="fullscreen">Toggle fullscreen</button>
         <p class="note">Saved automatically. Headphones recommended.</p>
       </aside>
@@ -178,7 +211,20 @@
         <div class="rule"><kbd>E</kbd><span>Cast the spell your Fate die rolled.</span></div>
         <div class="rule"><kbd>Q</kbd><span>Lock a target for Magic Missile.</span></div>
         <div class="rule"><kbd>Esc</kbd><span>Pause.</span></div>
-        <p class="note">On phones, use the on-screen pads. A natural 20 grants a Critical Surge. A natural 1… Gerald apologises in advance.</p>
+        <div class="rule"><kbd>✦</kbd><span><b>Fey Paths:</b> Gerald calls them out ahead. Keep to that side of the road and drive through the glowing rune gate at speed.</span></div>
+        <h2 class="rules-sub">Reading a character sheet</h2>
+        <div class="rule"><kbd>DEX</kbd><span><b>Dexterity:</b> your saving throw. Higher DEX shrugs off more rocks, grease and Immovable Rods.</span></div>
+        <div class="rule"><kbd>STR</kbd><span><b>Strength:</b> get-up-and-go. Strong riders accelerate harder out of corners and staggers.</span></div>
+        <div class="rule"><kbd>CON</kbd><span><b>Constitution:</b> weight and grit. Sturdy riders hold their line and are hard to knock about.</span></div>
+        <div class="rule"><kbd>ARC</kbd><span><b>Arcana:</b> spell power. Higher ARC makes your spells hit harder and last longer.</span></div>
+        <div class="rule"><kbd>★</kbd><span><b>Traits:</b> every rider has one thing nobody else can do (Snik's bigger traps, Pip's glide, Lid's lucky rolls…). Mounts change how you handle, not your stats.</span></div>
+        <button class="btn btn-plum" data-action="replay-tutorial">Replay Gerald's tutorial race</button>
+        <div class="map-notes"><p class="note"><b>Map notes</b> — press <kbd>N</kbd> while racing (or 📍 in the pause menu) to mark a spot and say what's wrong. Each note records the course, lap, distance, section and where you were on the road. <span id="map-notes-count">0 saved.</span></p>
+          <button class="btn btn-gold" data-action="copy-map-notes">Copy map notes</button> <button class="link-btn" data-action="clear-map-notes">Clear notes</button></div>
+        <p class="note credits">Music by Ivan Duch · <a href="https://ivanduch.com" target="_blank" rel="noopener">ivanduch.com</a> — “The Crazy Squirrel Tavern” (the tavern), “Discovery” and “Aegir” (the Map Room). Race music made with Suno for Roll &amp; Rally. Tavern ambience by placidplace and freesound_community (Pixabay).</p>
+        <div class="rule"><kbd>🎮</kbd><span>Controllers work too: left stick steers, RT gas, LT brake, RB drift, A hop, X cast, Y target, Start pause.</span></div>
+        <p class="note">On phones: slide your left thumb to steer (gas is automatic), hold DRIFT on the right. A natural 20 grants a Critical Surge. A natural 1… Gerald apologises in advance.</p>
+        <p class="note credits">Music instruments: FluidR3_GM soundfont (Frank Wen), via midi-js-soundfonts by Benjamin Gleitzman — CC BY 3.0. Fonts: Grenze Gotisch &amp; Fredoka — SIL OFL.</p>
       </aside>
     </section>
 
@@ -212,9 +258,9 @@
         <div id="race-music"></div>
 
         <div class="hud-right">
-          <div class="position-badge"><strong id="position">1<small>st</small></strong><span>of 4</span></div>
+          <div class="position-badge"><strong id="position">1<small>st</small></strong><span id="position-of">of 4</span></div>
           <div class="minimap" aria-label="Course map">
-            <svg id="map-svg" viewBox="0 0 100 100" role="img"><path id="map-route" d=""/><circle id="map-rival-0" r="3"/><circle id="map-rival-1" r="3"/><circle id="map-rival-2" r="3"/><circle id="map-player" r="4.2"/></svg>
+            <svg id="map-svg" viewBox="0 0 100 100" role="img"><path id="map-route" d=""/><circle id="map-player" r="4.2"/></svg>
           </div>
         </div>
 
@@ -227,16 +273,27 @@
           <div class="die-face" id="die">20</div>
           <div class="spell-text"><span>Held spell</span><strong id="spell">Find a Fate die</strong><small id="spell-hint">Golden dice on the road</small></div>
         </div>
+        <div id="ghost-delta" hidden></div>
+        <div id="dnf-timer" hidden><span id="dnf-count">15</span><small>to finish before you're marked DNF</small></div>
+        <div id="coach" hidden role="status">
+          <span id="coach-step">1 / 6</span>
+          <b id="coach-title"></b>
+          <p id="coach-text"></p>
+          <div id="coach-key"></div>
+          <button class="link-btn" data-action="skip-tutorial">Skip tutorial</button>
+        </div>
         <div id="target-readout"></div>
         <div id="race-status"></div>
         <div id="countdown"></div>
 
         <div id="touch-controls">
-          <div class="touch-steer">
-            <button data-control="forward" aria-label="Accelerate">GAS</button><button data-control="reverse" aria-label="Brake and reverse">BRAKE</button><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button>
-          </div>
+          <div class="touch-steer" id="touch-steer" aria-label="Slide left or right to steer"><div class="steer-track"><div class="steer-knob" id="steer-knob"></div></div><span>slide to steer</span></div>
           <div class="touch-actions">
-            <button data-control="drift">DRIFT</button><button data-control="jump">HOP</button><button data-control="target">TARGET</button><button data-control="cast">CAST</button>
+            <button data-control="drift" class="t-drift">DRIFT</button>
+            <button data-control="jump" class="t-hop">HOP</button>
+            <button data-control="cast" class="t-cast">CAST</button>
+            <button data-control="target" class="t-target" aria-label="Lock target">◎</button>
+            <button data-control="reverse" class="t-brake">BRAKE</button>
           </div>
         </div>
       </div>
@@ -258,11 +315,22 @@
     </section>
   </main>
 
+  <div id="news" class="news" hidden>
+    <button id="news-pill" data-action="news">✦ What's new</button>
+    <div id="news-card" hidden><b>New at the Lucky Lum</b><ul id="news-list"></ul><button class="btn btn-gold" data-action="news-close">Got it</button></div>
+  </div>
+  <div id="install-tip" hidden>Tip: Share → <b>Add to Home Screen</b> for full-screen racing <button data-action="dismiss-tip" aria-label="Dismiss tip">×</button></div>
+  <div id="door-wash"></div>
+  <div id="build-veil" hidden role="status"><div class="veil-card"><span class="veil-spin">✦</span><b>Painting the track…</b><small id="build-name"></small><div class="veil-bar"><i id="build-bar"></i></div></div></div>
+  <div id="leave-table" class="overlay" hidden><div class="dialog panel parchment"><p class="kicker" style="color:#c4506a">Marigold</p><h2 id="leave-table-title">Leaving the table?</h2><p id="leave-table-text">Your party will be dismissed.</p><div class="dialog-actions"><button class="btn btn-plum" id="leave-table-no" data-action="stay-table">Stay</button><button class="btn btn-gold" id="leave-table-yes" data-action="confirm-leave-table">Leave the table</button></div></div></div>
+  <div id="subtitle" aria-live="polite"><b id="subtitle-who">Gerald</b><span id="subtitle-text"></span><small id="subtitle-detail"></small></div>
+
   <div id="pause-overlay" class="overlay" hidden>
     <div class="panel wood dialog">
       <p class="kicker">Take a breather</p>
       <h1>Paused</h1>
       <button class="btn btn-gold" data-action="resume">Resume</button>
+      <button class="btn btn-plum" data-action="mark-spot">📍 Mark this spot</button>
       <button class="btn btn-plum" data-action="restart">Restart</button>
       <button class="link-btn" data-action="quit">Leave the race</button>
     </div>

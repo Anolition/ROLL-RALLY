@@ -1,9 +1,11 @@
 // "The Lucky Lum" — the tavern hub. All eight wisps hang out here; the one you pick hops onto the
 // rune stage at the front with its mount. Units are metres; the room spans x −10..10, z −7..9.
 import * as T from "./vendor/three.module.js";
-import { RACERS } from "./core.js";
+import { RACERS, COURSES, basis } from "./core.js";
 import { createWisp, animateWisp } from "./wisps.js";
 import { createGorrak, animateGorrak } from "./gorrak.js";
+import { createMarigold, animateMarigold } from "./marigold.js";
+import { foldStatic } from "./fold.js";
 
 const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...o });
 function tex(w, h, draw, repeat) {
@@ -23,10 +25,15 @@ const SPOTS = [
   { p: [6.45, 1.12, -4.05], idle: "chat", ry: 0.5, s: 0.42 },
   { p: [7.35, 1.12, -3.9], idle: "chat", ry: -0.6, s: 0.42 },
   { p: [-2.1, 0.02, -4.4], idle: "sleep", ry: 0.5, s: 0.44 },
-  { p: [5.0, 0.86, -0.5], idle: "juggle", ry: -0.45, s: 0.42 },
+  { p: [5.0, 0.86, -0.5], idle: "chat", ry: -0.45, s: 0.42 },
   { p: [7.6, 1.2, 1.5], idle: "sit", ry: -0.8, s: 0.42 },
-  { p: [2.9, 4.62, -2.2], idle: "sit", ry: 0.15, s: 0.4 },
+  { p: [4.3, 0.86, -0.95], idle: "chat", ry: 0.7, s: 0.4 }, // beside the wisp on the table
   { p: [0.4, 0.02, -2.2], idle: "dance", ry: 0.25, s: 0.44 },
+  { p: [-5.6, 0.86, 0.8], idle: "chat", ry: 0.6, s: 0.42 },
+  { p: [6.9, 0.02, -1.6], idle: "sit", ry: -0.6, s: 0.42 },
+  { p: [8.65, 2.3, 1.5], idle: "sleep", ry: -1.0, s: 0.4 },
+  { p: [1.5, 0.02, -3.2], idle: "dance", ry: -0.2, s: 0.42 },
+  { p: [2.5, 5.3, -0.8], idle: "sit", ry: 0.4, s: 0.34 },
 ];
 const SHOP_SPOT = { p: [3.05, 1.14, -3.95], ry: 0.4, s: 0.44 }; // on the counter beside Gorrak
 
@@ -66,7 +73,7 @@ export function buildTavern() {
   }
   add(new T.PlaneGeometry(22, 18), std(0x24150c), 0, 7.2, 1).rotation.x = Math.PI / 2;
   for (let i = -3; i <= 3; i++) add(new T.BoxGeometry(22, 0.45, 0.45), woodDark, 0, 6.8, i * 2.6);
-  add(new T.BoxGeometry(22, 0.35, 0.4), woodDark, 0, 4.5, -2.2); // the rafter a wisp sits on
+  // (the low rafter in front of the bar signs was removed — it hid them)
   for (const x of [-9.6, -5, 9.6]) add(new T.BoxGeometry(0.5, 7.2, 0.5), woodDark, x, 3.6, -6.8);
   add(new T.BoxGeometry(22, 0.4, 0.4), woodDark, 0, 2.4, -6.85);
 
@@ -79,6 +86,7 @@ export function buildTavern() {
   add(new T.BoxGeometry(4.2, 0.18, 1.4), woodDark, 0, 3.32, 0.25, fp);
   add(new T.BoxGeometry(2.0, 2.1, 0.2), std(0x120a07), 0, 1.4, -0.2, fp);
   for (const s of [-0.35, 0.35]) { const l = add(new T.CylinderGeometry(0.12, 0.14, 1.4, 8), woodDark, s * 0.6, 0.62, 0.15, fp); l.rotation.z = Math.PI / 2; l.rotation.y = s; }
+  let shadowTick = 0;
   const flames = [];
   for (let i = 0; i < 5; i++) {
     const f = add(new T.ConeGeometry(0.22 + (i % 2) * 0.08, 0.9, 8, 1, true), new T.MeshBasicMaterial({ color: i % 2 ? 0xffb43a : 0xff6a1a, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), (i - 2) * 0.28, 1.1, 0.2, fp);
@@ -91,22 +99,24 @@ export function buildTavern() {
   // banner over the mantel
   const banner = tex(512, 160, (x, w, h) => {
     x.fillStyle = "#6b1d24"; x.fillRect(0, 0, w, h); x.fillStyle = "#e7b54a"; x.fillRect(0, 8, w, 6); x.fillRect(0, h - 14, w, 6);
-    x.font = "bold 66px Georgia, serif"; x.textAlign = "center"; x.fillStyle = "#ffe7b0"; x.strokeStyle = "#2a0d10"; x.lineWidth = 8;
-    x.strokeText("The Lucky Lum", w / 2, 92); x.fillText("The Lucky Lum", w / 2, 92);
-    x.font = "italic 26px Georgia, serif"; x.fillStyle = "#f3d28a"; x.fillText("ale · dice · questionable racing", w / 2, 132);
+    // Fit both lines to the banner width so nothing is cut off.
+    const fit = (text, style, max, px) => { do { x.font = `${style} ${px}px Georgia, serif`; px -= 2; } while (x.measureText(text).width > max && px > 10); };
+    x.textAlign = "center"; x.fillStyle = "#ffe7b0"; x.strokeStyle = "#2a0d10"; x.lineWidth = 7;
+    fit("The Lucky Lum", "bold", w * 0.78, 62); x.strokeText("The Lucky Lum", w / 2, 88); x.fillText("The Lucky Lum", w / 2, 88);
+    fit("ale · dice · questionable racing", "italic", w * 0.72, 24); x.fillStyle = "#f3d28a"; x.fillText("ale · dice · questionable racing", w / 2, 128);
   });
   add(new T.PlaneGeometry(3.8, 1.2), new T.MeshStandardMaterial({ map: banner, roughness: 1, side: T.DoubleSide }), -2.4, 4.6, -6.9);
 
   // ---- bar ----
   const bar = new T.Group(); bar.position.set(5, 0, -4.4); room.add(bar);
-  add(new T.BoxGeometry(5.2, 1.0, 1.0), woodWarm, 0, 0.5, 0, bar);
-  add(new T.BoxGeometry(5.5, 0.14, 1.25), woodDark, 0, 1.06, 0.05, bar);
-  for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.1, 0.9, 0.06), woodDark, -2 + i * 1.33, 0.5, 0.52, bar);
-  add(new T.BoxGeometry(5.2, 0.12, 0.5), woodDark, 0, 2.2, -2.2, bar);
-  add(new T.BoxGeometry(5.2, 0.12, 0.5), woodDark, 0, 3.0, -2.2, bar);
+  add(new T.BoxGeometry(9.2, 1.0, 1.0), woodWarm, 0, 0.5, 0, bar); // from near the fireplace to the right wall
+  add(new T.BoxGeometry(9.5, 0.14, 1.25), woodDark, 0, 1.06, 0.05, bar);
+  for (let i = 0; i < 7; i++) add(new T.BoxGeometry(0.1, 0.9, 0.06), woodDark, -3.9 + i * 1.3, 0.5, 0.52, bar);
+  add(new T.BoxGeometry(9.2, 0.12, 0.5), woodDark, 0, 2.2, -2.2, bar);
+  add(new T.BoxGeometry(9.2, 0.12, 0.5), woodDark, 0, 3.0, -2.2, bar);
   const bottleColors = [0x2f7a4a, 0x7a2f3a, 0x3a4a8a, 0xb8862a, 0x5a2a7a, 0x2a6a7a];
-  for (let i = 0; i < 16; i++) {
-    const c = bottleColors[i % 6], y = i < 8 ? 2.48 : 3.28, x = -2.2 + (i % 8) * 0.62;
+  for (let i = 0; i < 26; i++) {
+    const c = bottleColors[i % 6], y = i < 13 ? 2.48 : 3.28, x = -4.2 + (i % 13) * 0.7;
     add(new T.CylinderGeometry(0.1, 0.12, 0.42, 8), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.2, metalness: 0.1 }), x, y, -2.2, bar);
     add(new T.CylinderGeometry(0.035, 0.05, 0.16, 6), woodDark, x, y + 0.28, -2.2, bar);
   }
@@ -115,28 +125,158 @@ export function buildTavern() {
   const keg = add(new T.CylinderGeometry(0.5, 0.5, 0.9, 14), woodWarm, 2.0, 1.6, -0.1, bar); keg.rotation.z = Math.PI / 2;
   for (const dx of [-0.3, 0.3]) add(new T.TorusGeometry(0.51, 0.04, 6, 20), iron, 2.0 + dx, 1.6, -0.1, bar).rotation.y = Math.PI / 2;
 
+  // A neon beer sign. Totally legally distinct.
+  {
+    const neon = tex(512, 220, (x, w, h) => {
+      x.clearRect(0, 0, w, h); // just the glowing tubes, no backing board
+      x.strokeStyle = "#ff3a3a"; x.lineWidth = 6; x.shadowColor = "#ff2020"; x.shadowBlur = 18; x.beginPath(); x.ellipse(w / 2, h / 2, w / 2 - 16, h / 2 - 16, 0, 0, 7); x.stroke();
+      x.textAlign = "center"; x.fillStyle = "#fff4f0"; x.shadowColor = "#ffffff"; x.shadowBlur = 14;
+      x.font = "italic bold 62px Georgia, serif"; x.fillText("Biller", w / 2, 96);
+      x.fillStyle = "#ff5a4a"; x.shadowColor = "#ff2a1a"; x.font = "bold 46px Georgia, serif"; x.fillText("HIGH LIFE", w / 2, 156);
+      x.fillStyle = "#ffd27a"; x.shadowColor = "#ffb030"; x.font = "18px Georgia, serif"; x.fillText("the champagne of ales", w / 2, 190);
+    });
+    const sign = new T.Mesh(new T.PlaneGeometry(1.9, 0.82), new T.MeshBasicMaterial({ map: neon, transparent: true }));
+    sign.position.set(4.6, 4.2, -6.85); room.add(sign); // above the bottle shelves
+    const halo = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xff3a2a, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 }));
+    halo.scale.set(3.2, 1.6, 1); halo.position.set(4.6, 4.2, -6.75); room.add(halo);
+    // Bores Banquet: a dented tin sign and a few stubby bottles on the bar (a knock-off of a famous banquet beer)
+    const bores = tex(400, 240, (x, w, h) => {
+      x.fillStyle = "#f2c84a"; x.fillRect(0, 0, w, h); x.fillStyle = "#b8282a"; x.fillRect(0, 0, w, 34); x.fillRect(0, h - 34, w, 34);
+      x.strokeStyle = "#5a1a10"; x.lineWidth = 6; x.strokeRect(10, 42, w - 20, h - 84);
+      x.textAlign = "center"; x.fillStyle = "#5a1a10"; x.font = "bold 22px Georgia"; x.fillText("ESTD. AGE OF DRAGONS", w / 2, 24);
+      x.font = "italic bold 58px Georgia"; x.fillText("Bores", w / 2, 108); x.font = "bold 40px Georgia"; x.fillText("BANQUET", w / 2, 150);
+      x.fillStyle = "#fff4d8"; let fs = 20; do { x.font = `bold ${fs}px Georgia`; fs--; } while (x.measureText("BREWED WITH FROSTVEIL WATER").width > w - 30 && fs > 10);
+      x.fillText("BREWED WITH FROSTVEIL WATER", w / 2, h - 11);
+    });
+    const tin = new T.Mesh(new T.PlaneGeometry(1.85, 1.11), new T.MeshStandardMaterial({ map: bores, roughness: 0.5, metalness: 0.35 }));
+    tin.position.set(2.6, 4.3, -6.88); tin.rotation.z = 0.03; room.add(tin); // beside the Biller neon, clear of the bottles
+    // Gerald's odds board (chalk), to the left of Bores
+    const odds = tex(320, 240, (x, w, h) => {
+      x.fillStyle = "#1e2a22"; x.fillRect(0, 0, w, h); x.strokeStyle = "#6a4022"; x.lineWidth = 16; x.strokeRect(0, 0, w, h);
+      x.fillStyle = "#f2f0e6"; x.textAlign = "center"; x.font = "bold 30px Georgia"; x.fillText("GERALD'S ODDS", w / 2, 46);
+      x.textAlign = "left"; x.font = "22px Georgia";
+      [["Ember", "2 : 1"], ["Nyx", "5 : 1"], ["Gloop", "9 : 1"], ["Lid", "...no"], ["Gerald", "retired"]].forEach(([n, o], k) => { x.fillText(n, 34, 86 + k * 32); x.textAlign = "right"; x.fillText(o, w - 34, 86 + k * 32); x.textAlign = "left"; });
+      x.globalAlpha = 0.15; for (let k = 0; k < 40; k++) { x.fillRect(Math.random() * w, Math.random() * h, 30 * Math.random(), 2); } x.globalAlpha = 1;
+    });
+    const board = new T.Mesh(new T.PlaneGeometry(1.25, 0.94), new T.MeshStandardMaterial({ map: odds, roughness: 0.95 }));
+    board.position.set(0.55, 4.3, -6.88); board.rotation.z = -0.02; room.add(board);
+    // far left: a WANTED poster on the left wall
+    const wanted = tex(220, 300, (x, w, h) => {
+      x.fillStyle = "#e6cf9a"; x.fillRect(0, 0, w, h); x.fillStyle = "#3a1f0e"; x.textAlign = "center";
+      x.font = "bold 44px Georgia"; x.fillText("WANTED", w / 2, 56); x.strokeStyle = "#3a1f0e"; x.lineWidth = 4; x.strokeRect(40, 76, w - 80, 130);
+      x.font = "bold 70px Georgia"; x.fillText("?", w / 2, 170); x.font = "bold 18px Georgia"; x.fillText("WHOEVER ATE", w / 2, 236); x.fillText("THE DICE", w / 2, 258); x.font = "16px Georgia"; x.fillText("Reward: 5 gold (ask Gerald)", w / 2, 286);
+      x.globalAlpha = 0.12; for (let k = 0; k < 600; k++) x.fillRect(Math.random() * w, Math.random() * h, 2, 2); x.globalAlpha = 1;
+    });
+    const wp = new T.Mesh(new T.PlaneGeometry(0.85, 1.16), new T.MeshStandardMaterial({ map: wanted, roughness: 1 }));
+    wp.position.set(-9.84, 3.6, -5.2); wp.rotation.set(0, Math.PI / 2, 0.04); room.add(wp);
+    const glass = new T.MeshStandardMaterial({ color: 0x6a3a12, roughness: 0.25, metalness: 0.1 }), label = new T.MeshStandardMaterial({ color: 0xf2c84a, roughness: 0.6 });
+    for (const [bx, by, bz] of [[3.1, 1.13, -4.25], [3.32, 1.13, -4.35], [6.9, 1.13, -4.3], [1.4, 1.13, -4.2], [5.35, 0.86, -0.95], [-6.0, 0.86, 0.45], [5.05, 0.86, 5.05], [-4.65, 0.86, 5.6]]) {
+      const b = new T.Group(); b.position.set(bx, by, bz); room.add(b);
+      const part = (geo, m, y) => { const o = new T.Mesh(geo, m); o.position.y = y; b.add(o); };
+      part(new T.CylinderGeometry(0.05, 0.055, 0.2, 10), glass, 0.1);
+      part(new T.CylinderGeometry(0.056, 0.056, 0.08, 10), label, 0.1);
+      part(new T.CylinderGeometry(0.02, 0.04, 0.09, 8), glass, 0.245);
+    }
+  }
   const gorrak = createGorrak(); gorrak.position.set(5.0, 0, -5.45); room.add(gorrak);
+
+  // ---- the scrying booth (online lobby): corner booth under the window, crystal ball on the table ----
+  const BOOTH = new T.Vector3(-6.6, 0, -4.7), cushion = std(0x7a1d2a, { flatShading: false, roughness: 0.9 });
+  add(new T.BoxGeometry(4.6, 0.45, 0.95), woodDark, BOOTH.x, 0.22, BOOTH.z - 1.25);
+  add(new T.BoxGeometry(4.4, 0.12, 0.85), cushion, BOOTH.x, 0.5, BOOTH.z - 1.25);
+  add(new T.BoxGeometry(4.6, 1.5, 0.22), woodDark, BOOTH.x, 1.0, BOOTH.z - 1.75);
+  add(new T.BoxGeometry(4.4, 0.9, 0.12), cushion, BOOTH.x, 1.05, BOOTH.z - 1.62);
+  for (const sx of [-1, 1]) {
+    add(new T.BoxGeometry(0.95, 0.45, 2.0), woodDark, BOOTH.x + sx * 2.05, 0.22, BOOTH.z + 0.1);
+    add(new T.BoxGeometry(0.85, 0.12, 1.9), cushion, BOOTH.x + sx * 2.05, 0.5, BOOTH.z + 0.1);
+    add(new T.BoxGeometry(0.22, 1.5, 2.2), woodDark, BOOTH.x + sx * 2.55, 1.0, BOOTH.z + 0.1);
+    add(new T.BoxGeometry(0.12, 0.9, 2.0), cushion, BOOTH.x + sx * 2.42, 1.05, BOOTH.z + 0.1); // back cushion on the side benches too
+  }
+  add(new T.CylinderGeometry(1.15, 1.15, 0.12, 24), woodWarm, BOOTH.x, 0.82, BOOTH.z);
+  add(new T.CylinderGeometry(0.14, 0.22, 0.8, 8), woodDark, BOOTH.x, 0.4, BOOTH.z);
+  const ball = new T.Group(); ball.position.set(BOOTH.x, 1.25, BOOTH.z); room.add(ball);
+  add(new T.CylinderGeometry(0.16, 0.24, 0.16, 12), brass, 0, -0.33, 0, ball);
+  for (let i = 0; i < 3; i++) { const claw = add(new T.TorusGeometry(0.22, 0.03, 6, 12, Math.PI * 0.6), brass, 0, -0.28, 0, ball); claw.rotation.set(Math.PI / 2, 0, (i / 3) * Math.PI * 2); }
+  const visionAlpha = tex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 10, 64, 64, 64); g.addColorStop(0, "#fff"); g.addColorStop(0.7, "#bbb"); g.addColorStop(1, "#000"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  const vision = new T.Mesh(new T.CircleGeometry(0.33, 40), new T.MeshBasicMaterial({ color: 0xbfe8ff, alphaMap: visionAlpha, transparent: true, depthWrite: false }));
+  ball.add(vision);
+  const glass = new T.Mesh(new T.SphereGeometry(0.36, 32, 24), new T.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.2, depthWrite: false }));
+  ball.add(glass);
+  const ballGlow = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0x7fd8ff, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
+  ballGlow.scale.setScalar(1.3); ball.add(ballGlow);
+  const ballLight = { intensity: 0 }; // (removed: the ball glows without its own light — one less light on every surface)
+  const marigold = createMarigold(); marigold.position.set(-3.5, 0, -4.35); marigold.rotation.y = 0.2; room.add(marigold); // just right of the booth, leaning on its backrest // at the booth's open corner, facing you
+  // ---- victory podium (results screen): 2nd · 1st · 3rd on the rune stage, confetti falling ----
+  const podium = new T.Group(); podium.position.set(SPOTS[0].p[0], 0, SPOTS[0].p[2] - 0.2); podium.visible = false; scene.add(podium);
+  const PODIUM = [{ x: 0, h: 1.0, top: 0xffcc3d, label: "1" }, { x: -1.35, h: 0.72, top: 0xd8e0e8, label: "2" }, { x: 1.35, h: 0.5, top: 0xd8864a, label: "3" }];
+  for (const b of PODIUM) {
+    const block = add(new T.BoxGeometry(1.2, b.h, 1.0), std(0x6b4a7a), b.x, b.h / 2, 0, podium);
+    add(new T.BoxGeometry(1.26, 0.08, 1.06), new T.MeshStandardMaterial({ color: b.top, metalness: 0.7, roughness: 0.3 }), b.x, b.h + 0.04, 0, podium);
+    const num = new T.Mesh(new T.PlaneGeometry(0.55, 0.55), new T.MeshBasicMaterial({ transparent: true, map: tex(64, 64, (x) => { x.font = "bold 52px Georgia"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#" + new T.Color(b.top).getHexString(); x.strokeStyle = "#1d0f0a"; x.lineWidth = 6; x.strokeText(b.label, 32, 34); x.fillText(b.label, 32, 34); }) }));
+    num.position.set(b.x, b.h * 0.5, 0.51); podium.add(num); block.castShadow = true;
+  }
+  const confettiCount = 220, cPos = new Float32Array(confettiCount * 3), cCol = new Float32Array(confettiCount * 3), cSeed = [];
+  const palette = [0xffcc3d, 0xff5a7a, 0x6ff0e0, 0xb88aff, 0x8affa0].map((c) => new T.Color(c));
+  for (let i = 0; i < confettiCount; i++) { cPos.set([(Math.random() - 0.5) * 6, Math.random() * 6, (Math.random() - 0.5) * 3], i * 3); const c = palette[i % 5]; cCol.set([c.r, c.g, c.b], i * 3); cSeed.push(Math.random() * 6); }
+  const confetti = new T.Points(new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(cPos, 3)).setAttribute("color", new T.BufferAttribute(cCol, 3)), new T.PointsMaterial({ size: 0.09, vertexColors: true }));
+  confetti.position.copy(podium.position); confetti.visible = false; scene.add(confetti);
+  let podiumWisps = [];
+  function setPodium(list = []) {
+    for (const m of podiumWisps) scene.remove(m);
+    podiumWisps = list.slice(0, 3).map((w, i) => { const m = createWisp(w.racer, w.mount, w.cosmetics || {}); m.userData.place = i; scene.add(m); return m; });
+  }
+
+  const SEATS = [[-1.65, 0.5, -1.25], [-0.75, 0.5, -1.3], [0.75, 0.5, -1.3], [1.65, 0.5, -1.25], [-2.05, 0.5, 0.25], [2.05, 0.5, 0.25]].map(([x, y, z]) => new T.Vector3(BOOTH.x + x, y, BOOTH.z + z));
+  const lobby = new Map();
+  function setLobby(players = []) {
+    const keep = new Set(players.map((p) => p.pid));
+    for (const [pid, e] of lobby) if (!keep.has(pid)) { scene.remove(e.model); lobby.delete(pid); }
+    players.slice(0, 6).forEach((p, i) => {
+      const key = `${p.racer}|${p.mount}|${JSON.stringify(p.cosmetics || {})}`;
+      let e = lobby.get(p.pid);
+      if (!e || e.key !== key) { if (e) scene.remove(e.model); e = { model: createWisp(p.racer, p.mount, p.cosmetics || {}), key }; scene.add(e.model); lobby.set(p.pid, e); }
+      e.seat = i;
+      if (e.model.parent !== scene) scene.add(e.model); // a seat is never left empty
+      e.model.visible = true;
+    });
+  }
 
   // ---- tables, barrels, stools ----
   const table = (x, z, r = 0.9) => { add(new T.CylinderGeometry(r, r, 0.12, 18), woodWarm, x, 0.8, z); add(new T.CylinderGeometry(0.12, 0.2, 0.8, 8), woodDark, x, 0.4, z); add(new T.CylinderGeometry(0.5, 0.6, 0.06, 12), woodDark, x, 0.03, z); };
   table(5.0, -0.5); table(-5.6, 0.8, 1.0);
+  table(5.3, 5.3, 0.85); table(-5.0, 5.4, 0.9); // foreground: you see these when you sit back and enjoy the room
+  for (const [x, z] of [[4.4, 5.9], [6.2, 4.7], [-4.1, 6.0], [-5.9, 4.8]]) { add(new T.CylinderGeometry(0.34, 0.3, 0.08, 10), woodWarm, x, 0.55, z); for (let i = 0; i < 3; i++) { const a = i * 2.1; const l = add(new T.CylinderGeometry(0.04, 0.04, 0.55, 5), woodDark, x + Math.cos(a) * 0.22, 0.27, z + Math.sin(a) * 0.22); l.rotation.z = Math.cos(a) * 0.12; } }
+  const mugAt = (x, y, z) => { const mg = add(new T.CylinderGeometry(0.11, 0.1, 0.24, 10), woodWarm, x, y + 0.12, z); add(new T.CylinderGeometry(0.1, 0.1, 0.02, 10), std(0xfff4dc), x, y + 0.24, z); add(new T.TorusGeometry(0.07, 0.022, 6, 10), iron, x + 0.12, y + 0.12, z).rotation.y = Math.PI / 2; return mg; };
+  for (const [x, y, z] of [[5.5, 0.86, -0.15], [-5.15, 0.86, 1.25], [-6.1, 0.86, 1.15], [5.45, 0.86, 5.6], [4.85, 0.86, 4.95], [-5.3, 0.86, 5.1], [-4.7, 0.86, 5.85], [3.9, 0.59, 0.3], [-6.8, 0.59, 1.6], [8.1, 1.13, -4.2], [0.9, 1.13, -4.3]]) mugAt(x, y, z);
+  // the left wall gets some life: an antler rack, a shelf of tankards, crossed oars
+  const antlerM = std(0xe8dcc0);
+  add(new T.BoxGeometry(0.1, 0.5, 0.6), woodDark, -9.82, 4.3, -2.0);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const t = add(new T.CylinderGeometry(0.03, 0.05, 0.55 - k * 0.12, 5), antlerM, -9.7, 4.55 + k * 0.18, -2.0 + s * (0.2 + k * 0.12)); t.rotation.x = s * (0.6 + k * 0.25); }
+  add(new T.BoxGeometry(0.35, 0.08, 2.2), woodDark, -9.7, 2.95, 3.0);
+  for (let k = 0; k < 5; k++) mugAt(-9.68, 2.99, 2.1 + k * 0.45);
+  for (const s of [-1, 1]) { const oar = add(new T.CylinderGeometry(0.04, 0.04, 2.4, 6), woodWarm, -9.78, 4.4, 5.3); oar.rotation.x = s * 0.6; const blade = add(new T.BoxGeometry(0.05, 0.6, 0.22), woodWarm, -9.78, 4.4 + Math.cos(s * 0.6) * 1.15, 5.3 - Math.sin(s * 0.6) * 1.15); blade.rotation.x = s * 0.6; }
   for (const [x, z] of [[3.9, 0.3], [6.1, 0.2], [-4.4, 1.6], [-6.8, 1.6], [-6.4, -0.3]]) { add(new T.CylinderGeometry(0.34, 0.3, 0.08, 10), woodWarm, x, 0.55, z); for (let i = 0; i < 3; i++) { const a = i * 2.1, l = add(new T.CylinderGeometry(0.04, 0.05, 0.55, 5), woodDark, x + Math.cos(a) * 0.22, 0.27, z + Math.sin(a) * 0.22); l.rotation.set(Math.sin(a) * 0.15, 0, -Math.cos(a) * 0.15); } }
   const barrel = (x, y, z) => { add(new T.CylinderGeometry(0.52, 0.52, 1.15, 14), woodWarm, x, y + 0.58, z); for (const dy of [0.18, 0.95]) add(new T.TorusGeometry(0.53, 0.035, 6, 20), iron, x, y + dy, z).rotation.x = Math.PI / 2; };
   barrel(7.6, 0, 1.5); barrel(8.7, 0, 0.6); barrel(8.6, 0, 2.4); barrel(8.65, 1.15, 1.5);
   const dice = [];
-  for (let i = 0; i < 3; i++) { const d = add(new T.IcosahedronGeometry(0.09, 0), std([0xc23a2a, 0x2a6ac2, 0xe8c048][i]), 5.0, 1.3, -0.4); dice.push(d); }
+  // (tumbling dice removed — too busy)
   for (const [x, z] of [[-5.6, 0.8], [5.4, -0.9]]) { add(new T.CylinderGeometry(0.06, 0.07, 0.25, 8), std(0xf4ecd6), x, 0.99, z); const cg = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xffc46a, blending: T.AdditiveBlending, depthWrite: false })); cg.scale.setScalar(0.7); cg.position.set(x, 1.2, z); room.add(cg); }
 
   // ---- wall decor: course posters, shield & crossed brooms, window ----
-  const posters = [["Lanternwood", "#2f5a34", "#f2c76a"], ["Skyfall", "#2a5a8a", "#bff3ff"], ["Cinder Crown", "#6a2414", "#ffb05a"], ["Frostveil", "#24406a", "#d8f6ff"]];
+  const posters = [["Lanternwood", "#2f5a34", "#f2c76a"], ["Skyfall", "#2a5a8a", "#bff3ff"], ["Cinder Crown", "#6a2414", "#ffb05a"], ["Frostveil", "#24406a", "#d8f6ff"], ["Glimmerglen", "#2a2350", "#ff9ae8"], ["Sunscar", "#b8782a", "#fff0c8"]];
   posters.forEach(([name, bg, fg], i) => {
     const t = tex(200, 280, (x, w, h) => {
       x.fillStyle = "#e8d2a0"; x.fillRect(0, 0, w, h); x.fillStyle = bg; x.fillRect(14, 14, w - 28, h - 80);
-      x.fillStyle = fg; x.beginPath(); x.moveTo(30, 170); x.quadraticCurveTo(100, 40, 170, 170); x.lineWidth = 10; x.strokeStyle = fg; x.stroke();
+      // the course's real route, traced from the track itself
+      const c = COURSES[i], pts = []; for (let k = 0; k <= 120; k++) { const q = basis((k / 120) * c.length, c.id); pts.push([q.x, q.z]); }
+      const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]), minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const sc = Math.min(140 / (maxX - minX || 1), 150 / (maxZ - minZ || 1)), ox = 100 - ((minX + maxX) / 2) * sc, oz = 102 - ((minZ + maxZ) / 2) * sc;
+      x.lineJoin = "round"; x.lineCap = "round"; x.strokeStyle = fg; x.lineWidth = 9; x.beginPath(); pts.forEach(([px, pz], k) => (k ? x.lineTo(px * sc + ox, pz * sc + oz) : x.moveTo(px * sc + ox, pz * sc + oz))); x.closePath(); x.stroke();
+      x.fillStyle = "#fff"; x.beginPath(); x.arc(pts[0][0] * sc + ox, pts[0][1] * sc + oz, 6, 0, 7); x.fill(); // the start line
       x.font = "bold 28px Georgia"; x.textAlign = "center"; x.fillStyle = "#2a160b"; x.fillText(name, w / 2, h - 40); x.font = "16px Georgia"; x.fillText("GRAND PRIX", w / 2, h - 18);
       noise(x, w, h, 900, 0.12);
     });
-    const p = add(new T.PlaneGeometry(1.0, 1.4), new T.MeshStandardMaterial({ map: t, roughness: 1 }), 9.85, 3.4, -3.2 + i * 1.3); p.rotation.y = -Math.PI / 2; p.rotation.z = (i % 2 ? 1 : -1) * 0.04; p.castShadow = false;
+    const p = add(new T.PlaneGeometry(1.0, 1.4), new T.MeshStandardMaterial({ map: t, roughness: 1 }), 9.85, 3.4, -4.6 + i * 1.25); p.rotation.y = -Math.PI / 2; p.rotation.z = (i % 2 ? 1 : -1) * 0.04; p.castShadow = false;
   });
   const shield = add(new T.CylinderGeometry(0.75, 0.75, 0.1, 20), std(0x7a1d24), 6.8, 4.4, -6.85); shield.rotation.x = Math.PI / 2;
   add(new T.TorusGeometry(0.75, 0.06, 8, 24), brass, 6.8, 4.4, -6.78);
@@ -164,6 +304,7 @@ export function buildTavern() {
   const spot = new T.SpotLight(0xfff0d0, 120, 16, 0.42, 0.55, 1.6);
   spot.position.set(4.5, 6.6, 6.5); spot.target.position.set(...SPOTS[0].p); spot.castShadow = true;
   spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
+  spot.shadow.autoUpdate = false; spot.shadow.needsUpdate = true; // refreshed ~10x a second in update(), not every frame
   scene.add(spot, spot.target);
 
   // ---- hero stage: rune rug + glow ring ----
@@ -182,7 +323,7 @@ export function buildTavern() {
   ring.rotation.x = -Math.PI / 2; ring.castShadow = false;
 
   // ---- dust / lums in the air ----
-  const lumCount = 120, lumPos = new Float32Array(lumCount * 3), lumSeed = [];
+  const lumCount = 36, lumPos = new Float32Array(lumCount * 3), lumSeed = [];
   for (let i = 0; i < lumCount; i++) { lumPos.set([(Math.random() - 0.5) * 16, Math.random() * 6, -6 + Math.random() * 12], i * 3); lumSeed.push(Math.random() * 6); }
   const lums = new T.Points(new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(lumPos, 3)),
     new T.PointsMaterial({ map: glow, color: 0xffd98a, size: 0.09, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
@@ -230,10 +371,13 @@ export function buildTavern() {
   // ---- camera shots per screen ----
   const SHOTS = {
     title: { pos: [-0.6, 3.3, 11.5], look: [0.6, 2.0, -2.5], fov: 46, shift: [0, 0] },
+    lounge: { pos: [-0.6, 3.3, 11.5], look: [0.6, 2.0, -2.5], fov: 50, shift: [0, 0] }, // the whole room, to sit back and enjoy
     hub: { pos: [1.2, 2.0, 8.4], look: [2.15, 1.05, 2.55], fov: 40, shift: [0, 0.04] },
     cosmetics: { pos: [1.7, 1.9, 7.6], look: [2.15, 1.15, 2.55], fov: 38, shift: [-0.2, 0.02] },
-    results: { pos: [1.6, 1.8, 6.9], look: [2.15, 1.1, 2.55], fov: 38, shift: [-0.2, 0.03] },
+    results: { pos: [2.0, 1.9, 7.6], look: [2.25, 1.0, 2.4], fov: 40, shift: [-0.13, 0.03] },
     shop: { pos: [2.6, 2.4, 3.0], look: [4.3, 1.7, -4.6], fov: 42, shift: [-0.17, 0.02] },
+    online: { pos: [-2.6, 2.45, 1.0], look: [-5.5, 1.25, -4.6], fov: 46, shift: [-0.2, 0.02] },
+    titles: { pos: [-2.0, 2.2, -1.2], look: [-3.7, 1.75, -4.35], fov: 40, shift: [-0.2, 0.02] },
   };
   const camPos = new T.Vector3(...SHOTS.title.pos), camLook = new T.Vector3(...SHOTS.title.look), shift = [0, 0];
 
@@ -242,6 +386,7 @@ export function buildTavern() {
     const shot = SHOTS[screen] || SHOTS.hub, narrow = innerWidth < 760;
     const pos = new T.Vector3(...shot.pos), look = new T.Vector3(...shot.look);
     if (narrow && screen === "shop") { pos.set(3.6, 2.2, 1.6); look.set(4.3, 1.5, -4.4); }
+    else if (narrow && screen === "online") { pos.set(-6.3, 2.1, -1.9); look.set(-6.6, 0.85, -4.8); }
     else if (narrow && screen !== "title") { pos.set(2.0, 2.3, 9.4); look.set(2.15, 0.75, 2.55); }
     pos.x += Math.sin(time * 0.21) * 0.12; pos.y += Math.sin(time * 0.17) * 0.06;
     camPos.lerp(pos, k); camLook.lerp(look, k);
@@ -258,6 +403,7 @@ export function buildTavern() {
     const flick = 0.85 + Math.sin(time * 13) * 0.07 + Math.sin(time * 23.7) * 0.05 + Math.sin(time * 5.3) * 0.05;
     fireLight.intensity = 55 * flick; fireGlow.material.opacity = 0.65 + flick * 0.2;
     flames.forEach((f, i) => { f.scale.set(1, 0.7 + Math.abs(Math.sin(time * (7 + i) + i)) * 0.6, 1); f.rotation.y = time * (i % 2 ? 1 : -1); });
+    if ((shadowTick = (shadowTick + 1) % 6) === 0) spot.shadow.needsUpdate = true;
     candleGlows.forEach((c, i) => c.scale.setScalar(0.4 + Math.sin(time * 9 + i * 2) * 0.05));
     chandLight.intensity = 45 * (0.95 + Math.sin(time * 7) * 0.03);
     chand.rotation.y = Math.sin(time * 0.3) * 0.05;
@@ -269,6 +415,30 @@ export function buildTavern() {
 
     // wisps
     animateGorrak(gorrak, time, !!opts.gorrakTalk);
+    animateMarigold(marigold, time, !!opts.marigoldTalk);
+    const onPodium = screen === "results" && podiumWisps.length > 0;
+    podium.visible = confetti.visible = onPodium;
+    podiumWisps.forEach((m) => (m.visible = onPodium)); // never leave statues behind after results
+    if (onPodium) {
+      podiumWisps.forEach((m) => {
+        const b = PODIUM[m.userData.place], u = m.userData, s = 0.42 * (u.size || 1);
+        m.position.set(podium.position.x + b.x, b.h + 0.02 - u.mountTop * s + 0.25 * s, podium.position.z); m.scale.setScalar(s); m.rotation.y = -0.15;
+        animateWisp(m, time + m.userData.place, { idle: m.userData.place === 0 ? "cheer" : m.userData.place === 1 ? "wave" : "dance", mounted: false });
+      });
+      const cp = confetti.geometry.attributes.position;
+      for (let i = 0; i < confettiCount; i++) { let y = cp.getY(i) - dt * (0.8 + (i % 5) * 0.15); if (y < 0) y = 6; cp.setY(i, y); cp.setX(i, cp.getX(i) + Math.sin(time * 2 + cSeed[i]) * dt * 0.3); }
+      cp.needsUpdate = true;
+    }
+    // Scrying booth: the vision disc always faces the camera; lobby wisps sit facing the ball and chatter.
+    vision.lookAt(camera.position);
+    vision.material.map = opts.ballTexture || null; vision.material.color.setHex(opts.ballTexture ? 0xffffff : 0x6fc8ff); vision.material.needsUpdate = vision.material.map !== vision.userData.lastMap; vision.userData.lastMap = vision.material.map;
+    ballGlow.material.opacity = (opts.ballTexture ? 0.12 : 0.4) + Math.sin(time * 2.3) * 0.08; ballLight.intensity = 4 + Math.sin(time * 2.3) * 1.2;
+    for (const [, e] of lobby) {
+      const seat = SEATS[e.seat], m = e.model, u = m.userData, s = 0.4 * (u.size || 1);
+      m.position.set(seat.x, seat.y - u.mountTop * s, seat.z); m.scale.setScalar(s);
+      m.rotation.y = Math.atan2(BOOTH.x - seat.x, BOOTH.z - seat.z);
+      animateWisp(m, time + e.seat * 1.7, { idle: e.seat % 2 ? "chat" : "sit", mounted: false });
+    }
     for (const [type, e] of cast) {
       const isHero = e.spot === 0, atShop = isHero && screen === "shop";
       const pl = atShop ? { pos: new T.Vector3(...SHOP_SPOT.p), scale: SHOP_SPOT.s * (e.model.userData.size || 1), ry: SHOP_SPOT.ry } : placeOf(e.spot, e.model);
@@ -285,8 +455,11 @@ export function buildTavern() {
       e.pop = Math.max(0, e.pop - dt * 3);
       e.model.scale.setScalar(pl.scale * (1 + Math.sin(e.pop * Math.PI) * 0.18));
       const idle = isHero ? (screen === "results" ? "cheer" : e.t < 1 ? "cheer" : opts.heroIdle || null) : SPOTS[e.spot].idle;
+      e.model.visible = !(isHero && onPodium); // the hero steps aside for the podium
       animateWisp(e.model, time, { idle, mounted: isHero, speed: 0, talk: false });
     }
   }
-  return { scene, camera, setHero, update, spots: SPOTS };
+  // Performance: the room's furniture, walls, bottles and props become a few dozen meshes instead of ~900.
+  room.userData.foldStats = foldStatic(room, new Set([chand, gorrak, marigold, ball, ring, ...flames]));
+  return { scene, camera, setHero, setLobby, setPodium, update, spots: SPOTS, stats: room.userData.foldStats };
 }

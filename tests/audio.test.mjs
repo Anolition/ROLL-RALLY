@@ -5,7 +5,7 @@ import {TRACKS} from '../src/audio.js';
 
 test('each course score has its own key, mode, progressions and drum kit', () => {
   const sig = Object.values(TRACKS).map((t) => `${t.key}-${t.mode}-${t.progA.join('')}`);
-  assert.equal(new Set(sig).size, 4);
+  assert.equal(new Set(sig).size, Object.keys(TRACKS).length);
   for (const t of Object.values(TRACKS)) {
     assert.equal(t.progA.length, 8);
     assert.equal(t.progB.length, 8);

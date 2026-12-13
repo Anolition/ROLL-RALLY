@@ -21,6 +21,16 @@ export const SKIES = {
     cloudLit: 0x7a3c31, cloudShade: 0x1e1316, clouds: 0.72, stars: 0.35, aurora: 0,
     ranges: [0x5c3330, 0x3a2224, 0x221517], caps: null, style: "jagged",
   },
+  glimmer: {
+    zenith: 0x070618, horizon: 0x3b2a6e, ground: 0x2c2a56, sun: 0xcfe0ff, sunEl: 0.55, sunAz: 1.4,
+    cloudLit: 0x6a5aa8, cloudShade: 0x1e1838, clouds: 0.3, stars: 1, aurora: 0.7,
+    ranges: [0x3a3270, 0x2a2456, 0x1c1a3a], caps: null, style: "rolling",
+  },
+  dune: {
+    zenith: 0x2f86d8, horizon: 0xffe2a8, ground: 0xe8c08a, sun: 0xfff2c8, sunEl: 0.75, sunAz: -1.2,
+    cloudLit: 0xffffff, cloudShade: 0xd8b88a, clouds: 0.12, stars: 0, aurora: 0,
+    ranges: [0xd8a868, 0xc8904e, 0xa8703a], caps: null, style: "rolling",
+  },
   frost: {
     zenith: 0x0a1530, horizon: 0x9dc1d2, ground: 0x9bbacb, sun: 0xe3f5ff, sunEl: 0.42, sunAz: -2.4,
     cloudLit: 0xcad9e6, cloudShade: 0x44587a, clouds: 0.3, stars: 1, aurora: 1,
@@ -276,7 +286,7 @@ function landmarks(group, id, s, rand, animated, helpers) {
     // A cloud sea far below the ruins.
     const sea = new T.Mesh(new T.RingGeometry(520, 2400, 64, 1), new T.MeshBasicMaterial({ color: new T.Color(0xeaf4f8), fog: false }));
     sea.rotation.x = -Math.PI / 2;
-    sea.position.y = -34;
+    sea.position.y = -165;
     group.add(sea);
   }
   if (id === "ember") {
@@ -350,11 +360,11 @@ export function buildWorld(scene, config, id, helpers) {
   if (id !== "sky") group.add(skirt);
 
   const [far, mid, near] = s.ranges;
-  const style = s.style;
+  const style = s.style, sink = id === "sky" ? -170 : 0; // Skyfall's mountains sit far below the sky road
   group.add(
-    rangeRing({ radius: 1450, base: -60, amp: style === "rolling" ? 330 : 520, style: style === "rolling" ? "peaks" : style, color: far, haze: s.ground, hazeAmt: 0.62, cap: s.caps, rand }),
-    rangeRing({ radius: 1100, base: -50, amp: style === "rolling" ? 210 : 340, style, color: mid, haze: s.ground, hazeAmt: 0.42, cap: s.caps, rand }),
-    rangeRing({ radius: 780, base: -40, amp: style === "rolling" ? 120 : 190, style, color: near, haze: s.ground, hazeAmt: 0.24, cap: s.caps, rand }),
+    rangeRing({ radius: 1450, base: -60 + sink, amp: style === "rolling" ? 330 : 520, style: style === "rolling" ? "peaks" : style, color: far, haze: s.ground, hazeAmt: 0.62, cap: s.caps, rand }),
+    rangeRing({ radius: 1100, base: -50 + sink, amp: style === "rolling" ? 210 : 340, style, color: mid, haze: s.ground, hazeAmt: 0.42, cap: s.caps, rand }),
+    rangeRing({ radius: 780, base: -40 + sink, amp: style === "rolling" ? 120 : 190, style, color: near, haze: s.ground, hazeAmt: 0.24, cap: s.caps, rand }),
   );
   landmarks(group, id, s, rand, animated, helpers);
 
@@ -366,7 +376,7 @@ export function buildWorld(scene, config, id, helpers) {
     motePos.set([p.x + p.nx * d, y, p.z + p.nz * d], i * 3);
     moteSeed.push({ y, ph: rand() * 6.28, sp: 0.4 + rand() * 0.8 });
   }
-  const moteColor = { wildwood: 0xffd27a, sky: 0xbff3ff, ember: 0xff8a3c, frost: 0x9ffff0 }[id];
+  const moteColor = { wildwood: 0xffd27a, sky: 0xbff3ff, ember: 0xff8a3c, frost: 0x9ffff0, glimmer: 0xd8a0ff, dune: 0xffe0a0 }[id];
   const motes = new T.Points(new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(motePos, 3)),
     new T.PointsMaterial({ map: glow(), color: moteColor, size: 0.9, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
   motes.userData.seed = moteSeed;

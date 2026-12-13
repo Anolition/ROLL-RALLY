@@ -3,8 +3,8 @@
 // The same handler runs on Sites (Cloudflare Worker + D1, see index.js) and in the local dev server (MemStore).
 
 const CODE_CHARS = "BCDFGHJKLMNPQRSTVWXZ"; // no vowels: no accidental words
-const MAX_PLAYERS = 4, ROOM_TTL = 3 * 3600 * 1000, PLAYER_TIMEOUT = 20000;
-const COURSES = ["wildwood", "sky", "ember", "frost"];
+const MAX_PLAYERS = 6, ROOM_TTL = 3 * 3600 * 1000, PLAYER_TIMEOUT = 20000;
+const COURSES = ["wildwood", "sky", "ember", "frost", "glimmer", "dune"];
 const clean = (v, n = 24) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const code = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
@@ -46,7 +46,8 @@ export async function handleApi(request, store) {
 
   if (action === "join" && request.method === "POST") {
     const players = (await store.listPlayers(c)).filter((p) => now - p.seen < PLAYER_TIMEOUT);
-    if (players.length >= MAX_PLAYERS) return fail("That room is full (4 riders).", 409);
+    if (players.length >= MAX_PLAYERS) return fail("That room is full (6 riders).", 409);
+    if (room.phase === "closed") return fail("That table has been closed. Ask your host for a new code.", 410);
     if (room.phase !== "lobby") return fail("That race already started. Ask the host to head back to the lobby.", 409);
     const pid = id();
     await store.putPlayer(c, { pid, ...playerFrom(body), joined: now, seen: now });
@@ -79,8 +80,8 @@ export async function handleApi(request, store) {
     await store.putPlayer(c, me);
     if (pid === room.host) {
       if (COURSES.includes(body.course)) room.course = body.course;
-      if (Number.isFinite(body.bots)) room.bots = Math.max(0, Math.min(3, Math.floor(body.bots)));
-      if (body.phase === "racing" || body.phase === "lobby") { room.phase = body.phase; if (body.phase === "racing") { room.round++; room.seed = Math.floor(Math.random() * 1e9); } }
+      if (Number.isFinite(body.bots)) room.bots = Math.max(0, Math.min(5, Math.floor(body.bots)));
+      if (body.phase === "racing" || body.phase === "lobby" || body.phase === "closed") { room.phase = body.phase; if (body.phase === "racing") { room.round++; room.seed = Math.floor(Math.random() * 1e9); } }
       if (Number.isFinite(body.start)) room.start = body.start;
       await store.putRoom(room);
     }

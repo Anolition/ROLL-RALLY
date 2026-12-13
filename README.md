@@ -123,3 +123,432 @@ Performance graphics mode also lightens the band (no choir, doublings or ambienc
   - Briar: elder leaf
   - Nyx: crescent moon
 - **Tavern ambience:** murmuring patrons, clinking mugs and a crackling fire in every tavern screen. Gerald also gets a wobbly wizard babble when he speaks.
+
+
+## 0.14 — the band gets real instruments
+- **Music:** every part is now played by recorded instruments from the FluidR3 soundfont (CC BY 3.0, see `src/audio/CREDITS.txt`), about 2.8 MB, sampled every half-octave. Each course loads only its own band, with synthesis as a fallback until the samples arrive.
+  - Tavern: accordion, nylon guitar, fiddle, cello and acoustic bass
+  - Lanternwood: fiddle, flute, guitar, strings and cello
+  - Skyfall: flute, violin, harp, strings, choir, pizzicato bass and glockenspiel
+  - Cinder Crown: cello, French horn, brass, pizzicato strings, choir, taiko and timpani
+  - Frostveil: celesta, flute, harp, strings and choir
+  - Timing and velocity are humanised, and audio CPU is roughly halved.
+  - Audio resumes itself if the phone suspends it, and NaN-guarded inputs keep the graph from going silent.
+- **Racing:**
+  - Grease and Immovable Rods work: wider footprint, a real DEX save (DC 13 and 15), much bigger slow-down, and grease spins you sideways. They expire after 30 s.
+  - D20s respawn at their own home spot, so they no longer stack.
+- **Online:**
+  - Rooms hold up to 6 riders (humans plus bots), with a 6-lane grid and dynamic minimap dots.
+  - The new scrying booth in the tavern shows everyone's wisps seated around a crystal ball, which shows a live flyover of the room's course.
+- **Mobile:** analog slide-to-steer on the left, auto-gas, big DRIFT, HOP, CAST and BRAKE buttons on the right, and a compact layout for phones held sideways.
+- **World:**
+  - Scenery is culled inside castles, caves, falls and lakes.
+  - Cave-mouth boulders and ceiling rocks no longer poke through; waterfall and lavafall cliffs moved off the road.
+  - Skyfall sits far above a blue void with scattered cloud layers.
+  - Flint's moss cap is gone.
+
+
+## 0.15 — Gerald has opinions
+- **Gerald** (`src/lines.js`), the race controller and gambling old wizard with money on Ember, has a large line bank. It covers the intro, his bet on you (or against you), GO, rolls, nat 20s and 1s, every spell, hits, saves, tricks, gold and arcane drifts, taking or losing the lead, last place, the final lap, the finish, and idle chatter. Lines appear in a glanceable **subtitle bar** at the bottom of the screen. Important lines are never cut off by chatter, and roll and save details sit under the quip.
+- **Gorrak** uses the same subtitle bar, has new lines, and now polishes the mug with two-bone arm IK: one hand grips it, the rag hand circles inside the rim.
+- **Tricks:**
+  - Ramps only pay a boost if you trick: hold DRIFT in the air.
+  - Trick rings sit over the road at the jump's peak (they used to float off to the side), auto-trick, and pay more.
+- **Magic Missile** is a crimson orb with a crackling red lightning bolt trailing it. Online, everyone sees other players' missiles.
+- **Waterfalls and lavafalls** flow downward, and the Lanternwood curtain spans the road so you ride through it.
+- **Course preview:** the camera is lower and closer with less haze, and the route sketch sits below the top bar.
+
+
+## 0.16 — smarter rivals, secret paths, phone-first
+- **Bots:**
+  - They drive a racing line (inside of bends) and drift sharp corners for mini-turbos.
+  - They dodge rocks, rods and grease.
+  - They roll real Fate dice and cast with intent: missiles at riders ahead, Thunderwave when crowded, traps when tailed, Haste saved for shortcuts.
+  - Gentle rubber-banding toward the leading human.
+- **Fey Path shortcuts:** one per course (Fey Hollow, Cloudwalk, Magma Vent, Wolf Pass), each a chord across a loop of road found offline.
+  - A rune gate at the road edge only opens if you hit it while boosting; otherwise it bounces you.
+  - Each path has its own themed look, the terrain is carved beneath it, and riders, camera and online snapshots all follow it.
+- **Spells interact:**
+  - Enlarge squashes riders you run over, and normal-size riders squash Reduced ones (flattened, slowed, stunned).
+  - Ward reflects Magic Missiles back at the caster.
+  - Reduce dodges half of all missiles.
+  - Thunderwave knocks riders into the air.
+- **Map loading:** courses stay built after first use (LRU of 4, or 2 in Performance mode) and are pre-built while the title screen is up. Shaders are precompiled after each build, so picking a map no longer freezes.
+- **Mobile:**
+  - Safe-area padding clears the notch, Dynamic Island and home indicator.
+  - A dedicated layout for very short landscape screens (Safari with its bars showing).
+  - Touch HUD: the held spell shows on the CAST button, speed is a small pill above the steering slider, and the spell card is hidden.
+  - Installable as a full-screen app: a manifest plus iOS Home Screen support, with a dismissible tip in Safari.
+- **Music:**
+  - Smooth voice-leading on pads and choir, crossfaded sustains, slurred legato leads.
+  - 8-bar dynamic swells and a longer hall reverb.
+  - Much lighter kick ducking, so no more pumping.
+- **Tavern and lines:** Gorrak's shoulders sit lower and the mug is held above the counter; the booth camera is closer. Gerald has new lines for squashes, reflects, dodges, fey paths, closed gates and bot casts.
+
+
+## 0.17 — two new lands
+- **Glimmerglen Hollow** (The Feywild), a moonlit night course under an aurora:
+  - giant glowing mushrooms the whole way round, and a spiraling fairy ring with drifting fairy lights
+  - a Moonpetal mushroom arch at the start and a bounce-cap at the trick ring
+  - the Hollow Elder: a lantern-lit root tunnel beneath a colossal tree
+  - Glimmer Lake, with lily pads and lotuses, under the lily bridge
+  - the Moonwell Path shortcut, and towering glowing mushrooms on the horizon
+  - music: "Moonpetal Waltz" (E major, celesta, flute, harp, strings, choir)
+- **Sunscar Bazaar** (The Gilded Sands), a blazing desert course:
+  - an oasis gate with gold-capped obelisks, palms and a pool
+  - the Bazaar Run: striped market stalls, bunting and lanterns across the road
+  - the Dragon's Ribs: a colossal skeleton with a horned skull and glowing eye sockets, whose rib arches you ride beneath
+  - the Tomb of the Sun King: a gold-capped pyramid you dive straight through, with torch-lit, faintly glowing hieroglyph halls
+  - a plank bridge over the wadi, mirage dunes, sandstone mesas, and the Smuggler's Run shortcut
+  - music: "Sands of the Sun King" (E Phrygian dominant, flute, violin, oud-like guitar, cello drone, taiko)
+- **Shader stability:** courses borrow lights from a fixed pool of three instead of adding their own, so the light count never changes and switching maps never recompiles shaders.
+- **Tavern:** chatter is about twice as loud with more frequent mug clinks, and there are new tavern posters for both lands.
+
+
+## 0.18 — ready for new players
+- **Gerald's tutorial race:** your first race is a guided run (gas, steer, drift for a boost, grab a Fate die, cast, hop and secret paths).
+  - Each step advances when you actually do it.
+  - Prompts adapt to touch or keyboard.
+  - The field is gentler for the lesson.
+  - You can skip it, or replay it from Gerald's rules.
+- **Victory podium:** the results screen puts the top three on a 1-2-3 podium on the rune stage, with the winner crowned and confetti falling.
+- **Controllers:** standard-mapping gamepads (Xbox, PlayStation, Switch Pro):
+  - left stick steers (analog), RT gas (analog), LT/B brake, RB/LB drift
+  - A hop, X cast, Y target, Start pause
+  - A also starts, enters and retries from menus
+- **Touch steering sensitivity** (Gentle / Normal / Sharp) in Camp & sound.
+- **Haptic taps** on Android for hits, boosts, tricks and GO.
+
+
+## 0.19 — new riders, honest jumps, Gerald's Training
+- **Five new riders,** each with a trait nobody else has:
+  - **Snik** (kobold trapsmith): bigger grease and rods that last almost twice as long.
+  - **Pip** (fairy): glides on the way down from hops and ramps, and flutters over grease.
+  - **Gloop** (slime): half-length staggers, can't be squashed, fast drift charge.
+  - **Lid** (mimic): rolls Fate dice with advantage.
+  - **Sizzle** (dragonling): a fire boost off the line and longer drift boosts.
+- **New mounts:**
+  - signature rides: scrap kart, lunar moth, soap bubble, coin hoard, dragon egg
+  - shared rides: flying spellbook, bubbling cauldron, teacup
+  - 13 riders and 20 mounts in total; hero cards show each rider's trait, and the tavern has five more hangout spots (one on the chandelier)
+- **Gerald's Training** is its own solo race, started from the hub (NEW badge until done). Each step must be completed before the next:
+  - gas, steer, drift-boost, grab a die, cast, hop, take a Fey Path
+  - it pays 50 coins the first time
+  - real races no longer show the tutorial
+- **Jumps and tricks:**
+  - Ramps only launch riders who are actually on them.
+  - Holding drift in the air fires a mid-air "Trick!", and trick rings count straight away.
+- **Shortcuts:**
+  - The entry zone is generous, and a boost or a charged drift opens the gate.
+  - Six glowing chevrons on the road edge lead to every gate.
+- **Camera:** it follows harder at speed so it never drifts back, the boost FOV is calmer, and a new **Race camera** setting offers Close, Normal or Far.
+- **Settings:** new **Gerald's chatter** (Chatty, Normal, Quiet) and touch steering sensitivity options.
+- **World:** the terrain flattens to road height under castles, caves, markets, ribs and the tomb, and dips into basins under lakes and pools. The course preview stops re-rendering shadows, so it runs smoother.
+- **Fixes:**
+  - Ripple's shell is whole and coral.
+  - Volt's coilboard no longer blooms.
+  - Gorrak's elbows bend naturally.
+  - The synthetic tavern chatter is cut, leaving only a soft fire crackle.
+
+
+## 0.20 — smoother, sturdier, Marigold
+- **Performance:**
+  - Static scenery is folded into one mesh per material after each course builds, taking draw calls from 900–1,800 down to 160–380 per course.
+  - The 32 dice and the hazards fold into one or two meshes each.
+  - Shadow casters dropped by up to 90%.
+  - Automatic Performance mode kicks in if a race can't hold about 38 fps.
+  - Music schedules 0.45 s ahead, so frame hitches don't make it stutter or drag.
+- **Camera:** the look-point now follows as fast as the camera, so it no longer pitches into the ground on boosts or corners.
+- **Course preview:** shadows refresh periodically, fixing the blank or black preview.
+- **Terrain:** a global clamp keeps the ground beneath the road everywhere.
+- **Sunscar:** a smaller tomb and pyramid, so Smuggler's Run is clear; dunes respect their real footprint.
+- **Finishing and DNF:**
+  - Finished riders keep cruising instead of freezing at the line.
+  - 15-second DNF rule: online once another human has finished, solo once every bot is home. DNF pays 5 coins and shows on the results.
+- **Creatures and rides:**
+  - Gloop floats inside a big soap bubble, with no feet.
+  - Lid has no smile and staggered teeth.
+  - Snik and Sizzle have no mouths and get clawed hands.
+  - Gorrak's eyes sit in front of his brow.
+  - The spellbook's stray page is gone.
+  - Nyx rides a real extruded crescent moon.
+  - Ripple sits in a full clam with a hinged top shell.
+- **Marigold**, the barmaid, hosts the scrying booth:
+  - She greets you, reacts to host, join, start and leave, and turns away a seventh seat.
+  - Your wisp sits at the booth even outside a room, and bots take seats too.
+- **Fey Paths:** you can steer left and right within the path, and the offset is synced online.
+- **Mobile:**
+  - The tutorial card sits on the right, middle.
+  - The roster is much smaller on phones.
+  - The top bar no longer overflows in full-screen mode.
+
+
+## 0.21 — one root bug, real traps, Marigold's titles
+- **Root-cause fix:** while you were in an online room, every lobby poll (about one a second) rebuilt that room's course in the 3D scene, even during races and course previews. That made the preview snap back to Lanternwood, swapped worlds under races (Frostveil physics in Sunscar scenery), produced the Fey Gate teleport loop, and caused a lot of the lag. The lobby now only builds a course while you're looking at the booth.
+- **Traps:** one mesh per trap, removed when the trap is triggered or expires. The old index-matched meshes drifted away from the real hitboxes. Grease and rods now always stagger whoever runs into them, then vanish like bananas.
+- **Shortcuts:** each Fey Path can be taken once per lap.
+- **Bots:**
+  - about 7% faster base pace, and they corner faster
+  - rubber-banding up to +16% when far behind you
+  - stuck recovery if a bot stalls for 4 s
+- **Speed:**
+  - All six courses stay cached.
+  - Pre-building continues on every tavern screen.
+  - The reverb impulse is 2.2 s instead of 3.3 s.
+  - The hidden tavern-chatter graph is removed.
+  - Audio uses "playback" latency for safer buffers on phones.
+  - The tavern has fewer floating motes, and the juggling and tumbling dice are gone.
+- **World:** the ground-height function respects the under-road clamp, so scenery near roads no longer floats (Sunscar edges).
+- **Tavern:**
+  - The fireplace banner text fits.
+  - Side benches have back cushions.
+  - The booth seats six around the table (no one hides behind the ball).
+  - Podium wisps disappear when you leave results.
+  - Gorrak has a slimmer torso, so his arms and mug read, plus a gentle sway.
+- **Rides:** Ripple's clam is a full 360° shell; Gloop's bubble rides higher.
+- **Marigold**, rebuilt as an emo-goth barmaid:
+  - taller than the booth, leaning on its backrest, chin in hand, tray balanced in the other
+  - striped stockings, plaid skirt, corset waist, a covered band tee
+  - side-swept fringe, winged liner, piercings
+  - she blows bubble gum and eye-rolls while talking
+- **Marigold's Titles:** a new shop (hub, and the booth) of titles shown next to your name in the top bar and online lobbies.
+  - Buyable: Dice Goblin, Certified Menace, Lord of Grease, Gerald's Favourite, Tall, Dark & Spooky, Tavern Legend.
+  - Earned: Trained by Gerald, Fey Pathfinder, Nat 20 Enjoyer, Grand Champion.
+- **Lines:** Marigold is much sassier and jabs at Gerald after races; Gerald is a bit more unhinged.
+
+
+## 0.22 — baseline performance
+Measured on the tavern hub: about 1,700 draws per frame down to about 550.
+- **Tavern furniture:** the walls, bar, bottles, tables, booth and posters (≈150 meshes) are folded into 29 (`src/fold.js` `foldStatic`).
+- **Characters:** wisps, Gorrak and Marigold fold every part that never moves (`foldRig`).
+  - The folder plays each rig through 14 poses, detects anything whose transform or visibility changes, and merges only the rest, each into its nearest moving ancestor.
+  - Named or hidden parts are left alone.
+  - The 13 tavern wisps drop from 660 meshes to 447 visible; Gorrak drops from 43 to 30.
+- **Tavern shadows:** they refresh about 10 times a second instead of every frame. Before, about 930 shadow draws ran every frame.
+- **Lights:** the crystal ball's point light is removed, so one less light shades every pixel.
+- **Retina screens:** High quality renders at 1.5× instead of 2× on retina displays (44% fewer pixels).
+- **Dynamic resolution:** render resolution adapts everywhere (tavern, previews, races) to hold about 50 fps, scaling between 55% and 100%.
+- **Course building:** no background building, which froze the tavern for a moment every 1.5 s. Courses build on demand behind a "Painting the track…" card the first time, then switch instantly from the cache.
+
+
+## 0.23 — Marigold v3, leaving tables cleanly, 4–6 rider races
+- **Marigold v3:**
+  - taller (about 2.4 m), with long hair down her back, strands over her shoulders, side fringe and purple streak
+  - a proper neck under the head, and arms attached at the shoulders
+  - a squared upper body with a defined, covered chest in a fitted top; corset belt and choker
+  - curvy legs in thigh-high striped stockings, fitted shorts, a flat front-only half apron, and platform boots
+- **Tavern:** the hangout spot that stood in front of her moved across the room.
+- **Leaving online:** going back from the booth while in a room asks first (Marigold: "Leaving the table? Your party will be dismissed.").
+  - Leaving always stops polling and frees your seat.
+  - A host leaving closes the table for everyone; the room API gains a `closed` phase and closed rooms refuse joins with 410.
+  - Closing the page sends a leave beacon.
+- **Offline races:** a 4, 5 or 6 rider picker sits next to Start race. Extra bots are distinct wisps on their own signature mounts.
+- **Loading:** a deliberate staged loading bar on the "Painting the track…" card.
+- **Course select music:** its own tune, "The Map Room" (F major: flute, violin, harp, strings, choir). Flipping course cards no longer restarts the menu music.
+- **Fixes:**
+  - The roster's selected orb rises above the bar instead of being clipped.
+  - "← Step outside" is at the top of the hub panel.
+  - Audio buffers are guarded against zero length.
+
+
+## 0.24 — the online panel crash, fixed
+- **Crash fix:** 0.23's "host closed the table" check read the room before it was defined, so every online-panel refresh crashed. That caused the missing room code, courses, bots and players, and the crash screen on leaving.
+  - Verified end to end in a browser: host → code, six courses and bot buttons → Marigold's titles and back (still in the room) → leave through Marigold's prompt → room fully closed → re-host gets a fresh code, with zero page errors.
+- **Shops:** Gorrak's or Marigold's shop opened from a party returns to the party.
+- **Marigold:**
+  - longer arms and fuller thighs
+  - hair falls behind her shoulders and the front strands sit outside the chest
+  - she leans fully on the booth with her forearm laid along the backrest
+  - the tray of drinks is back; it had been merged away with her hand, which is now named so the folder keeps it
+- **Tavern:** a neon "Biller High Life" sign above the bar.
+- **Debug:** `window.__RALLY__.net` is exposed for debugging.
+
+
+## 0.25 — outside the Lucky Lum
+- **Title screen** (`src/exterior.js`): a low, snowy night shot of the tavern front.
+  - timber-and-plaster wall on a stone base, a snow-laden roof with icicles, frosted glowing windows (one with a little "Biller" neon), lanterns either side of an arched plank door
+  - the hanging "Lucky Lum" bracket sign sideways to the right of the door, swaying
+  - snowy ground with cobbles peeking through at the door, drifts against the wall, and a fence, snow-capped barrels, a lamp post and pines fading into the dark on the right
+  - steady snowfall
+  - built cheaply: no shadows, static parts merged
+- **Transitions:** "Enter the tavern" pushes the camera to the door as it swings open in warm light (1.25 s, real time), then opens the hub. "Step outside" plays it backwards.
+- **Outside audio:** the band is heard through the wall (quiet, low-passed at about 520 Hz), over a gusting wind and a faint hiss of snow. Stepping in swells the music back.
+- **What's new:** a pill under the top-right buttons (title and hub) opens a short card of headline features. It pulses until you've read it for the current version.
+
+
+## 0.26 — a real doorway, party etiquette
+- **Exterior:** the wall has a real doorway cut through it, framed by stone jambs, an arch and a keystone standing proud of the brick. The beams and stone base stop at the door, and a warm entry room behind it means the door swings into the tavern instead of through the wall.
+- **Door animation:** the wait is capped at 1.6 s of wall-clock time (background tabs pause frames), and a screen change during it is respected.
+- **Marigold's prompts (one reusable dialog):**
+  - leaving the booth
+  - **racing solo or training while in a party:** "You'll leave your friends' table if you race alone." (hosts are told their table closes)
+  - **host hand-off:** if the host disappears (closes the browser), the new host gets "The table's yours now", with Keep the table or Close it; everyone else hears who's running the table
+- **Party panel:** has a Gorrak's counter link, and shops return to the party.
+- **Results:** bots that never made it home get a funny DNF once every human is done ("DNF · stopped for snacks"…).
+- **Marigold:** her fringe sits in front of the eye it covers, and her forearm rests on top of the booth's backrest.
+- **Phones:** no accidental text selection, long-press menus, tap highlights or double-tap zoom.
+
+
+## 0.27 — Time Trial
+- A **Grand Prix | Time Trial** toggle on the course screen.
+- **Time Trial:** just you, no Fate dice, one Haste in your pocket.
+- **Ghosts:** your best run per course is recorded at about 10 Hz (progress, lane, height, heading and Fey Path state) and replayed as a translucent ghost of the rider you used, with a live "vs ghost ±s" readout.
+- **Medals:** Gerald's medal targets per course are Bronze, Silver, Gold and Gerald's Time (derived from course length).
+  - The first time you earn each medal pays coins (15 / 30 / 60 / 120); jumping straight to a higher medal pays the lower ones too.
+  - Results list each medal's target and whether you earned it.
+- **Robustness:**
+  - Concurrent loads of the same course are de-duplicated, so the loading card can't get stuck.
+  - Every audio call at screen changes and race starts is guarded, so sound can never block play.
+  - The synthesized pluck skips any note that would produce a non-finite pitch or rate.
+- **SUBMISSION.md:** pitch, how to play, multiplayer steps, features and credits for the challenge entry.
+
+
+## 0.28 — the band, tricks and tavern touches
+- **Music pass (from "MIDI" toward a band):**
+  - The synthesized snare, hi-hats, shakers and crash are removed.
+  - Races get a soft kick on 1 and 3, a recorded taiko backbeat on 2 and 4, timpani hits on new sections and timpani rolls into them. The menus are drumless.
+  - Melodies rest on the last bar of each 4-bar phrase.
+  - Guitar and harp strum the chord on the downbeat, then pick eighths instead of 16ths.
+  - Bass holds roots (and fifths in races) instead of riffing.
+  - Measured result: high-frequency hiss is down 35–60% on race tracks.
+- **Tricks:** off a ramp, riders do a full barrel roll, front flip or 360 spin (eased to finish before landing), and bots trick too. The HUD names your trick.
+- **Marigold:** her fringe sweeps over one eye only, and her arm rests lower on the booth.
+- **Tavern:**
+  - The Biller High Life neon moves above the bottle shelves, as tubes only with no backing.
+  - New "Bores Banquet" tin sign on the back wall, plus stubby bottles on the bar.
+- **Layout:**
+  - The hub menu fits short laptop screens (it scrolls instead of hiding behind the taskbar).
+  - The duplicate "Step outside" is removed.
+  - The What's new pill moves to top center.
+  - A broad mobile shrink pass covers panels, the rider card, the top bar and the course-screen controls.
+- **Fixes:** the tavern bottle construction (a mesh position can't be reassigned in three.js); preview renders for the course-select tune.
+
+
+## 0.29 — a fresh soundtrack, a living tavern
+- **New soundtrack:** every tune is rewritten with a new songwriter-style composer (`compose2`).
+  - Each melody is a singable two-bar motif with long notes and chord tones on strong beats, an answer that holds into a breath bar, the motif restated on the new chord, then a cadence home.
+  - New progressions and names for all six courses, the tavern ("A Warm Hearth") and the Map Room.
+  - Races sit at 126–144 BPM: upbeat but unhurried.
+  - Each place keeps its band.
+- **Tavern ambience:** recorded tracks (Pixabay, credited in `src/audio/ambience/CREDITS.txt`).
+  - a fire-and-chores bed at 0.42, plus a quieter crowd of laughter and clinks at 0.15
+  - each crossfaded into itself every loop (3 s overlap) so there's no seam
+  - heard faintly outside, silent in races; it replaces the synthetic crackle
+- **Front door:**
+  - The rounded top is a proper extruded half-disc sitting exactly on the door, under a stone arch matched to it.
+  - The entry's side walls now sit inside the opening (no z-fighting with the wall), and the snow stops at the building with a wooden floor in the entry.
+  - A warm light wash plays as you step through.
+- **Lounge mode:** ☕ beside the roster hides the menus and frames the whole room; ✕ returns.
+
+
+## 0.30 — softer leads, clean landings, louder tavern
+- **Instruments:**
+  - The violin and fiddle leads (sharp attacks, they read as harsh and jumpy) are replaced by FluidR3 **clarinet** (tavern, Map Room, Skyfall and Sunscar B sections) and **recorder** (Lanternwood lead). About 400 KB of samples.
+- **Tricks always land upright:** progress is measured against the real time left until touchdown (from height, vertical speed and gravity 24, or 12 for Pip's glide). The simulation shows exactly 360° at touchdown for every jump.
+- **Ambience:** raised to 0.95 for the fire bed and 0.40 for the crowd.
+- **Music volume:** defaults to 25% for new players. Anyone still on the old 60% default is moved down once.
+- **Marigold's voice:** her own, a softer triangle-wave babble, higher, with lazy syllables and a sassy downward drop at the end of each line.
+- **Signs:** the Biller neon is a little higher, and Bores Banquet hangs beside it on the left (it was hidden behind the fireplace).
+
+
+## 0.31 — real music by Ivan Duch
+- **Recorded tracks** (`src/audio/music`, credits in `CREDITS.txt` and Settings: "Music by Ivan Duch · ivanduch.com"):
+  - "The Crazy Squirrel Tavern" (Dragon Tales 1) plays in the tavern, and muffled through the wall on the title screen.
+  - "Discovery" (a 3-minute excerpt, faded out) and "Aegir" (Northlanders) alternate in the Map Room.
+  - Races keep the composed score, which follows the course and speeds up on the final lap.
+- **Size:** about 5.9 MB in total, down from 35 MB (re-encoded at 112–128 kbps with the embedded album art stripped).
+- **Streaming:** tracks stream through `HTMLAudioElement` → `MediaElementSource` → the music bus, never fully decoded into memory (a decoded 3-minute track is about 60 MB of RAM). Volume, the wall muffle and fades all apply.
+- **Playback behavior:**
+  - The generated score covers until a recording is actually playing, then steps aside while the ambience continues.
+  - The music falls back to the generated score if a file can't load.
+  - A retry on `canplay` plus a 1.5 s watchdog nudges any stream that stalls at 0:00.
+- **Verified in isolation:** tavern → Map Room → race → tavern plays the right track each time, silences the generated score while it plays, and restores it in races.
+
+
+## 0.32 — race music
+- **One recorded song per course,** made with Suno (`RACE_TRACKS` in `audio.js`, credits in `src/audio/music/CREDITS.txt` and Settings):
+  - Lanternwood: "Lanternwood Circuit" (weighted 2:1) or its alternate take
+  - Skyfall: "Leaping Above Ruins"
+  - Cinder Crown: "Forge of Speed"
+  - Frostveil: "Magical Drift"
+  - Glimmerglen: "Untitled"
+  - Sunscar: "Deschase"
+- **One song per race:** it's picked once and kept, looping if the race runs long.
+- **No double downloads:** race starts debounce two back-to-back requests (mode change, then `newRace`), so 7 races fetch exactly 7 files.
+- **Final lap:** the song speeds up to 1.06× with pitch preserved.
+- **Pause:** pausing pauses the song.
+- **Preparation:** embedded album art stripped, 112 kbps, 0.3 s fade-in and 2.5 s fade-out so the loop is smooth. About 2–3 MB per song, and only the current race's song downloads.
+- **Fallback:** the composed score remains the fallback if a song can't load.
+
+
+## 0.33 — clean music handoffs, gentler ride sounds
+- **No old-music pop-ins:**
+  - While a recording loads, the composed score stays silent; it only covers if the song fails or takes more than 6 s.
+  - A pending race song also holds it back during the 80 ms pick window.
+  - Measured result: zero composed notes on entering the tavern, the Map Room, race start, or the return to the tavern.
+- **Menu songs resume:** the tavern and Map Room songs stay loaded and paused between visits, so returning picks up exactly where they left off. The tavern song is also warmed into the browser cache while the title screen is up.
+- **Ambience:** silent in the Map Room (and in races), and about 20% quieter in the tavern (fire 0.78, crowd 0.32).
+- **Ride sound:**
+  - Wind is about 3× quieter, and the hum about 4× quieter with its filter capped near 1 kHz (no buzz on boosts).
+  - Each of the 20 mounts has its own mix: wind amount and tone, plus hum amount, pitch and brightness (`MOUNT_SOUND`).
+
+
+## 0.34 — tricks fixed for real, wider Fey Paths, honest bot times
+- **Tricks:**
+  - Each frame now resets every rotation axis. Pitch was never reset, so a front flip or spin left riders (bots too) tilted half into the ground for the rest of the race.
+  - Landing clears the trick state (`trickShown`, `trickAir`, `rampLaunch`), so ordinary hops after a ramp no longer count as tricks.
+  - Verified in simulation.
+- **Fey Paths:**
+  - 4.6 m half-width (from 3.4) and ±3.9 m steering (from ±2.7).
+  - Lanterns stand on the path edge instead of floating 0.9 m beyond it, and there are a third fewer of them.
+  - The ground is flattened under every path.
+- **Offline results:** when you finish, the bots are fast-forwarded for up to 15 s of race time, so close bots post real times and only bots 15 s or more behind get a (joke) DNF. Covered by a new test.
+- **Marigold:**
+  - Her voice is audible: a sawtooth source like the others, keeping her pitch, pace and sassy drop.
+  - Her elbow rests on the booth with her hand in front of her.
+  - The lip and brow rings are turned to pass through.
+  - A fuller crown and a higher back fall of hair (no bald top).
+- **Audio:** the Map Room song fades out in 0.25 s as a race starts.
+
+
+## 0.35 — Fey Path handling, map notes, hub scroll
+- **Fey Paths:**
+  - The sideways "centrifugal" push used the *main road's* curvature even while you were on a Fey Path, shoving riders toward one side; it's now off on paths.
+  - Lateral slide (including drifts) counts at 60% there, with a gentle re-centering.
+  - Measured: about 1 m of hands-off drift across a whole path on Lanternwood and Skyfall, with full reach to the edges when you steer for it.
+- **Map Notes:**
+  - Press N in a race, or tap 📍 Mark this spot in the pause menu, and type a note.
+  - Each note records the course, lap, distance and percentage, section, lane (or Fey Path progress and offset), speed and whether you're airborne.
+  - Settings → "Copy map notes" puts them all on the clipboard to paste into a chat.
+- **Hub menu:** the slim gold scrollbar now matches the other panels, touch scrolling works on phones, and the scroll area is sized correctly for the 78% phone zoom.
+
+
+## 0.36 — a fuller Lucky Lum
+- **The bar** runs from near the fireplace to the right wall: 9.2 m, with extended back shelves and 26 bottles.
+- **Bottles and mugs:** the Bores bottles sit on the counter (they had been placed 2 m in front of it), and mugs and bottles are sprinkled across the tables, stools and bar.
+- **Signs:**
+  - The low rafter in front of the bar signs is removed, and its wisp now chats on the table beside the other one.
+  - Bores Banquet is wider with its tagline fitted, and moves up clear of the bottles.
+  - New: Gerald's Odds chalkboard to its left, and a WANTED poster ("whoever ate the dice") on the far-left wall.
+- **Walls:** an antler rack, a shelf of tankards and crossed oars dress the left wall. The course posters on the right wall trace each course's real route, with a start dot.
+- **Foreground tables:** two, with stools and mugs, frame the lounge view and stay outside the hub and results cameras.
+- **Map Notes are developer-only:** they're enabled per device with `?mapnotes=on` (remembered), disabled with `?mapnotes=off`, and hidden and inert for everyone else (covered by a test).
+
+
+## 0.37 — playtest fixes (online DNF, Fey Paths, minimap, try-on)
+- **Online:**
+  - Every race message (`s`, `fx`, `rod`, `missile`) is tagged with the race number, and messages from another race are ignored. A peer's stale "finished" state from the last race used to start the next race's 15 s DNF clock immediately.
+  - The DNF clock also resets at every race start.
+- **Fey Paths:**
+  - A 28 m entry window (was 13 m), anywhere on that half of the road (was within about 1 m of the edge), opened by normal speed (≥20) or a boost or drift.
+  - No more sideways shove at the gate.
+  - Gerald calls each one out about 150 m ahead, naming the side.
+- **Obstacles:** break on contact and respawn about 18 s later at a random spot at least 70 m from every rider, with a pop-in. Bots ignore broken ones.
+- **Unstick:** a rider pinned on a road edge, nearly stopped while driving, for 0.8 s is eased back onto the road (the Sunscar wall report).
+- **Minimap:** the route is drawn from the race's own course at every race start (online races used to show the last-browsed course), and dots use the race's course.
+- **Booth:** every booth wisp is re-added if it went missing, so seats never sit empty.
+- **Menus:**
+  - The hub menu always opens scrolled to the top.
+  - Profile, Settings and Rules opened from a party return to the booth.
+- **Gorrak's counter:** try before you buy. The first tap previews the item on your rider; the "Buy for ◉ N" button (or a second tap) confirms. Leaving takes it off.
+- **Rules:** a "Reading a character sheet" section (DEX, STR, CON, ARC, traits) and the Fey Path rule.

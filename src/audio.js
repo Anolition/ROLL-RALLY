@@ -13,6 +13,7 @@ const MODES = {
   lydian: [0, 2, 4, 6, 7, 9, 11],
   mixolydian: [0, 2, 4, 5, 7, 9, 10],
   harmonic: [0, 2, 3, 5, 7, 8, 11],
+  phrygianDom: [0, 1, 4, 5, 7, 8, 10],
 };
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const hzMidi = (f) => Math.round(69 + 12 * Math.log2(f / 440));
@@ -60,6 +61,22 @@ export const TRACKS = {
     ambience: "wind",
   },
 };
+TRACKS.glimmer = {
+  name: "Moonpetal Waltz", bpm: 150, key: 64, mode: "ionian", seed: 71, swing: 0.06, feel: "glide",
+  progA: [0, 4, 5, 3, 0, 4, 3, 4], progB: [5, 3, 0, 4, 5, 3, 1, 4],
+  lead: "celesta", lead2: "flute", leadOct: 12, arp: "harp", arpOct: 0, arpRate: 1, arpPattern: [0, 2, 4, 2, 3, 2, 1, 2],
+  pad: "strings", choir: true, bass: "soft", bassPattern: [[0, 0, 4], [6, 2, 2], [8, 0, 4], [14, 1, 2]],
+  drums: { kick: "x.......x.......", snare: "....o.......o...", hat: "-o-o-o-o-o-o-o-o", sleigh: "o...o...o...o..." },
+  ambience: "fey",
+};
+TRACKS.dune = {
+  name: "Sands of the Sun King", bpm: 162, key: 64, mode: "phrygianDom", seed: 89, swing: 0, feel: "drive",
+  progA: [0, 1, 0, 1, 6, 5, 1, 0], progB: [3, 3, 6, 6, 5, 5, 1, 0],
+  lead: "flute", lead2: "fiddle", leadOct: 12, arp: "lute", arpOct: 0, arpRate: 2, arpPattern: [0, 1, 0, 2, 0, 1, 3, 1],
+  pad: "drone", bass: "drive", bassPattern: [[0, 0, 2], [3, 0, 1], [4, 2, 2], [6, 0, 2], [8, 0, 2], [11, 1, 1], [12, 2, 2], [14, 0, 2]],
+  drums: { kick: "x.....x.x.......", snare: "....x.......x...", taiko: "x..o..o.x..o..o.", tamb: "..o...o...o...o.", clap: "....o.......o..o" },
+  ambience: "desert",
+};
 for (const t of Object.values(TRACKS)) t.root = midiHz(t.key - 12);
 
 const MENU_TRACK = {
@@ -68,6 +85,55 @@ const MENU_TRACK = {
   lead: "flute", lead2: "fiddle", leadOct: 0, arp: "lute", arpOct: -12, arpRate: 2, arpPattern: [0, 2, 1, 2, 3, 2, 1, 2],
   pad: "drone", bass: "pluck", bassPattern: [[0, 0, 6], [8, 2, 6]],
   drums: { bodhran: "o..-..o.o..-..o.", tamb: "....o.......o..." },
+};
+
+const SELECT_TRACK = {
+  name: "The Map Room", bpm: 120, key: 65, mode: "ionian", seed: 33, swing: 0.04, feel: "glide",
+  progA: [0, 3, 4, 0, 5, 3, 1, 4], progB: [5, 3, 0, 4, 5, 3, 4, 4],
+  lead: "flute", lead2: "fiddle", leadOct: 12, arp: "harp", arpOct: 0, arpRate: 2, arpPattern: [0, 2, 4, 2, 5, 4, 2, 1],
+  pad: "strings", choir: true, bass: "soft", bassPattern: [[0, 0, 4], [6, 2, 2], [8, 0, 4], [12, 1, 4]],
+  drums: { kick: "x.......x.......", tamb: "....o.......o...", hat: "--o---o---o---o-" },
+};
+
+// ---- 0.29: a fresh soundtrack — new tunes, progressions and calmer tempos; each place keeps its band ----
+Object.assign(TRACKS.wildwood, { name: "Lantern Hollow", bpm: 138, seed: 101, progA: [0, 6, 3, 4, 0, 6, 4, 4], progB: [3, 4, 0, 5, 3, 4, 6, 4] });
+Object.assign(TRACKS.sky, { name: "Above the Cloud Sea", bpm: 126, seed: 117, progA: [0, 1, 5, 4, 0, 1, 3, 4], progB: [5, 4, 3, 1, 5, 4, 1, 4], arpRate: 2 });
+Object.assign(TRACKS.ember, { name: "Embers Under Iron", bpm: 144, seed: 131, progA: [0, 5, 3, 4, 0, 5, 6, 4], progB: [3, 0, 5, 4, 3, 0, 4, 4] });
+Object.assign(TRACKS.frost, { name: "Hush of the Mirror Lake", bpm: 126, seed: 149, progA: [0, 5, 3, 6, 0, 5, 3, 4], progB: [5, 6, 0, 3, 5, 6, 4, 4] });
+Object.assign(TRACKS.glimmer, { name: "Lantern-Moth Lullaby", bpm: 126, seed: 163, progA: [0, 3, 1, 4, 0, 3, 5, 4], progB: [3, 4, 5, 3, 1, 4, 0, 4] });
+Object.assign(TRACKS.dune, { name: "Caravan of the Sun King", bpm: 132, seed: 179, progA: [0, 1, 0, 6, 0, 1, 6, 0], progB: [3, 2, 1, 0, 3, 2, 1, 1] });
+Object.assign(MENU_TRACK, { name: "A Warm Hearth", bpm: 92, seed: 191, progA: [0, 3, 4, 0, 5, 3, 4, 4], progB: [3, 4, 0, 5, 3, 4, 4, 0] });
+Object.assign(SELECT_TRACK, { seed: 211, bpm: 108 });
+
+// Recorded music (Ivan Duch · ivanduch.com): streamed through the music bus, so volume, the wall muffle and fades all apply.
+// Races keep the generated score (it follows the course and speeds up on the final lap).
+export const RECORDED = {
+  menu: ["dragon-tales-crazy-squirrel-tavern"],                 // "The Crazy Squirrel Tavern" (Dragon Tales 1) — tavern & title screen
+  select: ["northlanders-discovery", "northlanders-aegir"],      // "Discovery" & "Aegir" (Northlanders) — the Map Room
+};
+// Race music (made with Suno): one song per course, picked once per race and kept for the whole race.
+// [file, weight] — Lanternwood has two and favours "Lanternwood Circuit" about 2 races in 3.
+export const RACE_TRACKS = {
+  wildwood: [["race-wildwood-lanternwood-circuit", 2], ["race-wildwood-lanternwood-circuit-alt", 1]],
+  sky: [["race-sky-leaping-above-ruins", 1]],
+  ember: [["race-ember-forge-of-speed", 1]],
+  frost: [["race-frost-magical-drift", 1]],
+  glimmer: [["race-glimmer-untitled", 1]],
+  dune: [["race-dune-deschase", 1]],
+};
+const REC_LEVEL = 0.5; // mastered recordings run hotter than the generated score
+
+// Per-mount ride sound: wind amount/tone and engine-hum amount/pitch/brightness (all multipliers on a quiet base).
+const MOUNT_SOUND = {
+  shield: {}, skillet: { wind: 0.8, pitch: 0.8 }, egg: { wind: 0.7, hum: 0.9, pitch: 0.9 },
+  broom: { wind: 1.3, windHz: 1.5, hum: 0.4, pitch: 1.3, bright: 1.2 }, surfshield: { wind: 1.4, windHz: 0.7, hum: 0.5 },
+  carpet: { wind: 1.1, windHz: 1.2, hum: 0.4, pitch: 1.1 }, spellbook: { wind: 0.7, windHz: 1.8, hum: 0.8, pitch: 1.6 },
+  cauldron: { wind: 0.6, windHz: 0.6, hum: 1.2, pitch: 0.6, bright: 0.7 }, teacup: { wind: 0.7, windHz: 1.6, hum: 0.7, pitch: 1.8, bright: 1.3 },
+  shell: { wind: 1.2, windHz: 0.6, hum: 0.5 }, cloud: { wind: 1.4, windHz: 0.9, hum: 0.3 },
+  minecart: { wind: 0.6, windHz: 0.5, hum: 1.3, pitch: 0.5, bright: 0.6 }, sled: { wind: 1.2, windHz: 1.7, hum: 0.4 },
+  coil: { wind: 0.7, hum: 1.2, pitch: 1.4, bright: 1.4 }, leaf: { wind: 1.2, windHz: 1.1, hum: 0.3 }, moon: { wind: 0.8, hum: 0.9, pitch: 1.2 },
+  kart: { wind: 0.7, windHz: 0.6, hum: 1.1, pitch: 0.7, bright: 0.8 }, moth: { wind: 1, windHz: 2, hum: 0.3, pitch: 1.6 },
+  bubble: { wind: 0.8, windHz: 1.3, hum: 0.6, pitch: 1.4 }, hoard: { wind: 0.6, windHz: 0.6, hum: 1, pitch: 0.6 },
 };
 
 // Spell sound designs. Tones are the pitch material each design uses.
@@ -81,6 +147,27 @@ export const SPELL_TONES = {
   "Critical Surge": [523, 659, 784, 1047], Ward: [349, 440, 523], Blink: [880, 1320, 1760],
   Enlarge: [196, 247, 294], Reduce: [1047, 784, 659], "Immovable Rod": [147, 220], Grease: [262, 196, 131],
   "Wild Magic": [277, 415, 622, 932],
+};
+// Recorded instruments (FluidR3_GM, CC BY 3.0 — see audio/CREDITS.txt), sampled every half-octave.
+const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+export const SAMPLE_RANGES = {
+  fiddle: [60, 96], violin: [60, 96], flute: [60, 96], clarinet: [60, 96], recorder: [60, 96], accordion: [48, 84], acoustic_guitar_nylon: [36, 84], orchestral_harp: [48, 96], celesta: [60, 96],
+  string_ensemble_1: [36, 84], choir_aahs: [48, 84], french_horn: [48, 84], brass_section: [36, 84], cello: [36, 72], acoustic_bass: [24, 60],
+  pizzicato_strings: [36, 72], timpani: [36, 48], taiko_drum: [36, 48], glockenspiel: [72, 96],
+};
+// Per-instrument trims, set from rendered stem levels (lead ≈ −3 dB, bass/drums ≈ −5, arps ≈ −8, pads ≈ −10 under the mix).
+const SAMPLE_GAIN = { fiddle: 6.5, accordion: 5, celesta: 7.5, orchestral_harp: 14, cello: 8.5, pizzicato_strings: 3.4, acoustic_bass: 2.5, string_ensemble_1: 5.5, choir_aahs: 5, taiko_drum: 1.8, timpani: 3, glockenspiel: 3, french_horn: 5 };
+const PLUCKED = new Set(["acoustic_guitar_nylon", "orchestral_harp", "celesta", "pizzicato_strings", "timpani", "taiko_drum", "glockenspiel", "acoustic_bass"]);
+// Which recorded instrument plays each part of each song.
+export const BANDS = {
+  menu: { lead: "accordion", lead2: "clarinet", arp: "acoustic_guitar_nylon", drone: "cello", bass: "acoustic_bass" },
+  select: { lead: "flute", lead2: "clarinet", arp: "orchestral_harp", pad: "string_ensemble_1", choir: "choir_aahs", bass: "pizzicato_strings", bells: "glockenspiel" },
+  wildwood: { lead: "recorder", lead2: "flute", arp: "acoustic_guitar_nylon", pad: "string_ensemble_1", drone: "cello", bass: "acoustic_bass", bells: "glockenspiel" },
+  sky: { lead: "flute", lead2: "clarinet", arp: "orchestral_harp", pad: "string_ensemble_1", choir: "choir_aahs", bass: "pizzicato_strings", bells: "glockenspiel" },
+  ember: { lead: "cello", lead2: "french_horn", arp: "pizzicato_strings", pad: "brass_section", choir: "choir_aahs", drone: "cello", bass: "acoustic_bass", taiko: "taiko_drum", boom: "timpani" },
+  frost: { lead: "celesta", lead2: "flute", arp: "orchestral_harp", pad: "string_ensemble_1", choir: "choir_aahs", bass: "acoustic_bass", bells: "glockenspiel" },
+  glimmer: { lead: "celesta", lead2: "flute", arp: "orchestral_harp", pad: "string_ensemble_1", choir: "choir_aahs", bass: "pizzicato_strings", bells: "glockenspiel" },
+  dune: { lead: "flute", lead2: "clarinet", arp: "acoustic_guitar_nylon", drone: "cello", bass: "acoustic_bass", taiko: "taiko_drum", boom: "timpani" },
 };
 const ELEMENT_HUM = { fire: 92, water: 78, wind: 104, earth: 64, ice: 98, storm: 86, nature: 82, shadow: 70 };
 
@@ -133,6 +220,38 @@ function compose(t, prog, seed) {
   return map;
 }
 
+// Songwriter-style melodies: a singable two-bar motif (long notes, chord tones on strong beats, mostly steps),
+// an answer that holds a long note into the breath bar, the motif again on the new chord with a varied ending,
+// and a cadence that comes home to the root. Bars 3 and 7 are left as breaths.
+const MOTIFS = {
+  reel: [[[0, 4], [4, 2], [6, 2], [8, 4], [12, 4]], [[0, 2], [2, 2], [4, 4], [8, 6], [14, 2]], [[0, 6], [6, 2], [8, 8]]],
+  soar: [[[0, 8], [8, 4], [12, 4]], [[0, 4], [4, 4], [8, 8]], [[0, 6], [6, 2], [8, 6], [14, 2]]],
+  drive: [[[0, 3], [3, 3], [6, 2], [8, 4], [12, 4]], [[0, 2], [2, 2], [4, 4], [8, 4], [12, 4]], [[0, 4], [4, 4], [8, 3], [11, 3], [14, 2]]],
+  glide: [[[0, 6], [6, 2], [8, 8]], [[0, 4], [4, 4], [8, 4], [12, 4]], [[0, 8], [8, 8]]],
+  tavern: [[[0, 4], [4, 2], [6, 2], [8, 8]], [[0, 6], [6, 2], [8, 4], [12, 4]], [[0, 4], [4, 4], [8, 8]]],
+};
+function compose2(t, prog, seed) {
+  const r = rng(seed), pal = MOTIFS[t.feel] || MOTIFS.glide, pick = () => pal[Math.floor(r() * pal.length)];
+  const clamp = (v) => Math.max(0, Math.min(11, v));
+  const near = (cur, deg) => { let best = 7, bd = 99; for (const c of [deg, deg + 2, deg + 4]) for (const o of [-7, 0, 7, 14]) { const v = c + o; if (v >= 0 && v <= 11 && Math.abs(v - cur) < bd) { bd = Math.abs(v - cur); best = v; } } return best; };
+  const notes = [];
+  let cur = near(5 + Math.floor(r() * 3), prog[0]);
+  const motifBar = (b, rhythm) => rhythm.map(([s, l], i) => {
+    if (i === 0 || s === 8) cur = near(cur + (r() < 0.5 ? 1 : -1), prog[b]);
+    else { const step = r() < 0.75 ? 1 : 2; cur = clamp(cur + (r() < 0.5 ? step : -step)); }
+    return { s: b * 16 + s, d: cur, l };
+  });
+  const motif = [...motifBar(0, pick()), ...motifBar(1, pick())];
+  notes.push(...motif);
+  cur = near(cur - 1, prog[2]);
+  notes.push({ s: 32, d: cur, l: 4 }, { s: 36, d: near(cur + (r() < 0.5 ? 1 : -1), prog[2]), l: 12 });
+  const shift = near(motif[0].d, prog[4]) - motif[0].d;
+  motif.forEach((n, i) => { const b = Math.floor(n.s / 16) + 4, last = i === motif.length - 1; notes.push({ s: n.s + 64, d: clamp(last ? near(n.d + shift + 1, prog[b]) : n.d + shift), l: n.l }); });
+  const root = [((prog[6] % 7) + 7) % 7, (((prog[6] % 7) + 7) % 7) + 7].reduce((b, v) => (Math.abs(v - cur) < Math.abs(b - cur) ? v : b));
+  notes.push({ s: 96, d: near(root + 2, prog[6]), l: 4 }, { s: 100, d: near(root + 1, prog[6]), l: 4 }, { s: 104, d: root, l: 8 });
+  const map = new Map(); for (const n of notes) map.set(n.s, n); return map;
+}
+
 export class RallyAudio {
   constructor(settings) {
     this.settings = settings;
@@ -155,7 +274,7 @@ export class RallyAudio {
       const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
       if (!AC) return false;
       try {
-        this.init(new AC({ latencyHint: "interactive" }));
+        this.init(new AC({ latencyHint: "playback" })); // larger buffers: no dropouts or dragging tempo on phones
         this.timer = setInterval(() => this.schedule(), 50);
       } catch (error) {
         this.context = null;
@@ -163,8 +282,14 @@ export class RallyAudio {
         return false;
       }
     }
+    if (!this.unlockBound) {
+      this.unlockBound = true;
+      // Phones can interrupt or suspend audio mid-race (calls, overload, backgrounding): resume on the next touch.
+      for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { if (this.context && this.context.state !== "running" && !document.hidden) this.context.resume(); }, { passive: true });
+    }
     try {
       await this.context.resume();
+      this.playRecorded();
       this.ready = this.context.state === "running";
       return this.ready;
     } catch {
@@ -175,7 +300,7 @@ export class RallyAudio {
     this.context = c;
     const sr = c.sampleRate;
     // White noise, two seconds, shared by drums, wind and FX.
-    this.noise = c.createBuffer(1, sr * 2, sr);
+    this.noise = c.createBuffer(1, Math.max(1, Math.floor(sr * 2) || 1), sr);
     const nd = this.noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
 
@@ -191,13 +316,14 @@ export class RallyAudio {
     // Buses
     this.music = c.createGain();
     this.musicTone = this.filter("lowpass", 20000, 0.7); // muffles music while paused
-    this.music.connect(this.musicTone).connect(this.masterIn);
+    this.wall = c.createGain(); // outside the tavern the band is heard through the wall
+    this.music.connect(this.musicTone).connect(this.wall).connect(this.masterIn);
     this.fx = c.createGain();
     this.fx.connect(this.masterIn);
 
     // Hall reverb with pre-delay and a damped tail.
     this.reverb = c.createConvolver();
-    this.reverb.buffer = this.makeImpulse(2.6);
+    this.reverb.buffer = this.makeImpulse(2.2);
     const pre = c.createDelay(0.1); pre.delayTime.value = 0.018;
     this.reverbIn = c.createGain();
     this.reverbIn.connect(pre).connect(this.reverb);
@@ -234,19 +360,21 @@ export class RallyAudio {
     };
     this.ch = {
       // Levels balanced from rendered stems (see tests/audio notes in README).
-      lead: ch(1.25, 0.04, 0.28, 0.16), lead2: ch(0.75, -0.22, 0.35, 0.1),
+      lead: ch(1.25, 0.04, 0.38, 0.14), lead2: ch(0.75, -0.22, 0.45, 0.1),
       arpL: ch(1.3, -0.32, 0.3, 0, this.padBus), arpR: ch(1.3, 0.32, 0.3, 0, this.padBus),
-      pad: ch(0.9, 0, 0.5, 0, this.padBus), choir: ch(0.55, 0, 0.6, 0, this.padBus), drone: ch(0.8, 0, 0.25, 0, this.padBus),
-      bass: ch(0.95, 0, 0.04), kick: ch(1.5, 0, 0.05), snare: ch(1.25, 0.04, 0.22), hat: ch(0.6, 0.28, 0.08),
+      pad: ch(0.9, 0, 0.62, 0, this.padBus), choir: ch(0.55, 0, 0.7, 0, this.padBus), drone: ch(0.8, 0, 0.35, 0, this.padBus),
+      bass: ch(0.95, 0, 0.06), kick: ch(1.4, 0, 0.05), snare: ch(1.1, 0.04, 0.26), hat: ch(0.45, 0.28, 0.1),
       perc: ch(1.0, -0.26, 0.18), bells: ch(0.6, 0.18, 0.45), cym: ch(0.45, -0.1, 0.3),
     };
     this.distCurve = (() => { const n = 1024, a = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; a[i] = Math.tanh(x * 2.6) / Math.tanh(2.6); } return a; })();
     this.buildRaceLayer();
+    this.buildWindLayer();
     this.apply();
+    this.loadBand("menu");
     this.next = c.currentTime + 0.1;
   }
   makeImpulse(seconds) {
-    const c = this.context, sr = c.sampleRate, len = Math.round(sr * seconds), buf = c.createBuffer(2, len, sr);
+    const c = this.context, sr = c.sampleRate, len = Math.round(sr * seconds), buf = c.createBuffer(2, Math.max(1, Math.floor(len) || 1), sr);
     for (let chn = 0; chn < 2; chn++) {
       const d = buf.getChannelData(chn);
       let y = 0;
@@ -267,6 +395,51 @@ export class RallyAudio {
     const t = this.context.currentTime;
     this.music.gain.setTargetAtTime(this.musicLevel(), t, 0.08);
     this.fx.gain.setTargetAtTime((this.settings.sfx / 100) * 0.62, t, 0.05);
+  }
+
+  // ---------- recorded instruments ----------
+  loadBand(id) {
+    const band = BANDS[id];
+    if (!band || !this.context) return Promise.resolve();
+    const extra = id === "menu" || id === "select" ? [] : ["taiko_drum", "timpani"]; // every race band gets recorded drums
+    return Promise.all([...new Set([...Object.values(band), ...extra])].map((inst) => this.loadInstrument(inst)));
+  }
+  loadInstrument(inst) {
+    this.samples ||= {};
+    this.loading ||= {};
+    if (this.loading[inst]) return this.loading[inst];
+    const [lo, hi] = SAMPLE_RANGES[inst], set = new Map(), jobs = [];
+    for (let m = lo; m <= hi; m += 6) {
+      const name = NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+      jobs.push(fetch(`${this.sampleBase || "audio/"}${inst}/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then((buf) => this.context.decodeAudioData(buf)).then((b) => set.set(m, b)).catch(() => {}));
+    }
+    return (this.loading[inst] = Promise.all(jobs).then(() => { if (set.size) this.samples[inst] = set; }));
+  }
+  has(inst) { return !!inst && !!this.samples?.[inst]; }
+  // Plays a recorded note; returns false if that instrument isn't loaded (callers then fall back to synthesis).
+  sample(inst, midi, at, dur, v, dest, opts = {}) {
+    const set = this.samples?.[inst];
+    if (!set || !Number.isFinite(midi) || !Number.isFinite(at)) return false;
+    const [lo, hi] = SAMPLE_RANGES[inst];
+    while (midi > hi + 3) midi -= 12;
+    while (midi < lo - 3) midi += 12;
+    let best = null, bd = 99;
+    for (const [m, b] of set) { const d = Math.abs(m - midi); if (d < bd) { bd = d; best = [m, b]; } }
+    const c = this.context, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = best[1];
+    src.playbackRate.value = Math.pow(2, (midi - best[0]) / 12);
+    const len = best[1].duration / src.playbackRate.value, plucked = PLUCKED.has(inst);
+    const end = Math.min(at + len, plucked ? at + Math.max(dur * 1.6, opts.ring || 1.1) : at + dur + (opts.release ?? 0.22));
+    const attack = opts.attack ?? (plucked ? 0.004 : inst.includes("string") || inst.includes("choir") ? 0.09 : 0.03);
+    v *= SAMPLE_GAIN[inst] ?? 4.5; // the soundfont is mastered quietly; bring it up to the synth kit's level
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(v, at + attack);
+    g.gain.setValueAtTime(v, Math.max(at + attack, end - (plucked ? 0.25 : 0.18)));
+    g.gain.linearRampToValueAtTime(0.0001, end);
+    src.connect(g).connect(dest);
+    src.start(at); src.stop(end + 0.02);
+    return true;
   }
 
   // ---------- low-level voices ----------
@@ -337,7 +510,7 @@ export class RallyAudio {
     const key = midi * 10 + (bright ? 1 : 0);
     if (this.ks.has(key)) return this.ks.get(key);
     const c = this.context, sr = c.sampleRate, f = midiHz(midi), N = Math.max(2, Math.floor(sr / f));
-    const len = Math.round(sr * Math.min(2.4, 0.6 + 260 / f)), buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    const len = Math.round(sr * Math.min(2.4, 0.6 + 260 / f)), buf = c.createBuffer(1, Math.max(1, Math.floor(len) || 1), sr), d = buf.getChannelData(0);
     let last = 0;
     for (let i = 0; i < N; i++) { const x = Math.random() * 2 - 1; last += (bright ? 0.75 : 0.45) * (x - last); d[i] = last; }
     let mean = 0;
@@ -353,7 +526,10 @@ export class RallyAudio {
     return out;
   }
   pluck(midi, at, v, dest, bright = false, cut = 5200) {
-    const c = this.context, { buf, rate } = this.ksBuffer(Math.round(midi), bright), s = c.createBufferSource(), g = c.createGain();
+    if (!Number.isFinite(midi) || !Number.isFinite(at) || !Number.isFinite(v)) return; // never feed the graph a bad number
+    const c = this.context, { buf, rate } = this.ksBuffer(Math.round(midi), bright);
+    if (!Number.isFinite(rate) || rate <= 0) return;
+    const s = c.createBufferSource(), g = c.createGain();
     s.buffer = buf; s.playbackRate.value = rate;
     // Let notes ring ~1.2 s at most (plenty at racing tempos) so low plucks don't pile up.
     const ring = Math.min(buf.duration, 1.2);
@@ -440,11 +616,11 @@ export class RallyAudio {
   // ---------- song ----------
   song(id) {
     if (this.songs[id]) return this.songs[id];
-    const t = id === "menu" ? MENU_TRACK : TRACKS[id] || TRACKS.wildwood;
-    return (this.songs[id] = { t, A: compose(t, t.progA, t.seed), B: compose(t, t.progB, t.seed * 7 + 3), intro: id === "menu" ? 1 : 2 });
+    const t = id === "menu" ? MENU_TRACK : id === "select" ? SELECT_TRACK : TRACKS[id] || TRACKS.wildwood;
+    return (this.songs[id] = { t, A: compose2(t, t.progA, t.seed), B: compose2(t, t.progB, t.seed * 7 + 3), intro: id === "menu" || id === "select" ? 1 : 2 });
   }
   songId() {
-    return this.mode === "race" ? this.course : "menu";
+    return this.mode === "race" ? this.course : this.mode === "select" ? "select" : "menu";
   }
   bpmNow() {
     return this.song(this.songId()).t.bpm * (this.mode === "race" && this.finalLap ? 1.07 : 1);
@@ -453,7 +629,7 @@ export class RallyAudio {
     const c = this.context;
     if (!c || c.state !== "running") { if (c) this.next = c.currentTime + 0.1; return; }
     if (this.next < c.currentTime) this.next = c.currentTime + 0.03;
-    this.scheduleUntil(c.currentTime + 0.2);
+    this.scheduleUntil(c.currentTime + 0.45); // generous lookahead: frame hitches can't make the music stutter or drag
   }
   scheduleUntil(end) {
     while (this.next < end) {
@@ -463,68 +639,144 @@ export class RallyAudio {
       this.step++;
     }
   }
+  recKey() { return this.mode === "race" ? `race:${this.course}:${this.raceId || 0}` : this.mode; }
+  // live = a song is playing OR still loading (the composed score only covers if it failed or took over 6 s)
+  recLive() { if (this.recPending && this.mode === "race") return true; const r = this.rec; return !!r && r.key === this.recKey() && !r.failed && (r.playing || performance.now() - r.t0 < 6000); }
+  playRecorded() {
+    // races ask twice in a row (mode change, then newRace): wait a beat so only the final request downloads a song
+    if (this.mode === "race") { clearTimeout(this.recTimer); this.recPending = !!RACE_TRACKS[this.course]; this.recTimer = setTimeout(() => this.startRecorded(), 80); return; }
+    this.startRecorded();
+  }
+  startRecorded() {
+    this.recPending = false;
+    const c = this.context, key = this.recKey();
+    if (!c || typeof Audio === "undefined" || typeof c.createMediaElementSource !== "function") return;
+    if (this.rec && this.rec.key === key) return;
+    this.stopRecorded();
+    this.recPool ||= {};
+    const kept = this.recPool[key];
+    if (kept) { // the tavern / Map Room song was only paused: pick up right where it left off
+      clearTimeout(kept.stopTimer); this.rec = kept; kept.t0 = performance.now(); kept.failed = false;
+      kept.el.play().catch(() => {});
+      return;
+    }
+    let list = RECORDED[this.mode];
+    if (this.mode === "race") {
+      const opts = RACE_TRACKS[this.course];
+      if (!opts) return;
+      let roll = Math.random() * opts.reduce((n, [, w]) => n + w, 0), pick = opts[0][0];
+      for (const [file, w] of opts) { if ((roll -= w) < 0) { pick = file; break; } }
+      list = [pick]; // one song for the whole race
+    }
+    if (!list) return;
+    const el = new Audio(); el.preload = "auto"; el.crossOrigin = "anonymous";
+    const g = c.createGain(); g.gain.value = 0;
+    let node; try { node = c.createMediaElementSource(el); } catch { return; }
+    node.connect(g).connect(this.music);
+    const rec = (this.rec = { el, g, node, mode: this.mode, key, list, i: Math.floor(Math.random() * list.length), playing: false, t0: performance.now() });
+    if (this.mode !== "race") this.recPool[key] = rec; // keep menu songs around between visits
+    el.loop = list.length === 1;
+    const load = () => { el.src = `${this.sampleBase || "audio/"}music/${list[rec.i]}.mp3`; el.play().catch(() => {}); };
+    el.addEventListener("playing", () => {
+      if (this.rec !== rec) return;
+      rec.playing = true; // from here the generated score steps aside (the ambience keeps going)
+      const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(REC_LEVEL, t + 1.2);
+    });
+    el.addEventListener("ended", () => { if (this.rec === rec) { rec.i = (rec.i + 1) % list.length; load(); } }); // the Map Room alternates its two tracks
+    el.addEventListener("canplay", () => { if (this.rec === rec && !rec.playing) el.play().catch(() => {}); }); // a play() issued before data arrived can stall: retry
+    rec.watch = setInterval(() => { // watchdog: a loaded track frozen at 0:00 gets a nudge
+      if (this.rec !== rec) return clearInterval(rec.watch);
+      if (!rec.playing && el.readyState >= 3) { el.pause(); el.play().catch(() => {}); }
+    }, 1500);
+    el.addEventListener("error", () => { rec.playing = false; rec.failed = true; }); // couldn't load: the composed score takes over
+    load();
+  }
+  stopRecorded() {
+    const rec = this.rec; if (!rec) return;
+    this.rec = null;
+    const t = this.context.currentTime; rec.g.gain.cancelScheduledValues(t); rec.g.gain.setValueAtTime(rec.g.gain.value, t); rec.g.gain.linearRampToValueAtTime(0, t + 0.8);
+    rec.playing = false;
+    const keep = rec.mode !== "race"; // menu songs pause (and resume later); race songs are one-offs
+    if (!keep) clearInterval(rec.watch);
+    if (this.mode === "race") { rec.g.gain.cancelScheduledValues(t); rec.g.gain.setValueAtTime(rec.g.gain.value, t); rec.g.gain.linearRampToValueAtTime(0, t + 0.25); } // into a race: get out of the way fast
+    rec.stopTimer = setTimeout(() => { try { rec.el.pause(); if (!keep) { rec.el.removeAttribute("src"); rec.el.load(); rec.node.disconnect(); } } catch { /* already gone */ } }, 900);
+  }
   playStep(n, at) {
     const racing = this.mode === "race", song = this.song(this.songId()), t = song.t, ch = this.ch;
+    if (this.recLive()) { if (!racing) this.tavernStep(at); return; } // a recording is playing: the composed score steps aside
     const scale = MODES[t.mode], semi = (d) => scale[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
     const beat = 60 / this.bpmNow(), barLen = beat * 4, bar = Math.floor(n / 16), s = n % 16;
     let sec = "intro", bi = bar;
     if (bar >= song.intro) { const k = (bar - song.intro) % 32; sec = k < 8 ? "A" : k < 16 ? "A2" : k < 24 ? "B" : "A3"; bi = k % 8; }
     const prog = sec === "B" ? t.progB : t.progA, deg = prog[bi % 8];
     const chordMidi = (base) => [deg, deg + 2, deg + 4].map((d) => base + semi(d));
+    // Voice leading: move each chord tone to the octave nearest the previous chord's voicing (no block jumps).
+    const voiced = (base, key) => {
+      const prev = (this.voicing ||= {})[key], raw = chordMidi(base);
+      if (!prev) return (this.voicing[key] = raw);
+      const used = new Set(), out = prev.map((p) => {
+        let best = null, bd = 99;
+        for (const m of raw) for (const o of [-12, 0, 12]) { const v = m + o, d = Math.abs(v - p); if (!used.has(m) && d < bd && v >= base - 5 && v <= base + 19) { bd = d; best = [v, m]; } }
+        if (!best) best = [raw.find((m) => !used.has(m)) ?? raw[0], raw[0]];
+        used.add(best[1]); return best[0];
+      });
+      return (this.voicing[key] = out);
+    };
     const big = this.finalLap && racing, lite = this.settings.quality === "low"; // Performance mode = lighter band
+    // Phrase shape: each 8-bar section swells toward its middle; A2/B sections sit a little fuller than A.
+    const swell = 0.86 + Math.sin(((bi % 8) + s / 16) / 8 * Math.PI) * 0.16, energy = sec === "A" ? 0.92 : sec === "intro" ? 0.8 : 1.04;
+    const band = BANDS[this.songId()] || {}, hum = () => (Math.random() - 0.5) * 0.016, vel = (v) => v * swell * energy * (0.9 + Math.random() * 0.2);
 
     // Harmony: one chord per bar.
     if (s === 0) {
-      if (sec !== "intro" && bi === 0) this.hit("crash", at, sec === "B" ? 1 : 0.7, ch.cym);
-      const padM = chordMidi(t.key - 12);
-      if (t.pad === "drone") this.drone(midiHz(t.key - 12 + semi(deg)), at, barLen, 0.16, ch.drone);
-      else if (t.pad === "brass") {
-        if (sec !== "intro") for (const o of [0, 6]) this.brass(padM.map(midiHz), at + o * beat * 0.5, beat * 0.9, 0.2, ch.pad);
-        this.drone(midiHz(t.key - 24 + semi(deg)), at, barLen, 0.12, ch.drone);
-      } else this.strings(padM.map(midiHz), at, barLen, 0.3, ch.pad);
-      if (!lite && t.choir && (sec === "B" || sec === "A3" || big)) this.choir(chordMidi(t.key).map(midiHz), at, barLen, 0.22, ch.choir);
+      if (sec !== "intro" && bi === 0 && racing && this.has("timpani")) this.sample("timpani", t.key - 24, at, 1.6, sec === "B" ? 0.5 : 0.32, ch.perc); // a soft timpani hit marks new sections
+      const padM = voiced(t.key - 12, "pad");
+      if (this.has(band.drone)) for (const m of [t.key - 24 + semi(deg), t.key - 17 + semi(deg)]) this.sample(band.drone, m, at, barLen * 1.06, 0.3, ch.drone, { attack: 0.18, release: 0.6 });
+      else if (t.pad === "drone" || t.pad === "brass") this.drone(midiHz(t.key - (t.pad === "brass" ? 24 : 12) + semi(deg)), at, barLen, t.pad === "brass" ? 0.12 : 0.16, ch.drone);
+      if (t.pad === "brass") {
+        if (sec !== "intro") for (const o of [0, 6]) { if (this.has(band.pad)) padM.forEach((m) => this.sample(band.pad, m + 12, at + o * beat * 0.5, beat * 0.85, vel(0.3), ch.pad)); else this.brass(padM.map(midiHz), at + o * beat * 0.5, beat * 0.9, 0.2, ch.pad); }
+      } else if (t.pad !== "drone") { if (this.has(band.pad)) padM.forEach((m) => this.sample(band.pad, m, at, barLen * 1.08, 0.26 * swell, ch.pad, { attack: 0.28, release: 0.75 })); else this.strings(padM.map(midiHz), at, barLen, 0.3, ch.pad); }
+      if (!lite && t.choir && (sec === "B" || sec === "A3" || big)) { if (this.has(band.choir)) voiced(t.key, "choir").forEach((m) => this.sample(band.choir, m, at, barLen * 1.08, 0.22 * swell, ch.choir, { attack: 0.35, release: 0.8 })); else this.choir(chordMidi(t.key).map(midiHz), at, barLen, 0.22, ch.choir); }
     }
     // Bass (joins in the second intro bar).
-    if (sec !== "intro" || bar >= song.intro - 1) for (const [bs, idx, len] of t.bassPattern) if (bs === s) {
-      const m = t.key - 24 + semi(deg + [0, 2, 4, 7][idx]);
-      this.bassNote(midiHz(m), at, len * beat * 0.25 * 0.95, racing ? 0.19 : 0.13, t.bass, ch.bass);
+    if ((sec !== "intro" || bar >= song.intro - 1) && (s === 0 || (racing && s === 8))) {
+      const m = t.key - 24 + semi(deg + (s === 8 ? 4 : 0)), len = racing ? beat * 2 * 0.96 : barLen * 0.98; // held roots (and a fifth in races)
+      if (!this.sample(band.bass, m, at + hum() * 0.5, len, vel(racing ? 0.72 : 0.55), ch.bass, { attack: 0.02, release: 0.35 })) this.bassNote(midiHz(m), at, len, racing ? 0.17 : 0.12, t.bass, ch.bass);
     }
     // Plucked arpeggio, alternating left/right.
-    if ((sec !== "intro" || bar >= song.intro - 1) && s % t.arpRate === 0) {
+    if ((sec !== "intro" || bar >= song.intro - 1) && s === 0 && band.arp) {
+      const strum = voiced(t.key + (t.arpOct || 0), "strum");
+      strum.forEach((m, k) => this.sample(band.arp, m, at + k * 0.028 + hum(), barLen * 0.5, vel(0.3), k % 2 ? ch.arpR : ch.arpL, { ring: 2 }));
+    }
+    if ((sec !== "intro" || bar >= song.intro - 1) && s % Math.max(2, t.arpRate) === 0 && s !== 0 && !(sec === "A" && bi % 4 === 3 && s > 8)) {
       const idx = t.arpPattern[(s / t.arpRate) % t.arpPattern.length], tones = [0, 2, 4, 7, 9];
       const harp = t.arp === "harp", m = t.key + (t.arpOct || 0) + semi(deg + tones[idx]) + (harp ? 12 : 0);
-      this.pluck(m, at, (harp ? 0.3 : 0.42) * (s % 4 === 0 ? 1 : 0.75), (n / t.arpRate) % 2 ? ch.arpR : ch.arpL, harp, harp ? 7000 : 3600);
+      const dest = (n / t.arpRate) % 2 ? ch.arpR : ch.arpL, v = (s % 4 === 0 ? 1 : 0.72);
+      if (!this.sample(band.arp, m, at + hum(), beat * 0.5 * t.arpRate, vel(0.42 * v), dest, { ring: 1.4 })) this.pluck(m, at, (harp ? 0.3 : 0.42) * v, dest, harp, harp ? 7000 : 3600);
     }
     // Melody: lead on A sections, the second instrument takes B, doublings on A2/A3 and the final lap.
     if (sec !== "intro") {
-      const note = (sec === "B" ? song.B : song.A).get(bi * 16 + s);
+      const breath = sec !== "B" && bi % 4 === 3; // a player breathes: rest the last bar of each 4-bar phrase
+      const note = breath ? null : (sec === "B" ? song.B : song.A).get(bi * 16 + s);
       if (note) {
         const m = t.key + t.leadOct + semi(note.d), dur = note.l * beat * 0.25 * 0.92, f = midiHz(m);
         const main = sec === "B" ? t.lead2 : t.lead, second = sec === "B" ? t.lead : t.lead2;
-        this.instrument(main, f, at, dur, ch.lead);
-        if (!lite && (sec === "A2" || big)) this.instrument(second, midiHz(m + 12 > 93 ? m : m + 12), at, dur, ch.lead2, 0.55);
-        if (!lite && sec === "A3") this.instrument(second, midiHz(t.key + t.leadOct + semi(note.d - 2)), at, dur, ch.lead2, 0.6);
-        if (note.l >= 4 && (t.lead === "celesta" || sec === "B")) this.fmBell(Math.min(4000, f * 2), at, 0.05, ch.bells, 3.5, 1.5, 1.2);
+        const legato = dur * 1.28 + 0.06, mainBand = sec === "B" ? band.lead2 : band.lead, secondBand = sec === "B" ? band.lead : band.lead2, ta = at + hum();
+        if (!this.sample(mainBand, m, ta, legato, vel(0.62), ch.lead, { attack: 0.045, release: 0.32 })) this.instrument(main, f, at, dur, ch.lead);
+        if (!lite && (sec === "A2" || big)) { const m2 = m + 12 > 93 ? m : m + 12; if (!this.sample(secondBand, m2, ta + 0.01, legato, vel(0.36), ch.lead2)) this.instrument(second, midiHz(m2), at, dur, ch.lead2, 0.55); }
+        if (!lite && sec === "A3") { const m3 = t.key + t.leadOct + semi(note.d - 2); if (!this.sample(secondBand, m3, ta + 0.01, legato, vel(0.38), ch.lead2)) this.instrument(second, midiHz(m3), at, dur, ch.lead2, 0.6); }
+        if (note.l >= 4 && (t.lead === "celesta" || sec === "B")) { if (!this.sample(band.bells, m + 12, at, 0.6, 0.18, ch.bells)) this.fmBell(Math.min(4000, f * 2), at, 0.05, ch.bells, 3.5, 1.5, 1.2); }
       }
     }
-    // Drums
-    const fill = sec !== "intro" && bi === 7 && s >= 12;
-    for (const [inst, pat] of Object.entries(t.drums)) {
-      const c0 = pat[s];
-      if (c0 === "." || c0 === undefined) continue;
-      if (sec === "intro" && !["kick", "hat", "bodhran", "taiko", "shaker"].includes(inst)) continue;
-      if (fill && (inst === "snare" || inst === "clap")) continue;
-      const v = c0 === "x" ? 1 : c0 === "o" ? 0.75 : 0.35;
-      const dest = inst === "kick" || inst === "taiko" ? ch.kick : inst === "snare" || inst === "clap" ? ch.snare : inst === "hat" || inst === "shaker" ? ch.hat : ch.perc;
-      this.hit(inst, at, v, dest);
-      if (inst === "kick" && racing) this.duck(at);
+    // Drums: only in races, and only real-sounding ones — a soft kick on 1 and 3, a recorded taiko backbeat on 2 and 4,
+    // a timpani roll into each new section. (The synthesized snares, hats, shakers and crashes are gone.)
+    const fill = racing && sec !== "intro" && bi === 7 && s >= 12;
+    if (racing && sec !== "intro") {
+      if (s === 0 || s === 8) { this.hit("kick", at, 0.55 * energy, ch.kick); this.duck(at); }
+      if ((s === 4 || s === 12) && !this.sample("taiko_drum", 43, at + hum() * 0.3, 0.9, vel(0.42), ch.kick)) this.hit("kick", at, 0.3, ch.kick);
+      if (big && (s === 2 || s === 10)) this.sample("taiko_drum", 48, at, 0.5, vel(0.22), ch.perc);
     }
-    if (big && !lite && s % 2 === 1) this.hit("hat", at, 0.4, ch.hat);
-    if (big && (s === 6 || s === 14)) this.hit("openhat", at, 0.6, ch.hat);
-    if (fill) {
-      this.hit(t.drums.taiko ? "taiko" : t.drums.bodhran ? "bodhran" : "tom", at, 0.6 + (s - 12) * 0.12, ch.perc);
-      this.hit("snare", at, 0.35 + (s - 12) * 0.15, ch.snare);
-    }
+    if (fill && s % 2 === 0) this.sample("timpani", t.key - 24 + (s - 12), at, 0.5, 0.25 + (s - 12) * 0.06, ch.perc);
     if (!racing) this.tavernStep(at);
     if (racing && !lite && s === 0 && Math.random() < 0.5) this.ambient(at + Math.random() * barLen * 0.8);
   }
@@ -539,8 +791,8 @@ export class RallyAudio {
     const g = this.padBus.gain;
     g.cancelScheduledValues(at);
     g.setValueAtTime(1, at);
-    g.linearRampToValueAtTime(0.62, at + 0.012);
-    g.setTargetAtTime(1, at + 0.03, 0.08);
+    g.linearRampToValueAtTime(0.88, at + 0.02);
+    g.setTargetAtTime(1, at + 0.04, 0.12);
   }
   panned(dest, pan) {
     const p = this.context.createStereoPanner();
@@ -594,80 +846,122 @@ export class RallyAudio {
     const tv = (this.tav = { bus: c.createGain(), voices: [] });
     tv.bus.gain.value = 0; tv.bus.connect(this.fx);
     const tvRev = c.createGain(); tvRev.gain.value = 0.5; tv.bus.connect(tvRev).connect(this.fxReverbIn);
-    for (let i = 0; i < 4; i++) {
-      const f1 = this.filter("bandpass", 500 + i * 120, 5), f2 = this.filter("bandpass", 1300 + i * 200, 6), g = c.createGain(), mix = c.createGain();
-      g.gain.value = 0; mix.gain.value = 1;
-      const src = c.createGain(); this.noiseSrc(now, forever, src, 0.8 + i * 0.1);
-      src.connect(f1).connect(mix); src.connect(f2).connect(mix);
-      mix.connect(this.filter("lowpass", 2400)).connect(g).connect(this.panned(tv.bus, (i - 1.5) * 0.45));
-      tv.voices.push({ f1, f2, g, until: 0 });
+    // (The synthetic chatter voices were removed entirely — only the fire crackle uses this bus.)
+  }
+  // Outside: a low wind with random gusts and a faint hiss of snow (only audible on the title screen).
+  buildWindLayer() {
+    const c = this.context, now = c.currentTime, forever = now + 1e6, W = (this.wind = { bus: c.createGain() });
+    W.bus.gain.value = 0; W.bus.connect(this.fx);
+    W.low = this.filter("bandpass", 320, 0.6); W.lowG = c.createGain(); W.lowG.gain.value = 0.12;
+    this.noiseSrc(now, forever, W.low, 0.45); W.low.connect(W.lowG).connect(W.bus);
+    W.hiss = this.filter("highpass", 5200, 0.7); W.hissG = c.createGain(); W.hissG.gain.value = 0.018;
+    this.noiseSrc(now, forever, W.hiss, 1); W.hiss.connect(W.hissG).connect(W.bus);
+  }
+  setOutside(value) {
+    this.outside = value;
+    if (!this.context) return;
+    const t = this.context.currentTime;
+    this.wall.gain.setTargetAtTime(value ? 0.2 : 1, t, value ? 0.25 : 0.5);
+    this.musicTone.frequency.setTargetAtTime(value ? 520 : this.paused ? 650 : 20000, t, value ? 0.25 : 0.6);
+    this.wind?.bus.gain.setTargetAtTime(value ? 1 : 0, t, value ? 0.4 : 0.35);
+    this.tav?.bus.gain.setTargetAtTime(this.mode === "race" || this.mode === "select" ? 0 : value ? 0.08 : 0.9, t, 0.3);
+  }
+  // Recorded tavern ambience: the fire & chores bed plus a quieter crowd (laughter, clinks), each crossfaded into itself.
+  loadAmbience() {
+    if (this.amb || !this.context) return;
+    const base = this.sampleBase || "audio/", c = this.context;
+    this.amb = { fire: { gain: 0.78, next: 0 }, crowd: { gain: 0.32, next: 0 } };
+    for (const [k, file] of [["fire", "tavern-fire"], ["crowd", "tavern-crowd"]])
+      fetch(`${base}ambience/${file}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((buf) => (this.amb[k].buf = buf)).catch(() => {});
+  }
+  ambienceStep(at) {
+    if (!this.amb || !this.tav) return;
+    for (const a of Object.values(this.amb)) {
+      if (!a.buf) continue;
+      if (!a.next || a.next < this.context.currentTime - 1) a.next = at;
+      if (at + 0.5 < a.next) continue;
+      const src = this.context.createBufferSource(), g = this.context.createGain(), fade = 3, len = a.buf.duration;
+      src.buffer = a.buf; g.gain.setValueAtTime(0, a.next); g.gain.linearRampToValueAtTime(a.gain, a.next + fade);
+      g.gain.setValueAtTime(a.gain, a.next + len - fade); g.gain.linearRampToValueAtTime(0, a.next + len);
+      src.connect(g).connect(this.tav.bus); src.start(a.next); src.stop(a.next + len);
+      a.next += len - fade; // the next copy starts as this one fades: no seam
     }
   }
   tavernStep(at) {
+    this.loadAmbience(); this.ambienceStep(at);
+    if (this.outside && this.wind && Math.random() < 0.06) { // a gust
+      const g = 0.06 + Math.random() * 0.16, f = 240 + Math.random() * 260;
+      this.wind.lowG.gain.setTargetAtTime(g, at, 0.6 + Math.random() * 0.8);
+      this.wind.low.frequency.setTargetAtTime(f, at, 0.9);
+    }
     const tv = this.tav;
     if (!tv) return;
     for (const v of tv.voices) {
-      if (at < v.until) continue;
+      v.g.gain.setTargetAtTime(0, at, 0.05); // synthetic chatter cut (it read as MIDI); only the fire remains
+      continue;
       const talking = Math.random() < 0.55, syl = 0.08 + Math.random() * 0.14;
       v.f1.frequency.setTargetAtTime(350 + Math.random() * 600, at, 0.02);
       v.f2.frequency.setTargetAtTime(900 + Math.random() * 1500, at, 0.02);
-      v.g.gain.setTargetAtTime(talking ? 0.05 + Math.random() * 0.05 : 0.004, at, 0.025);
+      v.g.gain.setTargetAtTime(talking ? 0.1 + Math.random() * 0.08 : 0.008, at, 0.025);
       v.until = at + syl + (talking ? 0 : Math.random() * 0.6);
     }
-    if (Math.random() < 0.012) { // a mug clinks somewhere
+    if (false) { // mug clinks removed with the chatter
       const out = this.panned(this.tav.bus, (Math.random() - 0.5) * 1.6);
-      this.fmBell(2200 + Math.random() * 1400, at, 0.05, out, 2.76, 1.5, 0.3);
-      if (Math.random() < 0.5) this.fmBell(2600 + Math.random() * 900, at + 0.05, 0.035, out, 2.76, 1.5, 0.25);
+      this.fmBell(2200 + Math.random() * 1400, at, 0.09, out, 2.76, 1.5, 0.3);
+      if (Math.random() < 0.5) this.fmBell(2600 + Math.random() * 900, at + 0.05, 0.06, out, 2.76, 1.5, 0.25);
     }
-    if (Math.random() < 0.18) { // fire crackle
-      const g = this.context.createGain(); g.gain.setValueAtTime(0.03 + Math.random() * 0.05, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02);
+    if (!this.amb?.fire?.buf && Math.random() < 0.14) { // synthetic crackle only until the recorded fire loads
+      const g = this.context.createGain(); g.gain.setValueAtTime(0.015 + Math.random() * 0.03, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02);
       this.noiseSrc(at, at + 0.03, this.filter("highpass", 1800 + Math.random() * 2000)).connect(g).connect(this.panned(this.tav.bus, -0.5));
     }
   }
   // Character "voices": pitched, formant-shaped babble timed to a line of dialogue.
   babble(who = "gerald", length = 20) {
     if (!this.context) return;
-    const c = this.context, t0 = c.currentTime + 0.02, out = this.fxOut(who === "gorrak" ? -0.1 : -0.4, 0.15);
-    const base = who === "gorrak" ? 82 : 175, count = Math.min(14, 3 + Math.floor(length / 7)), vowels = [[700, 1100], [400, 1900], [500, 900], [300, 2200], [650, 1300]];
+    const c = this.context, t0 = c.currentTime + 0.02, mari = who === "marigold", out = this.fxOut(who === "gorrak" ? -0.1 : mari ? 0.3 : -0.4, 0.15);
+    const base = who === "gorrak" ? 82 : mari ? 225 : 175, count = Math.min(14, 3 + Math.floor(length / 7)), vowels = mari ? [[850, 1250], [450, 2300], [600, 1050], [350, 2600], [750, 1500]] : [[700, 1100], [400, 1900], [500, 900], [300, 2200], [650, 1300]];
     const src = c.createGain(), f1 = this.filter("bandpass", 600, 4), f2 = this.filter("bandpass", 1200, 5), g = c.createGain(), mix = c.createGain();
-    const o = this.osc("sawtooth", base, t0, t0 + count * 0.13 + 0.2, src);
+    const o = this.osc("sawtooth", base, t0, t0 + count * 0.16 + 0.2, src);
     if (who === "gorrak") this.osc("square", base * 0.5, t0, t0 + count * 0.13 + 0.2, src).detune.value = 6;
     src.connect(f1).connect(mix); src.connect(f2).connect(mix);
     mix.connect(g).connect(out);
     g.gain.setValueAtTime(0.0001, t0);
     for (let i = 0; i < count; i++) {
-      const t = t0 + i * 0.12 + Math.random() * 0.02, [a, b] = vowels[Math.floor(Math.random() * vowels.length)], pitch = base * (0.85 + Math.random() * (who === "gorrak" ? 0.25 : 0.5));
+      const t = t0 + i * (mari ? 0.15 : 0.12) + Math.random() * 0.02, [a, b] = vowels[Math.floor(Math.random() * vowels.length)], pitch = base * (mari ? (i === count - 1 ? 0.78 : 0.95 + Math.random() * 0.22) : 0.85 + Math.random() * (who === "gorrak" ? 0.25 : 0.5)); // she drops at the end: sass
       o.frequency.setTargetAtTime(pitch, t, 0.02);
       f1.frequency.setTargetAtTime(a * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
       f2.frequency.setTargetAtTime(b * (who === "gorrak" ? 0.8 : 1.05), t, 0.015);
-      g.gain.setTargetAtTime(who === "gorrak" ? 0.32 : 0.22, t, 0.012);
+      g.gain.setTargetAtTime(who === "gorrak" ? 0.32 : mari ? 0.3 : 0.22, t, 0.012);
       g.gain.setTargetAtTime(0.0001, t + 0.08, 0.02);
     }
   }
   setBed() {
     const L = this.race, t = this.context.currentTime, kind = TRACKS[this.course]?.ambience;
-    const [f, g] = { forest: [700, 0.05], high: [1300, 0.06], forge: [160, 0.11], wind: [900, 0.08] }[kind] || [600, 0.04];
+    const [f, g] = { forest: [700, 0.05], high: [1300, 0.06], forge: [160, 0.11], wind: [900, 0.08], fey: [1500, 0.04], desert: [420, 0.08] }[kind] || [600, 0.04];
     L.bedF.frequency.setTargetAtTime(f, t, 0.3);
     L.bedG.gain.setTargetAtTime(g, t, 0.4);
     L.bus.gain.setTargetAtTime(this.mode === "race" && !this.paused ? 1 : 0, t, 0.1);
-    this.tav?.bus.gain.setTargetAtTime(this.mode === "race" ? 0 : 0.8, t, 0.3);
+    this.tav?.bus.gain.setTargetAtTime(this.mode === "race" || this.mode === "select" ? 0 : this.outside ? 0.08 : 0.9, t, 0.3); // the Map Room is its own quiet room
   }
   // Called every frame by the app during a race with the player and race state.
   update(p, race) {
     const c = this.context;
     if (!c || !this.race || !p) return;
-    const t = c.currentTime, L = this.race, speed = Math.abs(p.speed || 0), sp = Math.min(1, speed / 42), air = (p.y || 0) > 0.05;
+    const t = c.currentTime, L = this.race, speed = Number.isFinite(p.speed) ? Math.abs(p.speed) : 0, sp = Math.min(1, speed / 42), air = (p.y || 0) > 0.05;
+    if (c.state !== "running" && !document.hidden && !this.resuming) { this.resuming = true; c.resume().finally(() => (this.resuming = false)); }
     const boosting = p.boost > 0, tier = p.drift >= 2.1 ? 3 : p.drift >= 1.4 ? 2 : p.drift >= 0.8 ? 1 : 0;
     const active = this.mode === "race" && !this.paused && race?.phase !== "finished";
     L.bus.gain.setTargetAtTime(active ? 1 : 0, t, 0.08);
-    L.windF.frequency.setTargetAtTime((300 + sp * 1500) * (air ? 1.8 : 1) * (boosting ? 1.3 : 1), t, 0.08);
-    L.windG.gain.setTargetAtTime(0.02 + Math.pow(sp, 1.5) * 0.2 + (boosting ? 0.08 : 0), t, 0.1);
-    const hf = (ELEMENT_HUM[p.racer] || 84) * (0.7 + sp * 1.1) * (boosting ? 1.25 : 1);
+    // The ride sound: quiet, soft-edged, and flavoured by the mount (broom swish, minecart rumble, coil buzz-hum…).
+    const M = MOUNT_SOUND[p.mount] || MOUNT_SOUND.shield;
+    L.windF.frequency.setTargetAtTime((250 + sp * 700) * (M.windHz || 1) * (air ? 1.4 : 1) * (boosting ? 1.15 : 1), t, 0.1);
+    L.windG.gain.setTargetAtTime((0.008 + Math.pow(sp, 1.5) * 0.05 + (boosting ? 0.015 : 0)) * (M.wind ?? 1), t, 0.12);
+    const hf = (ELEMENT_HUM[p.racer] || 84) * (0.7 + sp * 0.8) * (boosting ? 1.12 : 1) * (M.pitch || 1);
     L.hum[0].frequency.setTargetAtTime(hf, t, 0.06);
     L.hum[1].frequency.setTargetAtTime(hf, t, 0.06);
     L.hum[2].frequency.setTargetAtTime(hf * 2, t, 0.06);
-    L.humF.frequency.setTargetAtTime(300 + sp * 1500 + (boosting ? 1800 : 0), t, 0.08);
-    L.humG.gain.setTargetAtTime(air ? 0.015 : 0.02 + sp * 0.05 + (boosting ? 0.04 : 0), t, 0.08);
+    L.humF.frequency.setTargetAtTime((220 + sp * 600 + (boosting ? 300 : 0)) * (M.bright || 1), t, 0.1); // capped well below "buzzy"
+    L.humG.gain.setTargetAtTime((air ? 0.005 : 0.006 + sp * 0.016 + (boosting ? 0.008 : 0)) * (M.hum ?? 1), t, 0.1);
     const drifting = p.drifting && !air;
     L.sizF.frequency.setTargetAtTime([2200, 2800, 3600, 4800][tier], t, 0.05);
     L.sizG.gain.setTargetAtTime(drifting ? 0.06 + tier * 0.025 : 0, t, drifting ? 0.03 : 0.06);
@@ -683,7 +977,7 @@ export class RallyAudio {
     }
     if (race?.course && race.length && race.phase !== "finished") {
       const lap = Math.floor((p.progress || 0) / race.length) + 1;
-      if (race.course.laps > 1 && lap === race.course.laps && !this.finalLap) { this.finalLap = true; this.finalLapSting(t); }
+      if (race.course.laps > 1 && lap === race.course.laps && !this.finalLap) { this.finalLap = true; this.finalLapSting(t); if (this.recLive()) { this.rec.el.preservesPitch = true; this.rec.el.playbackRate = 1.06; } } // final lap: the song picks up the pace
     }
     prev.airTime = air ? (prev.airTime || 0) + 1 / 60 : 0;
     prev.tier = drifting ? tier : 0;
@@ -918,10 +1212,10 @@ export class RallyAudio {
 
   // ---------- state ----------
   trackName() {
-    return this.mode === "race" ? TRACKS[this.course]?.name : MENU_TRACK.name;
+    return this.mode === "race" ? TRACKS[this.course]?.name : this.mode === "select" ? SELECT_TRACK.name : MENU_TRACK.name;
   }
   setMode(mode, course = this.course) {
-    const changed = mode !== this.mode || course !== this.course;
+    const changed = mode !== this.mode || (mode === "race" && course !== this.course); // flipping course cards doesn't restart the menu tunes
     this.mode = mode;
     this.course = course;
     this.paused = false;
@@ -932,37 +1226,49 @@ export class RallyAudio {
       this.next = this.context ? this.context.currentTime + 0.12 : 0;
     }
     if (!this.context) return;
+    this.playRecorded();
     const t = this.context.currentTime;
     if (changed) {
       // short fade-in so a song change never clicks
       const m = this.music.gain;
       m.cancelScheduledValues(t); m.setValueAtTime(0.0001, t); m.linearRampToValueAtTime(this.musicLevel(), t + 0.3);
     }
+    this.loadBand(this.songId());
     for (const d of this.delays) d.delayTime.setTargetAtTime((60 / this.bpmNow()) * 0.75, t, 0.05);
     this.musicTone.frequency.setTargetAtTime(20000, t, 0.05);
     this.setBed();
   }
   // A fresh race (including restart) starts its song from the intro, not the final-lap tempo.
   newRace() {
+    this.raceId = (this.raceId || 0) + 1; // a fresh race picks its song afresh
+    if (this.rec) this.rec.el.playbackRate = 1;
+    this.playRecorded();
     this.finalLap = false;
     this.prev = {};
     this.step = 0;
     if (this.context) this.next = this.context.currentTime + 0.12;
   }
+  preload(course) { if (this.context) this.loadBand(course); }
   setPaused(value) {
     this.paused = value;
     if (!this.context) return;
     const t = this.context.currentTime;
     this.musicTone.frequency.setTargetAtTime(value ? 650 : 20000, t, 0.08);
     this.race.bus.gain.setTargetAtTime(value ? 0 : 1, t, 0.05);
+    if (this.rec && this.mode === "race") value ? this.rec.el.pause() : this.rec.el.play().catch(() => {});
   }
   // Renders music (plus optional effects) offline — used for preview files and tests.
   static async renderPreview(OfflineCtx, opts = {}) {
     return RallyAudio._render(OfflineCtx, opts);
   }
-  static async _render(OfflineCtx, { mode = "race", course = "wildwood", seconds = 16, finalLap = false, effects = [], startBar = 0, solo = null, noMusic = false } = {}) {
+  static async _render(OfflineCtx, opts = {}) {
+    return RallyAudio._renderWith(OfflineCtx, opts);
+  }
+  static async _renderWith(OfflineCtx, opts) {
+    const { mode = "race", course = "wildwood", seconds = 16, finalLap = false, effects = [], startBar = 0, solo = null, noMusic = false } = opts;
     const sr = 44100, ctx = new OfflineCtx(2, sr * seconds, sr), a = new RallyAudio({ music: 80, sfx: 80 });
     a.init(ctx);
+    if (opts.samples !== false) await a.loadBand(mode === "race" ? course : mode === "select" ? "select" : "menu");
     if (solo) for (const [k, g] of Object.entries(a.ch)) if (!solo.includes(k)) g.gain.value = 0;
     a.setMode(mode, course);
     a.finalLap = finalLap;

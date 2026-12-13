@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.js";
-import { COURSES, RACERS, LENGTH, basis, track, seeded, layout, widthAt, roadClearance, COSMETICS } from "./core.js";
+import { COURSES, RACERS, LENGTH, basis, track, seeded, layout, widthAt, roadClearance, COSMETICS, SHORTCUTS, shortcutGeom, shortcutPoint } from "./core.js";
 import { createD20, settleDie } from "./dice.js";
 import {
   createWisp,
@@ -16,8 +16,9 @@ import {
 import { buildWorld, sunDirection, glow as glowMap } from "./world.js";
 import { tickWisps } from "./wisps.js";
 import { buildSetPieces } from "./setpieces.js";
+import { buildExterior } from "./exterior.js";
 import { buildTavern } from "./tavern.js";
-import { Trail, Sparks, SpeedLines, driftTier, TIER_COLORS } from "./fx.js";
+import { Trail, Sparks, SpeedLines, Bolt, driftTier, TIER_COLORS } from "./fx.js";
 import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "./vendor/jsm/postprocessing/UnrealBloomPass.js";
@@ -105,9 +106,9 @@ function magicMissile() {
     core = new T.Mesh(
       new T.OctahedronGeometry(0.29, 2),
       new T.MeshStandardMaterial({
-        color: 0xffd780,
-        emissive: 0xff8f39,
-        emissiveIntensity: 1.5,
+        color: 0xff5a4a,
+        emissive: 0xff1a0a,
+        emissiveIntensity: 2.4,
         metalness: 0.25,
         roughness: 0.22,
       }),
@@ -117,7 +118,7 @@ function magicMissile() {
   for (let i = 0; i < 2; i++) {
     const ring = new T.Mesh(
       new T.TorusGeometry(0.38 + i * 0.13, 0.026, 5, 20),
-      new T.MeshBasicMaterial({ color: i ? 0xffe7ad : 0xe58b40 }),
+      new T.MeshBasicMaterial({ color: i ? 0xffb0a0 : 0xd8201a }),
     );
     ring.rotation.x = 0.7 + i * 0.55;
     g.add(ring);
@@ -125,7 +126,7 @@ function magicMissile() {
   for (let i = 0; i < 3; i++) {
     const vane = new T.Mesh(
       new T.ConeGeometry(0.095, 0.42, 5),
-      new T.MeshBasicMaterial({ color: i === 1 ? 0xffe3a0 : 0xc88a4d }),
+      new T.MeshBasicMaterial({ color: i === 1 ? 0xffd0c0 : 0xa8100a }),
     );
     vane.position.set(Math.sin((i * Math.PI * 2) / 3) * 0.2, Math.cos((i * Math.PI * 2) / 3) * 0.2, -0.4);
     vane.rotation.x = Math.PI / 2;
@@ -133,7 +134,8 @@ function magicMissile() {
   }
   return g;
 }
-const TAVERN_SHOTS = { title: "title", hub: "hub", cosmetics: "shop", profile: "hub", settings: "hub", controls: "hub", results: "results" };
+const NEW_LANDS = new Set(["glimmer", "dune"]); // these courses bring their own scenery (set pieces)
+const TAVERN_SHOTS = { hub: "hub", cosmetics: "shop", online: "online", titles: "titles", profile: "hub", settings: "hub", controls: "hub", results: "results" };
 export class RallyScene {
   constructor(canvas, settings) {
     this.settings = settings;
@@ -170,6 +172,7 @@ export class RallyScene {
     this.initWizardPortrait();
     this.buildCourse("wildwood");
     this.tavern = buildTavern();
+    this.exterior = buildExterior(); // the title screen: outside the Lucky Lum in the snow
     this.tavern.setHero("fire", "shield", {});
     addEventListener("resize", () => this.resize());
     this.resize();
@@ -232,6 +235,14 @@ export class RallyScene {
     if (mode) this.geraldMode = mode;
     if (talking !== undefined) this.geraldTalking = talking;
   }
+  // Dynamic resolution: k scales the quality's pixel ratio (0.55–1). Called by the app's frame-time watcher.
+  setRenderScale(k) {
+    const base = Math.min(devicePixelRatio, this.settings.quality === "low" ? 1 : 1.5);
+    const pr = Math.max(0.5, base * k);
+    if (Math.abs(pr - this.renderer.getPixelRatio()) < 0.02) return;
+    this.renderer.setPixelRatio(pr);
+    this.composer?.setPixelRatio(pr); this.composer?.setSize(innerWidth, innerHeight);
+  }
   resize() {
     this.renderer.setSize(innerWidth, innerHeight);
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
@@ -243,7 +254,7 @@ export class RallyScene {
   }
   setQuality(q) {
     this.settings.quality = q;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === "low" ? 1 : 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === "low" ? 1 : 1.5)); // 2x on retina screens quadruples the pixels for little gain
     this.renderer.shadowMap.enabled = q !== "low";
     this.sun.shadow.mapSize.set(q === "low" ? 512 : 2048, q === "low" ? 512 : 2048);
     this.sun.shadow.map?.dispose();
@@ -259,18 +270,127 @@ export class RallyScene {
       }
     });
   }
+  // Built courses are kept (stashed) so switching back is instant; the least recently used is freed past the limit.
+  stashCourse() {
+    if (!this.course) return;
+    this.courseCache ||= new Map();
+    const keys = ["world", "pickupMeshes", "hazardMeshes", "padMeshes", "millWheel", "fireflies", "weatherPoints", "worldFx", "setPieces", "cloudBank", "sunDir"];
+    const entry = Object.fromEntries(keys.map((k) => [k, this[k]]));
+    entry.fog = this.scene.fog; entry.background = this.scene.background; entry.sunColor = this.sun.color.getHex();
+    this.scene.remove(this.world);
+    this.courseCache.set(this.course, entry);
+    const limit = this.settings.quality === "low" ? 4 : 6; // merged worlds are light: keep every course ready
+    while (this.courseCache.size > limit) { const [oldId, old] = this.courseCache.entries().next().value; this.disposeGroup(old.world); this.courseCache.delete(oldId); }
+    this.course = null;
+  }
+  restoreCourse(id) {
+    const entry = this.courseCache?.get(id);
+    if (!entry) return false;
+    this.courseCache.delete(id);
+    for (const [k, v] of Object.entries(entry)) if (!["fog", "background", "sunColor"].includes(k)) this[k] = v;
+    this.scene.fog = entry.fog; this.scene.background = entry.background; this.sun.color.setHex(entry.sunColor);
+    this.scene.add(this.world);
+    this.course = id;
+    this.applyLights();
+    return true;
+  }
+  mergeStatic(skip) {
+    this.world.updateMatrixWorld(true);
+    const dynamic = (o) => { for (let p = o; p && p !== this.world; p = p.parent) if (p.userData.dynamic || skip.has(p)) return true; return false; };
+    const groups = new Map(), victims = [];
+    this.world.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || Array.isArray(o.material) || !o.geometry?.attributes?.position || dynamic(o)) return;
+      const vc = !!o.material.vertexColors;
+      let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      if (vc && !geo.attributes.color) return;
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      for (const k of Object.keys(geo.attributes)) if (!["position", "normal", "uv"].includes(k) && !(k === "color" && vc)) geo.deleteAttribute(k);
+      geo.applyMatrix4(o.matrixWorld);
+      // Group by what the material looks like, not by instance (most set pieces create their own copies).
+      const m = o.material, key = [m.type, m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.flatShading, m.transparent, m.opacity, m.side, m.map?.uuid, m.emissiveMap?.uuid, m.alphaMap?.uuid, vc, m.depthWrite, m.blending, m.fog].join("|");
+      const e = groups.get(key) || { mat: m, geos: [], cast: false, receive: false };
+      e.geos.push(geo); e.cast ||= o.castShadow; e.receive ||= o.receiveShadow;
+      groups.set(key, e); victims.push(o);
+    });
+    this.foldInto(groups, victims, this.world);
+    this.mergedStats = { removed: victims.length, merged: groups.size };
+  }
+  // Fold one moving object's parts (a die, a hazard) into one mesh per material, keeping the object itself movable.
+  foldGroup(g) {
+    const pos = g.position.clone(), quat = g.quaternion.clone(), scl = g.scale.clone(), parent = g.parent;
+    if (parent) parent.remove(g);
+    g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+    const groups = new Map(), victims = [];
+    g.traverse((o) => {
+      if (o === g || !o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || !o.geometry?.attributes?.position) return;
+      const vc = !!o.material.vertexColors;
+      let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      if (vc && !geo.attributes.color) return;
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      for (const k of Object.keys(geo.attributes)) if (!["position", "normal", "uv"].includes(k) && !(k === "color" && vc)) geo.deleteAttribute(k);
+      geo.applyMatrix4(o.matrixWorld);
+      const e = groups.get(o.material) || { mat: o.material, geos: [], cast: false, receive: false };
+      e.geos.push(geo); e.cast ||= o.castShadow; e.receive ||= o.receiveShadow; groups.set(o.material, e); victims.push(o);
+    });
+    if (victims.length > 1) this.foldInto(groups, victims, g);
+    g.position.copy(pos); g.quaternion.copy(quat); g.scale.copy(scl);
+    if (parent) parent.add(g);
+    return g;
+  }
+  foldInto(groups, victims, target) {
+    for (const o of victims) o.parent.remove(o);
+    for (const [, e] of groups) {
+      const mat = e.mat;
+      const names = Object.keys(e.geos[0].attributes), total = e.geos.reduce((n, g) => n + g.attributes.position.count, 0), out = new T.BufferGeometry();
+      for (const name of names) {
+        const size = e.geos[0].attributes[name].itemSize, arr = new Float32Array(total * size);
+        let off = 0; for (const g of e.geos) { arr.set(g.attributes[name].array, off); off += g.attributes[name].array.length; g.dispose(); }
+        out.setAttribute(name, new T.BufferAttribute(arr, size));
+      }
+      out.computeBoundingSphere();
+      const m = new T.Mesh(out, mat); m.castShadow = e.cast; m.receiveShadow = e.receive; m.userData.merged = true;
+      if (target === this.world) m.matrixAutoUpdate = false;
+      target.add(m);
+    }
+  }
+  // Fixed pool of three point lights shared by every course (constant light count = no shader recompiles on map change).
+  applyLights() {
+    if (!this.lightPool) { this.lightPool = [0, 1, 2].map(() => { const l = new T.PointLight(0xffffff, 0, 10, 1.6); this.scene.add(l); return l; }); }
+    const specs = this.setPieces?.lights || [];
+    this.lightPool.forEach((l, i) => { const s = specs[i]; if (s) { l.position.set(s.x, s.y, s.z); l.color.setHex(s.color); l.intensity = s.intensity; l.distance = s.dist; } else l.intensity = 0; });
+  }
+  isBuilt(id) { return this.course === id || !!this.courseCache?.has(id); }
+  // Build a course in the background (used on the title screen) without changing what's on screen.
+  prebuild(id) {
+    if (this.isBuilt(id)) return;
+    const current = this.course;
+    this.buildCourse(id);
+    if (current) this.buildCourse(current);
+  }
   buildCourse(id) {
     if (this.course === id) return;
+    this.stashCourse();
+    if (this.restoreCourse(id)) return;
     this.course = id;
-    this.disposeGroup(this.world);
-    this.world.clear();
+    this.world = new T.Group();
+    this.scene.add(this.world);
     const config = COURSES.find((c) => c.id === id),
       rand = seeded(523),
       accent = config.accent,
       length = config.length,
       courseLayout = layout(id);
     this.sun.color.setHex(config.sun);
-    const groundHeight = (x, z) => {
+    // Road grid (for keeping the ground under the road): every placement and the terrain mesh use the same rule.
+    const roadGrid = new Map(), cellSize = 24, cellKey = (x, z) => `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
+    for (let s = 0; s < length; s += 3) { const q = basis(s, id), k = cellKey(q.x, q.z); (roadGrid.get(k) || roadGrid.set(k, []).get(k)).push(q); }
+    const underRoad = (x, z) => {
+      let lim = Infinity; const cx = Math.floor(x / cellSize), cz = Math.floor(z / cellSize);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of roadGrid.get(`${cx + i},${cz + j}`) || []) { const d = Math.hypot(q.x - x, q.z - z); if (d < 12) lim = Math.min(lim, q.y - 0.15 + (d < 8.5 ? 0 : (d - 8.5) * 0.6)); }
+      return lim;
+    };
+    const rawGround = (x, z) => {
       let best = Infinity,
         y = -4;
       for (let i = 0; i < config.table.length; i += 4) {
@@ -283,6 +403,7 @@ export class RallyScene {
       }
       return y - 0.45 - Math.min(16, best * 0.14);
     };
+    const groundHeight = (x, z) => Math.min(rawGround(x, z), underRoad(x, z));
     const terrainGeo = new T.PlaneGeometry(1050, 1050, 96, 96);
     terrainGeo.rotateX(-Math.PI / 2);
     const groundPositions = terrainGeo.attributes.position,
@@ -303,10 +424,12 @@ export class RallyScene {
     terrainGeo.computeVertexNormals();
     const terrain = new T.Mesh(terrainGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
     terrain.receiveShadow = true;
+    this.cloudBank = null;
     const sky = id === "sky"; // Skyfall floats: no ground, nothing planted on it
     if (!sky) this.world.add(terrain);
     // Scenery footprints must clear every bend; gateways, bridge rails and tunnels are intentional track structures.
     const safeAdd = (object, radius = 4) => {
+      object.userData.scatter = true;
       let x = object.position.x,
         z = object.position.z;
       for (let j = 0; j < 50 && roadClearance(x, z, id, radius) < 2; j++) {
@@ -457,14 +580,14 @@ export class RallyScene {
       const angle = (i * Math.PI * 2) / 5,
         tower = createTower(accent, id === "ember" ? 0x9e5636 : 0x3a5d62, 22 + i * 3);
       tower.position.set(Math.cos(angle) * 27, -3, Math.sin(angle) * 27);
-      if (!sky) safeAdd(tower, 5);
+      if (!sky && !NEW_LANDS.has(id)) safeAdd(tower, 5);
     }
     for (let i = 0; i < 12; i++) {
       const crystal = createCrystal(accent),
         p = basis((i / 12) * length, id);
       crystal.position.set(p.x + p.nx * (13 + (i % 3) * 3), p.y, p.z + p.nz * (13 + (i % 3) * 3));
       crystal.scale.setScalar(1.5);
-      if (!sky) safeAdd(crystal, 2);
+      if (!sky && !NEW_LANDS.has(id)) safeAdd(crystal, 2);
     }
     // 0.9: the old sky islands were removed — safeAdd() grounded them as upside-down cones beside the road.
     //      Floating islands now live in world.js, out on the horizon where they belong.
@@ -478,7 +601,7 @@ export class RallyScene {
       if (castle) house.scale.setScalar(0.6);
       house.position.set(p.x + p.nx * offset * sign, p.y, p.z + p.nz * offset * sign);
       house.rotation.y = Math.atan2(p.tx, p.tz) + (sign * Math.PI) / 2;
-      if (!sky) safeAdd(house, 6);
+      if (!sky && !NEW_LANDS.has(id)) safeAdd(house, 6);
     }
     const shrubs = new T.InstancedMesh(
       new T.SphereGeometry(1, 7, 5),
@@ -532,7 +655,7 @@ export class RallyScene {
         }
       }
       bank.instanceMatrix.needsUpdate = true;
-      this.world.add(bank);
+      this.cloudBank = bank; this.world.add(bank);
     }
     const weatherCount = id === "frost" ? 430 : id === "ember" ? 210 : id === "wildwood" ? 145 : 90,
       weatherPositions = new Float32Array(weatherCount * 3);
@@ -575,6 +698,7 @@ export class RallyScene {
       die.userData.baseY = p.y + 1.8;
       die.visible = true;
       this.world.add(die);
+      this.foldGroup(die);
       this.pickupMeshes.push(die);
     }
     this.hazardMeshes = [];
@@ -677,6 +801,7 @@ export class RallyScene {
         obstacle.add(seam);
       }
       this.world.add(obstacle);
+      this.foldGroup(obstacle);
       this.hazardMeshes.push(obstacle);
     }
     this.padMeshes = [];
@@ -733,8 +858,10 @@ export class RallyScene {
             roughness: 0.3,
           }),
         );
-        hoop.position.set(p.x + p.nx * 7, p.y + 6, p.z + p.nz * 7);
-        hoop.rotation.y = heading;
+        // Riders leave the gate at vy 15 and peak ~0.6 s later, roughly 18 m down the road and 4.7 m up.
+        const hp = basis(f.f * length + 18, id);
+        hoop.position.set(hp.x + hp.nx * (f.lane || 0), hp.y + 5.6, hp.z + hp.nz * (f.lane || 0));
+        hoop.rotation.y = Math.atan2(hp.tx, hp.tz);
         this.world.add(hoop);
       }
       if (f.type === "bridge") {
@@ -838,8 +965,66 @@ export class RallyScene {
       this.world.add(tile);
     }
     this.sunDir = sunDirection(id);
+    const beforeWorldFx = new Set(this.world.children);
     this.worldFx = buildWorld(this, config, id, { world: this.world, groundHeight, createTower });
+    const worldFxKids = this.world.children.filter((c) => !beforeWorldFx.has(c));
     this.setPieces = buildSetPieces({ world: this.world, id, config, groundHeight, rand, createTower });
+    // Performance: fold every static mesh that shares a material into one mesh (≈1500 draw calls → a few dozen).
+    this.mergeStatic(new Set([...worldFxKids, ...this.pickupMeshes, ...this.hazardMeshes, ...(this.padMeshes || []), this.millWheel].filter(Boolean)));
+    this.applyLights();
+    // Keep the ground under the road everywhere (between nearby road segments the blended terrain could poke through).
+    if (!sky) {
+      const tp = terrainGeo.attributes.position, cell = 24, grid = new Map(), key = (x, z) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+      for (let s = 0; s < length; s += 3) { const q = basis(s, id), k = key(q.x, q.z); (grid.get(k) || grid.set(k, []).get(k)).push(q); }
+      for (let v = 0; v < tp.count; v++) {
+        const x = tp.getX(v), z = tp.getZ(v), cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+        let lim = Infinity;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of grid.get(`${cx + i},${cz + j}`) || []) {
+          const d = Math.hypot(q.x - x, q.z - z); if (d > 12) continue;
+          const allowed = q.y - 0.15 + (d < 8.5 ? 0 : (d - 8.5) * 0.6); // flat under the road, gentle bank beyond it
+          if (allowed < lim) lim = allowed;
+        }
+        if (tp.getY(v) > lim) tp.setY(v, lim);
+      }
+      tp.needsUpdate = true; terrainGeo.computeVertexNormals();
+    }
+    // Ground meets the set pieces: flatten to road height under castles, caves, markets and halls; dip into basins under lakes.
+    if (!sky) {
+      const tp = terrainGeo.attributes.position;
+      for (const zn of this.setPieces.zones || []) {
+        if (!zn.flatten && !zn.basin) continue;
+        for (let v = 0; v < tp.count; v++) {
+          const x = tp.getX(v), z = tp.getZ(v);
+          let best = null, bd = 1e9;
+          for (const q of zn.pts) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = q; } }
+          const d = Math.sqrt(bd), margin = zn.basin ? 4 : 7;
+          if (d > zn.half + margin) continue;
+          const target = zn.basin ? zn.y - 1.4 : (best.y ?? tp.getY(v)) - 0.08, k = d < zn.half ? 1 : 1 - (d - zn.half) / margin;
+          if (zn.basin ? tp.getY(v) > target : true) tp.setY(v, tp.getY(v) + (target - tp.getY(v)) * k);
+        }
+      }
+      tp.needsUpdate = true; terrainGeo.computeVertexNormals();
+    }
+    // Carve the terrain beneath each fey path so the ground sits just under it.
+    if (this.setPieces.pathPoints?.length && !sky) {
+      const tp = terrainGeo.attributes.position;
+      for (let v = 0; v < tp.count; v++) {
+        const x = tp.getX(v), z = tp.getZ(v);
+        for (const pts of this.setPieces.pathPoints) for (const q of pts) {
+          const d = Math.hypot(q.x - x, q.z - z);
+          if (d < 12) { const target = q.y - 0.25, blend = d < 7 ? 1 : 1 - (d - 7) / 5; if (tp.getY(v) > target) tp.setY(v, tp.getY(v) + (target - tp.getY(v)) * blend); }
+        }
+      }
+      tp.needsUpdate = true; terrainGeo.computeVertexNormals();
+    }
+    // Clear trees, rocks, shrubs, houses and lamps out of castles, caves, falls and lakes.
+    const inZone = this.setPieces.inZone, mtx = new T.Matrix4(), pos = new T.Vector3(), zero = new T.Matrix4().makeScale(0, 0, 0);
+    for (const inst of [trunk, foliage, rocks, shrubs]) {
+      let changed = false;
+      for (let i = 0; i < inst.count; i++) { inst.getMatrixAt(i, mtx); pos.setFromMatrixPosition(mtx); if (inZone(pos.x, pos.z)) { inst.setMatrixAt(i, zero); changed = true; } }
+      if (changed) inst.instanceMatrix.needsUpdate = true;
+    }
+    for (const o of [...this.world.children]) if (o.userData.scatter && inZone(o.position.x, o.position.z)) this.world.remove(o);
   }
   setHero(type, mount, cosmetics = {}) {
     this.tavern.setHero(type, mount, cosmetics);
@@ -904,6 +1089,7 @@ export class RallyScene {
       this.disposeGroup(m);
     });
     this.rodMeshes = [];
+    this.rodMap = new Map();
     this.flash = 0;
     this.effects?.forEach((m) => {
       this.scene.remove(m);
@@ -1016,10 +1202,16 @@ export class RallyScene {
     tickWisps(time);
     this.flash = (this.flash || 0) * Math.exp(-dt * 8);
     this.renderer.toneMappingExposure = 1.2 + this.flash;
-    const shot = TAVERN_SHOTS[screen];
+    if (screen === "title") {
+      this.exterior.update(time, dt);
+      this.present(this.exterior.scene, this.exterior.camera, dt);
+      return;
+    }
+    const shot = this.lounge && screen === "hub" ? "lounge" : TAVERN_SHOTS[screen];
     if (shot) {
       // Menus live in the tavern: its own scene and camera, same renderer and bloom.
-      this.tavern.update(time, dt, shot, { snap: this.snapCamera, heroIdle: this.heroIdle, gorrakTalk: this.gorrakTalking });
+      if (shot === "online") this.renderVision(time);
+      this.tavern.update(time, dt, shot, { snap: this.snapCamera, heroIdle: this.heroIdle, gorrakTalk: this.gorrakTalking, marigoldTalk: this.marigoldTalking, ballTexture: shot === "online" && this.worldFx ? this.ballRT?.texture : null });
       this.present(this.tavern.scene, this.tavern.camera, dt);
       return;
     }
@@ -1051,9 +1243,12 @@ export class RallyScene {
     if (screen === "race" && race) {
       this.trails.forEach((t) => (t.mesh.visible = true));
       this.rodMeshes?.forEach((m) => (m.visible = true));
-      while ((this.rodMeshes?.length || 0) < race.rods.length) {
-        const rod = race.rods[this.rodMeshes.length],
-          p = basis(rod.s, this.course),
+      // One mesh per trap, removed the moment the trap is triggered or expires.
+      this.rodMap ||= new Map();
+      for (const [rod, m] of this.rodMap) if (!race.rods.includes(rod)) { this.scene.remove(m); this.disposeGroup(m); this.rodMap.delete(rod); this.rodMeshes = this.rodMeshes.filter((x) => x !== m); }
+      for (const rod of race.rods) {
+        if (this.rodMap.has(rod)) continue;
+        const p = basis(rod.s, this.course),
           group = new T.Group();
         group.position.set(p.x + p.nx * rod.lane, p.y, p.z + p.nz * rod.lane);
         group.rotation.y = Math.atan2(p.tx, p.tz);
@@ -1107,16 +1302,25 @@ export class RallyScene {
         }
         this.scene.add(group);
         this.rodMeshes.push(group);
+        this.rodMap.set(rod, group);
       }
       this.riderMeshes.forEach((g, i) => {
         const r = race.riders[i],
           p = basis(r.progress, this.course);
         g.visible = true;
-        g.position.set(p.x + p.nx * r.lane, p.y + 0.5 + r.y, p.z + p.nz * r.lane);
-        g.rotation.y = Math.atan2(p.tx, p.tz) + r.heading;
-        g.rotation.z = r.vx * 0.008;
+        if (r.sc) { const q = shortcutPoint(this.course, r.sc.i, r.sc.t), o = r.sc.off || 0; g.position.set(q.x + Math.cos(q.yaw) * o, q.y + 0.5 + r.y, q.z - Math.sin(q.yaw) * o); g.rotation.y = q.yaw + r.heading; }
+        else { g.position.set(p.x + p.nx * r.lane, p.y + 0.5 + r.y, p.z + p.nz * r.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + r.heading; }
+        g.rotation.x = 0; g.rotation.z = r.vx * 0.008; // every axis is set fresh each frame: no leftover tilt after a flip or spin
         const riderScale = 0.38 * g.userData.size * (r.enlarge > 0 ? 1.45 : r.enlarge < 0 ? 0.7 : 1);
         g.scale.setScalar(riderScale);
+        if (r.squash > 0) { const k = Math.min(1, r.squash / 0.4); g.scale.set(riderScale * (1 + 0.6 * k), riderScale * (1 - 0.72 * k), riderScale * (1 + 0.6 * k)); } // flattened pancake
+        // Tricks: once a rider pulls one off a ramp, the whole rider and mount completes one roll / flip / spin before landing.
+        if (r.trickShown && r.y > 0.02) {
+          const g0 = r.racer === "fairy" && r.vy < 0 ? 12 : 24, vy = r.vy || 0, toLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g0 * r.y))) / g0;
+          const done = Math.max(0, (r.trickAir || 0) - (r.trickT0 || 0)), k = Math.min(1, done / Math.max(1e-3, done + toLand));
+          const a = (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2) * Math.PI * 2; // eases in and out, exactly one turn by touchdown
+          if (r.trickKind === 1) g.rotateX(-a); else if (r.trickKind === 2) g.rotateY(a); else g.rotateZ(a);
+        }
         animateWisp(g, time + i, r);
         g.userData.ward.visible = r.ward > 0;
         g.userData.ward.rotation.y = time;
@@ -1133,15 +1337,18 @@ export class RallyScene {
         } else if (die.visible) settleDie(die, r.roll, this.camera, g);
         this.riderFx(g, r, i, dt, riderScale);
         if (this.leaderCrown && r === race.standings()[0]) {
-          this.leaderCrown.visible = race.phase === "race";
+          this.leaderCrown.visible = race.phase === "race" && race.riders.length > 1; // no crown for a lone time-trialist
           this.leaderCrown.position.set(g.position.x, g.position.y + (g.userData.bodyY + g.userData.R * 2.2) * riderScale + 0.5 + Math.sin(time * 3) * 0.08, g.position.z);
           this.leaderCrown.rotation.y = time * 1.6;
           this.leaderCrown.scale.setScalar(Math.max(0.55, riderScale * 1.4));
         }
       });
       while (this.missileMeshes.length < race.projectiles.length) {
-        const m = magicMissile();
-        this.scene.add(m);
+        const m = magicMissile(), bolt = new Bolt(0xff2a1a);
+        const halo = new T.Sprite(new T.SpriteMaterial({ map: glowMap(), color: 0xff3a2a, blending: T.AdditiveBlending, depthWrite: false }));
+        halo.scale.setScalar(2.4); m.add(halo);
+        m.userData.bolt = bolt;
+        this.scene.add(m, bolt.group);
         this.missileMeshes.push(m);
       }
       race.projectiles.forEach((projectile, i) => {
@@ -1159,6 +1366,13 @@ export class RallyScene {
           m.position.y += 1.6 + Math.sin((1 - projectile.life / projectile.duration) * Math.PI) * 2;
           m.rotation.z = time * 2.2;
           m.rotation.y = time * 3.1;
+          // D&D-style bolt: a jagged red lightning ribbon from the caster's hand to the missile, fading after impact.
+          // The bolt trails ~9 m behind the orb (from the caster's hand while it's still close).
+          const hand = a.position.clone(); hand.y += 1.6;
+          const from = this.tmpV.copy(m.position).lerp(hand, Math.min(1, 9 / Math.max(0.1, m.position.distanceTo(hand))));
+          const fade = projectile.hit ? Math.max(0, (m.userData.fade = (m.userData.fade ?? 0.35) - dt) / 0.35) : ((m.userData.fade = 0.35), 1);
+          m.userData.bolt.update(from, m.position, this.camera.position, fade);
+          if (!projectile.hit && Math.random() < 0.6) this.sparks.emit(m.position.x, m.position.y, m.position.z, (Math.random() - 0.5) * 3, Math.random() * 2, (Math.random() - 0.5) * 3, 0xff4a2a, 0.35, 0.3, 4);
         }
       });
       const target = race.riders.find((r) => r.id === race.targetId),
@@ -1169,12 +1383,20 @@ export class RallyScene {
         this.targetRing.position.y += 1.8;
         this.targetRing.rotation.z = time;
       }
+      if (this.ghostModel) this.updateGhost(race, time);
+      race.hazards?.forEach((h, i) => {
+        const m = this.hazardMeshes[i]; if (!m) return;
+        m.visible = !h.down;
+        if ((m.userData.moved || 0) !== (h.moved || 0)) { m.userData.moved = h.moved || 0; const p = basis(h.s, this.course); m.position.set(p.x + p.nx * h.lane, p.y + 0.5, p.z + p.nz * h.lane); m.rotation.y = Math.atan2(p.tx, p.tz); m.userData.pop = 0; }
+        if (m.userData.pop !== undefined && m.userData.pop < 1) { m.userData.pop = Math.min(1, m.userData.pop + dt * 2.5); const k = m.userData.pop; m.scale.setScalar(Math.max(0.01, 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2))); } // ease-out-back pop-in
+      });
       const r = race.player,
         b0 = basis(r.progress - 3, this.course),
         b1 = basis(r.progress + 3, this.course),
         tx = b0.tx + b1.tx,
         tz = b0.tz + b1.tz,
-        baseYaw = Math.atan2(tx, tz),
+        scq = r.sc ? shortcutPoint(this.course, r.sc.i, r.sc.t) : null,
+        baseYaw = scq ? scq.yaw : Math.atan2(tx, tz),
         desiredYaw = baseYaw + r.travelAngle;
       if (this.chaseYaw === undefined) this.chaseYaw = desiredYaw;
       const yawDelta = Math.atan2(Math.sin(desiredYaw - this.chaseYaw), Math.cos(desiredYaw - this.chaseYaw));
@@ -1183,15 +1405,17 @@ export class RallyScene {
         fz = Math.cos(this.chaseYaw),
         rightX = Math.cos(this.chaseYaw),
         rightZ = -Math.sin(this.chaseYaw),
-        p = basis(r.progress, this.course),
-        rx = p.x + p.nx * r.lane,
-        rz = p.z + p.nz * r.lane,
-        cameraTarget = new T.Vector3(rx - fx * 3.9, p.y + 1.95 + r.y * 0.5, rz - fz * 3.9),
+        p = scq ? { ...basis(r.progress, this.course), y: scq.y } : basis(r.progress, this.course),
+        rx = scq ? scq.x + Math.cos(scq.yaw) * (r.sc.off || 0) : p.x + p.nx * r.lane,
+        rz = scq ? scq.z - Math.sin(scq.yaw) * (r.sc.off || 0) : p.z + p.nz * r.lane,
+        camD = { close: [3.3, 1.7], normal: [3.9, 1.95], far: [4.9, 2.45] }[this.settings.camera] || [3.9, 1.95],
+        cameraTarget = new T.Vector3(rx - fx * camD[0], p.y + camD[1] + r.y * 0.5, rz - fz * camD[0]),
         focusTarget = new T.Vector3(rx + fx * 6.2, p.y + 0.95 + r.y * 0.25, rz + fz * 6.2);
-      this.camera.position.lerp(cameraTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * 2.8));
-      this.focus.lerp(focusTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * 3.6));
+      // Follow harder at speed so the camera never drifts back during boosts.
+      this.camera.position.lerp(cameraTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * (2.8 + Math.abs(r.speed) * 0.17)));
+      this.focus.lerp(focusTarget, this.snapCamera ? 1 : 1 - Math.exp(-dt * (7 + Math.abs(r.speed) * 0.3)));
       this.camera.lookAt(this.focus);
-      this.camera.fov = T.MathUtils.lerp(this.camera.fov, r.boost > 0 ? 68 : 55 + Math.min(5, r.speed * 0.14), dt * 3);
+      this.camera.fov = T.MathUtils.lerp(this.camera.fov, r.boost > 0 ? 63 : 55 + Math.min(4, r.speed * 0.11), dt * 3);
       this.applyViewShift([0, 0], 1);
       this.followSun(focusTarget);
       this.speedLines.update(dt, r.boost > 0 ? 1 : T.MathUtils.clamp((r.speed - 26) / 14, 0, 0.4), Math.abs(r.speed));
@@ -1200,7 +1424,7 @@ export class RallyScene {
       this.trails.forEach((t) => (t.mesh.visible = false));
       if (this.leaderCrown) this.leaderCrown.visible = false;
       if (this.targetRing) this.targetRing.visible = false;
-      this.missileMeshes?.forEach((m) => (m.visible = false));
+      this.missileMeshes?.forEach((m) => { m.visible = false; if (m.userData.bolt) m.userData.bolt.group.visible = false; });
       this.rodMeshes?.forEach((m) => (m.visible = false));
       let cam, look;
       if (screen === "course" && this.worldFx) {
@@ -1208,9 +1432,10 @@ export class RallyScene {
         const { center, radius } = this.worldFx,
           a = time * 0.045 + 0.6,
           narrow = innerWidth < 760,
-          dist = radius * (narrow ? 3.4 : 2.7);
-        cam = new T.Vector3(center.x + Math.sin(a) * dist * 0.62, center.y + dist * 0.74, center.z + Math.cos(a) * dist * 0.62);
-        look = new T.Vector3(center.x + Math.sin(a) * radius * 0.34, center.y - radius * 0.2, center.z + Math.cos(a) * radius * 0.34);
+          dist = radius * (narrow ? 2.6 : 1.85);
+        // Lower, closer three-quarter view so the course reads as a place, not a map seen through haze.
+        cam = new T.Vector3(center.x + Math.sin(a) * dist * 0.82, center.y + dist * 0.5, center.z + Math.cos(a) * dist * 0.82);
+        look = new T.Vector3(center.x + Math.sin(a) * radius * 0.22, center.y - radius * 0.05, center.z + Math.cos(a) * radius * 0.22);
       } else {
         const t = time * 0.024 + 0.3,
           c = this.worldFx?.center || new T.Vector3();
@@ -1240,11 +1465,15 @@ export class RallyScene {
       }
     }
     this.effects = (this.effects || []).filter((m) => m.userData.life > 0);
+    if (this.cloudBank) this.cloudBank.visible = screen !== "course"; // low clouds veil the whole map from above
+    // Course preview: shadows stop re-rendering (they don't change much from above), which keeps the flyover smooth.
+    this.renderer.shadowMap.autoUpdate = screen !== "course";
+    if (screen === "course" && (this.shadowTick = (this.shadowTick || 0) + 1) % 20 === 1) this.renderer.shadowMap.needsUpdate = true;
     this.worldFx?.update(time, this.camera, screen);
     this.setPieces?.update(time);
     // Overview shots need to see the whole circuit; racing keeps the tighter atmospheric fog.
     if (this.scene.fog) {
-      const [nearF, farF] = screen === "course" ? [520, 2400] : screen === "race" ? [80, 520] : [110, 760];
+      const [nearF, farF] = screen === "course" ? [900, 3400] : screen === "race" ? [80, 520] : [110, 760];
       const f = this.snapCamera ? 1 : 1 - Math.exp(-dt * 2.5);
       this.scene.fog.near += (nearF - this.scene.fog.near) * f;
       this.scene.fog.far += (farF - this.scene.fog.far) * f;
@@ -1256,6 +1485,53 @@ export class RallyScene {
       this.wizardRenderer.render(this.wizardScene, this.wizardCamera);
     }
   }
+  // The crystal ball shows a slow flyover of the room's course, rendered into a small texture.
+  renderVision(time) {
+    if (!this.worldFx) return;
+    if (!this.ballRT) { this.ballRT = new T.WebGLRenderTarget(256, 256); this.ballRT.texture.colorSpace = T.SRGBColorSpace; this.ballCam = new T.PerspectiveCamera(50, 1, 1, 3200); }
+    const { center, radius } = this.worldFx, a = time * 0.08, d = radius * 2.3, cam = this.ballCam;
+    cam.position.set(center.x + Math.sin(a) * d * 0.62, center.y + d * 0.74, center.z + Math.cos(a) * d * 0.62);
+    cam.lookAt(center.x, center.y - radius * 0.1, center.z);
+    if (this.scene.fog) { this.scene.fog.near = 520; this.scene.fog.far = 2400; }
+    this.worldFx.update(time, cam, "course");
+    this.setPieces?.update(time);
+    if (this.cloudBank) this.cloudBank.visible = false;
+    const prev = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.ballRT);
+    this.renderer.render(this.scene, cam);
+    this.renderer.setRenderTarget(prev);
+  }
+  setLobby(players) { this.tavern.setLobby(players); }
+  playEnter() { return this.exterior.enter(); }
+  // Time Trial ghost: data = { racer, mount, cosmetics, samples: [t, progress, lane, y, heading, scIndex, scT, scOff, ...] }
+  setGhost(data) {
+    if (this.ghostModel) { this.scene.remove(this.ghostModel); this.ghostModel = null; }
+    this.ghost = data;
+    if (!data?.samples?.length) return;
+    const g = createWisp(data.racer, data.mount, data.cosmetics || {}), ghostMat = new T.MeshBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.3, depthWrite: false });
+    g.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } if (o.isSprite || o.isPoints) o.visible = false; });
+    g.scale.setScalar(0.38 * (g.userData.size || 1));
+    this.scene.add(g); this.ghostModel = g;
+  }
+  ghostAt(t) {
+    const s = this.ghost?.samples, N = 8;
+    if (!s?.length) return null;
+    const n = s.length / N; let lo = 0, hi = n - 1;
+    if (t >= s[(n - 1) * N]) return null; // the ghost has finished
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (s[mid * N] <= t) lo = mid; else hi = mid; }
+    const a = lo * N, b = hi * N, k = Math.max(0, Math.min(1, (t - s[a]) / Math.max(1e-6, s[b] - s[a]))), L = (i) => s[a + i] + (s[b + i] - s[a + i]) * k;
+    return { progress: L(1), lane: L(2), y: L(3), heading: L(4), sc: s[a + 5] >= 0 ? { i: s[a + 5], t: L(6), off: L(7) } : null };
+  }
+  updateGhost(race, time) {
+    const q = this.ghostAt(race.time), g = this.ghostModel;
+    g.visible = !!q && race.phase !== "countdown";
+    if (!q) return;
+    if (q.sc) { const p = shortcutPoint(this.course, q.sc.i, Math.min(1, q.sc.t)); g.position.set(p.x + Math.cos(p.yaw) * q.sc.off, p.y + 0.5 + q.y, p.z - Math.sin(p.yaw) * q.sc.off); g.rotation.y = p.yaw + q.heading; }
+    else { const p = basis(q.progress, this.course); g.position.set(p.x + p.nx * q.lane, p.y + 0.5 + q.y, p.z + p.nz * q.lane); g.rotation.y = Math.atan2(p.tx, p.tz) + q.heading; }
+    animateWisp(g, time, { speed: 30, y: q.y });
+  }
+  playExit() { this.exterior.exit(); }
+  setPodium(list) { this.tavern.setPodium(list); }
   present(scene, camera, dt) {
     if (this.composer) {
       this.renderPass.scene = scene;

@@ -4,6 +4,7 @@
 // placed mathematically on the body surface, and one signature silhouette per element.
 // Local space: +Z is forward (the face), +Y is up, the mount sits at y≈0.3, the body floats above it.
 import * as T from "./vendor/three.module.js";
+import { foldRig } from "./fold.js";
 import { RACERS, COSMETICS, WISP_SIZES } from "./core.js";
 
 export const WISP_TIME = { value: 0 };
@@ -117,6 +118,115 @@ function radiusAt(prof, y) {
 
 // ---------- element designs ----------
 const ELEMENTS = {
+  kobold: {
+    shape: (R) => round(R, 1.0), R: 0.64, hat: 1.0, solid: 0xd8642a, limb: 0xc4542a, noMouth: true, claws: true,
+    mat: { top: 0xf0905a, bottom: 0xb8441a, rim: 0xffb07a },
+    eye: 0x1a0d05, brow: 0x5a2008, cheek: 0xff8a5a,
+    build(b, m, R, anims) {
+      const scale = std(0xd8642a, { flatShading: false, roughness: 0.55 }), belly = std(0xf4d8a8, { flatShading: false }), brass = std(0xd8a648, { metalness: 0.7, roughness: 0.3, flatShading: false });
+      const snout = mesh(new T.CapsuleGeometry(R * 0.2, R * 0.55, 6, 12), scale, 0, -R * 0.2, R * 0.95, b); snout.rotation.x = Math.PI / 2; snout.scale.set(0.78, 1.25, 0.62); snout.position.z += R * 0.08;
+      for (const s of [-1, 1]) { const n = mesh(new T.BoxGeometry(R * 0.07, R * 0.02, R * 0.04), basic(0x2a0d05), s * R * 0.08, -R * 0.06, R * 1.38, b); n.rotation.y = s * 0.4; }
+      for (let k = 0; k < 4; k++) { const sp = mesh(new T.ConeGeometry(R * 0.06, R * 0.22, 5), std(0xa8441a), 0, R * (0.95 - k * 0.12), -R * (0.15 + k * 0.22), b); sp.rotation.x = -0.5 - k * 0.25; }
+      mesh(new T.SphereGeometry(R * 0.5, 16, 10), belly, 0, -R * 0.42, R * 0.55, b).scale.set(1, 0.9, 0.5);
+      for (const s of [-1, 1]) {
+        const horn = mesh(new T.ConeGeometry(R * 0.11, R * 0.5, 8), std(0xf0e2c0), s * R * 0.42, R * 0.82, -R * 0.2, b); horn.rotation.set(-0.6, 0, s * -0.4);
+        const frill = mesh(new T.ConeGeometry(R * 0.2, R * 0.55, 3), scale, s * R * 0.92, R * 0.25, -R * 0.1, b); frill.rotation.z = s * 1.3; frill.scale.z = 0.3;
+        const lens = mesh(new T.TorusGeometry(R * 0.17, R * 0.045, 8, 16), brass, s * R * 0.24, R * 0.62, R * 0.62, b); lens.rotation.x = -0.6;
+        mesh(new T.CircleGeometry(R * 0.15, 14), new T.MeshBasicMaterial({ color: 0x8fd8ff, transparent: true, opacity: 0.55 }), s * R * 0.24, R * 0.62, R * 0.63, b).rotation.x = -0.6;
+      }
+      mesh(new T.TorusGeometry(R * 0.85, R * 0.035, 6, 24, Math.PI), std(0x3a2a1a), 0, R * 0.55, 0, b).rotation.y = Math.PI / 2;
+      const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14; pts.push(new T.Vector3(Math.sin(u * 3) * 0.25, -R * 0.55 - u * 0.5 + Math.sin(u * 4) * 0.1, -R * 0.75 - u * 0.9)); }
+      const tail = mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, R * 0.12, 8), scale, 0, 0, 0, b);
+      const pack = mesh(new T.BoxGeometry(R * 0.9, R * 0.8, R * 0.5), std(0x6b4a2a), 0, 0, -R * 0.95, b);
+      const trap = mesh(new T.TorusGeometry(R * 0.25, R * 0.05, 6, 16), std(0x6a6a6a, { metalness: 0.7 }), 0, R * 0.5, -R * 1.0, b); trap.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, tooth = mesh(new T.ConeGeometry(R * 0.04, R * 0.12, 4), std(0x8a8a8a, { metalness: 0.7 }), Math.cos(a) * R * 0.25, R * 0.56, -R * 1.0 + Math.sin(a) * R * 0.25, b); }
+      anims.push((t) => { tail.rotation.y = Math.sin(t * 3) * 0.3; pack.rotation.z = Math.sin(t * 2.6) * 0.04; });
+    },
+  },
+  fairy: {
+    shape: (R) => round(R, 1.05), R: 0.52, hat: 1.0,
+    mat: { top: 0xfff4fc, bottom: 0xff8ad8, rim: 0xffffff, core: 0xfff0fa, hmin: -0.5, hmax: 0.55, wobble: 0.01 },
+    eye: 0x3a0d2a, brow: 0x8a2a6a, cheek: 0xff7ac8,
+    build(b, m, R, anims) {
+      const wingTex = glowTex();
+      const wingMat = new T.MeshBasicMaterial({ color: 0xbff0ff, map: wingTex, transparent: true, opacity: 0.75, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending });
+      const wings = [];
+      for (const s of [-1, 1]) for (const up of [1, -1]) {
+        const pivot = new T.Group(); pivot.position.set(s * R * 0.35, R * (up > 0 ? 0.35 : 0.0), -R * 0.6); b.add(pivot);
+        const w = new T.Mesh(new T.PlaneGeometry(R * (up > 0 ? 2.1 : 1.5), R * (up > 0 ? 1.3 : 1.0)), wingMat); w.position.x = s * R * (up > 0 ? 1.0 : 0.72); w.rotation.z = s * (up > 0 ? 0.35 : -0.35); pivot.add(w);
+        pivot.userData.s = s; wings.push(pivot);
+      }
+      for (const s of [-1, 1]) { const ant = mesh(new T.CylinderGeometry(0.012, 0.018, R * 0.8, 5), std(0x6a2a5a), s * R * 0.2, R * 1.25, R * 0.1, b); ant.rotation.z = s * -0.35; mesh(new T.SphereGeometry(R * 0.11, 10, 8), spiritMat({ top: 0xfff6a0, bottom: 0xffcc3d, rim: 0xffffff }), s * R * 0.35, R * 1.6, R * 0.12, b); }
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, petal = mesh(new T.ConeGeometry(R * 0.22, R * 0.6, 6), std(i % 2 ? 0xff9ae8 : 0xffd0f4, { flatShading: false }), Math.cos(a) * R * 0.65, -R * 0.85, Math.sin(a) * R * 0.65, b); petal.rotation.set(Math.sin(a) * 0.9 + Math.PI, 0, -Math.cos(a) * 0.9); }
+      const dust = []; for (let i = 0; i < 6; i++) dust.push(mesh(new T.OctahedronGeometry(0.04), basic(0xfff6c0), 0, 0, 0, b));
+      anims.push((t) => {
+        wings.forEach((p, i) => (p.rotation.y = p.userData.s * (0.25 + Math.sin(t * 38 + i) * 0.55)));
+        dust.forEach((d, i) => { const k = (t * 0.9 + i / 6) % 1; d.position.set(Math.sin(i * 2 + t) * 0.4, -R * 0.4 - k * 1.2, -R * 0.6 - k * 0.6); d.scale.setScalar(1 - k); });
+      });
+    },
+  },
+  slime: {
+    shape: (R) => round(R, 0.78), R: 0.8, hat: 0.85, noFeet: true,
+    mat: { top: 0xc8ff9a, bottom: 0x2a9a3a, rim: 0xeaffd0, core: 0xe8ffd0, hmin: -0.6, hmax: 0.6, opacity: 0.72, wobble: 0.06, rimPow: 1.6 },
+    eye: 0x0a2a0a, brow: 0x1a5a1a, cheek: 0xb8ff7a,
+    build(b, m, R, anims) {
+      const hilt = new T.Group(); hilt.position.set(R * 0.15, -R * 0.15, -R * 0.15); hilt.rotation.z = 0.7; b.add(hilt);
+      mesh(new T.BoxGeometry(0.06, 0.5, 0.04), std(0xc8d0d8, { metalness: 0.8, roughness: 0.25 }), 0, 0.3, 0, hilt);
+      mesh(new T.BoxGeometry(0.3, 0.05, 0.06), std(0xd8a648, { metalness: 0.7 }), 0, 0.04, 0, hilt);
+      mesh(new T.CylinderGeometry(0.035, 0.035, 0.18, 6), std(0x5a3418), 0, -0.07, 0, hilt);
+      const coin = mesh(new T.CylinderGeometry(0.1, 0.1, 0.02, 14), std(0xffcc3d, { metalness: 0.8, roughness: 0.3 }), -R * 0.3, -R * 0.3, -R * 0.05, b); coin.rotation.x = 1.2;
+      const bubbles = []; for (let i = 0; i < 5; i++) bubbles.push(mesh(new T.SphereGeometry(0.04 + (i % 3) * 0.025, 8, 6), new T.MeshBasicMaterial({ color: 0xeaffd0, transparent: true, opacity: 0.6 }), 0, 0, 0, b));
+      for (let i = 0; i < 4; i++) { const a = i * 1.6, drip = mesh(new T.SphereGeometry(R * 0.14, 10, 8), m, Math.cos(a) * R * 0.75, -R * 0.65, Math.sin(a) * R * 0.75, b); drip.scale.y = 1.4; }
+      anims.push((t) => { hilt.rotation.y = t * 0.6; coin.rotation.z = t * 1.2; bubbles.forEach((p, i) => { const k = (t * 0.25 + i / 5) % 1; p.position.set(Math.sin(i * 2.3) * R * 0.4, -R * 0.5 + k * R * 1.0, Math.cos(i * 1.7) * R * 0.3); }); });
+    },
+  },
+  mimic: {
+    shape: (R) => round(R, 0.9), R: 0.7, hat: 1.15, solid: 0x8a5530, limb: 0x7a4a26, hideShell: true, faceOffset: [0, 0.18, 0.1], noMouth: true,
+    mat: { top: 0xb8782a, bottom: 0x7a4a26, rim: 0xffd28a },
+    eye: 0xffe27a, glowEyes: true, brow: 0x2a1408, cheek: 0xff8a5a,
+    build(b, m, R, anims, u) {
+      const wood = std(0x8a5530), woodDark = std(0x5a341a), iron = std(0x4a4440, { metalness: 0.6, roughness: 0.4 }), gold = std(0xffcc3d, { metalness: 0.8, roughness: 0.3, flatShading: false });
+      mesh(new T.BoxGeometry(R * 1.9, R * 1.0, R * 1.45), wood, 0, -R * 0.35, 0, b);
+      for (const x of [-0.65, 0.65]) mesh(new T.BoxGeometry(R * 0.12, R * 1.04, R * 1.5), iron, x * R, -R * 0.35, 0, b);
+      const lid = new T.Group(); lid.position.set(0, R * 0.15, -R * 0.72); b.add(lid);
+      const top = mesh(new T.CylinderGeometry(R * 0.73, R * 0.73, R * 1.92, 16, 1, false, 0, Math.PI), woodDark, 0, 0, R * 0.72, lid); top.rotation.z = Math.PI / 2; top.scale.set(0.55, 1, 1);
+      const tooth = std(0xf4ecd6);
+      for (let i = 0; i < 6; i++) { mesh(new T.ConeGeometry(R * 0.075, R * 0.24, 4), tooth, (-0.75 + i * 0.3) * R, -R * 0.1, R * 1.4, lid).rotation.x = Math.PI; mesh(new T.ConeGeometry(R * 0.075, R * 0.24, 4), tooth, (-0.6 + i * 0.3) * R, R * 0.22, R * 0.66, b); }
+      const tongue = mesh(new T.SphereGeometry(R * 0.32, 12, 8), std(0xd8506a, { flatShading: false }), 0, R * 0.12, R * 0.5, b); tongue.scale.set(1, 0.3, 1.4);
+      mesh(new T.BoxGeometry(R * 0.32, R * 0.4, R * 0.05), gold, 0, -R * 0.3, R * 0.74, b);
+      mesh(new T.CircleGeometry(R * 0.06, 10), basic(0x1a0d05), 0, -R * 0.3, R * 0.775, b);
+      u.lid = lid;
+      anims.push((t, s) => { const chomp = s.attack > 0 || s.idle === "chat" || s.idle === "cheer" ? Math.abs(Math.sin(t * 9)) : Math.max(0, Math.sin(t * 2.2)) * 0.35; lid.rotation.x = -chomp * 0.7; tongue.position.z = R * 0.5 + chomp * R * 0.2; });
+    },
+    after(body, face, u) { if (u.lid) { u.lid.attach(face); } },
+  },
+  dragon: {
+    shape: (R) => round(R, 0.95), R: 0.66, hat: 1.05, solid: 0xc4342a, limb: 0xa82a22, noMouth: true, claws: true,
+    mat: { top: 0xe05a4a, bottom: 0x8a1a12, rim: 0xffa08a },
+    eye: 0x2a0a05, brow: 0x5a0d08, cheek: 0xff8a6a,
+    build(b, m, R, anims) {
+      const scale = std(0xc4342a, { flatShading: false, roughness: 0.5 }), belly = std(0xf4d08a, { flatShading: false }), bone = std(0xf0e2c0, { flatShading: false });
+      const snout = mesh(new T.CapsuleGeometry(R * 0.22, R * 0.5, 6, 12), scale, 0, -R * 0.14, R * 0.95, b); snout.rotation.x = Math.PI / 2; snout.scale.set(0.85, 1.2, 0.68); snout.position.z += R * 0.06;
+      const nostrils = [-1, 1].map((s) => { const n = mesh(new T.BoxGeometry(R * 0.08, R * 0.025, R * 0.05), basic(0x2a0505), s * R * 0.09, R * 0.0, R * 1.36, b); n.rotation.y = s * 0.4; return n; });
+      mesh(new T.SphereGeometry(R * 0.55, 16, 10), belly, 0, -R * 0.38, R * 0.5, b).scale.set(1, 1, 0.5);
+      for (const s of [-1, 1]) {
+        const pts = [new T.Vector3(s * R * 0.35, R * 0.7, -R * 0.1), new T.Vector3(s * R * 0.55, R * 1.05, -R * 0.4), new T.Vector3(s * R * 0.5, R * 1.25, -R * 0.75)];
+        mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, R * 0.07, 6), bone, 0, 0, 0, b);
+      }
+      const wingShape = new T.Shape(); wingShape.moveTo(0, 0); wingShape.lineTo(1, 0.6); wingShape.lineTo(0.85, 0.15); wingShape.lineTo(0.7, 0.35); wingShape.lineTo(0.55, 0.05); wingShape.lineTo(0.4, 0.25); wingShape.lineTo(0.25, -0.05); wingShape.lineTo(0, 0);
+      const wingMat = std(0x8a1a12, { side: T.DoubleSide }), wings = [];
+      for (const s of [-1, 1]) { const pivot = new T.Group(); pivot.position.set(s * R * 0.5, R * 0.35, -R * 0.5); b.add(pivot); const w = new T.Mesh(new T.ShapeGeometry(wingShape), wingMat); w.scale.set(s * R * 1.3, R * 1.1, 1); pivot.add(w); pivot.userData.s = s; wings.push(pivot); }
+      const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14; pts.push(new T.Vector3(Math.sin(u * 4) * 0.2, -R * 0.5 - u * 0.4, -R * 0.75 - u * 1.0)); }
+      const tail = mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, R * 0.11, 8), scale, 0, 0, 0, b);
+      const spade = mesh(new T.ConeGeometry(R * 0.18, R * 0.35, 4), scale, pts[14].x, pts[14].y, pts[14].z - 0.12, b); spade.rotation.x = -Math.PI / 2;
+      const puffs = []; for (let i = 0; i < 4; i++) puffs.push(mesh(new T.SphereGeometry(R * 0.08, 8, 6), new T.MeshBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 0, b));
+      anims.push((t) => {
+        wings.forEach((p) => (p.rotation.y = p.userData.s * (-0.4 + Math.sin(t * 5) * 0.35)));
+        tail.rotation.y = Math.sin(t * 2.4) * 0.25; spade.rotation.z = Math.sin(t * 2.4) * 0.3;
+        puffs.forEach((p, i) => { const k = (t * 0.6 + i / 4) % 1; p.position.set((i % 2 ? 1 : -1) * R * 0.09, R * 0.02 + k * R * 0.6, R * 1.4 + k * R * 0.3); p.scale.setScalar(0.5 + k * 1.5); p.material.opacity = 0.5 * (1 - k); });
+      });
+    },
+  },
   fire: {
     shape: (R) => teardrop(R, R * 1.75), R: 0.72, hat: 1.05,
     mat: { top: 0xffd24a, bottom: 0xff4410, rim: 0xffa030, core: 0xfff6c8, hmin: -0.7, hmax: 1.2, flicker: 0.05, wobble: 0.015 },
@@ -180,8 +290,6 @@ const ELEMENTS = {
       const rock = std(0x7a6a58), rock2 = std(0x5d5044), moss = std(0x5d9a3a, { roughness: 1 });
       const spots = [[0, 0.75, -0.25, 0.42], [-0.62, 0.35, -0.3, 0.3], [0.62, 0.35, -0.3, 0.3], [0, 0.2, -0.75, 0.38], [-0.45, -0.35, -0.5, 0.28], [0.45, -0.35, -0.5, 0.28], [-0.72, -0.05, 0.05, 0.22], [0.72, -0.05, 0.05, 0.22]];
       spots.forEach(([x, y, z, s], i) => { const r = mesh(new T.DodecahedronGeometry(s, 0), i % 2 ? rock : rock2, x * R, y * R, z * R, b); r.rotation.set(i, i * 2, i * 0.5); r.scale.set(1, 0.7, 1); });
-      const cap = mesh(new T.SphereGeometry(R * 0.55, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), moss, 0, R * 0.78, -0.12, b);
-      cap.scale.y = 0.45;
       const gem = mesh(new T.OctahedronGeometry(0.16, 0), spiritMat({ top: 0xb8ff7a, bottom: 0x2e9a4a, rim: 0xeaffc8 }), 0.12, R * 1.08, -0.1, b);
       gem.scale.y = 1.8;
       const pebbles = [];
@@ -284,7 +392,7 @@ function buildFace(b, prof, R, el) {
   smile.rotation.z = Math.PI; smile.castShadow = false;
   const open = mesh(new T.SphereGeometry(R * 0.09, 12, 10), basic(0x1a0505), 0, my - R * 0.03, mz - R * 0.02, face);
   open.scale.set(1, 0.8, 0.45); open.visible = false;
-  return { eyes, lids, brows, smile, open };
+  return { eyes, lids, brows, smile, open, group: face };
 }
 
 // ---------- limbs ----------
@@ -293,6 +401,13 @@ function mitten(mat, s) {
   const palm = mesh(new T.SphereGeometry(0.2, 16, 12), mat, 0, 0, 0, h); palm.scale.set(0.85, 1, 0.72);
   const thumb = mesh(new T.SphereGeometry(0.085, 10, 8), mat, -s * 0.15, 0.06, 0.08, h); thumb.scale.set(1, 1.3, 1);
   const cuff = mesh(new T.TorusGeometry(0.13, 0.04, 8, 16), mat, 0, -0.17, 0, h); cuff.rotation.x = Math.PI / 2;
+  return h;
+}
+function claw(mat, s) {
+  const h = new T.Group(), talon = std(0xf0e2c0, { flatShading: false });
+  const palm = mesh(new T.SphereGeometry(0.17, 14, 10), mat, 0, 0, 0, h); palm.scale.set(0.9, 0.85, 0.75);
+  for (let i = 0; i < 3; i++) { const c = mesh(new T.ConeGeometry(0.045, 0.2, 6), talon, (i - 1) * 0.085, 0.17, 0.05, h); c.rotation.x = 0.35; }
+  const thumb = mesh(new T.ConeGeometry(0.045, 0.16, 6), talon, -s * 0.16, 0.04, 0.08, h); thumb.rotation.z = s * 1.1;
   return h;
 }
 function shoe(mat) {
@@ -310,6 +425,91 @@ function canvasTex(w, h, draw) {
 
 // ---------- signature mounts (one per wisp) ----------
 const SIGNATURE = {
+  spellbook(g, trim, anims) {
+    const cover = std(0x7a1d24), pageM = std(0xf4ead4, { flatShading: false }), rune = new T.MeshBasicMaterial({ color: 0x8fe8ff });
+    const halves = [];
+    for (const s of [-1, 1]) {
+      const half = new T.Group(); half.position.y = 0.32; half.rotation.z = s * 0.18; g.add(half);
+      mesh(new T.BoxGeometry(1.1, 0.06, 1.7), cover, s * 0.58, 0, 0, half);
+      mesh(new T.BoxGeometry(1.0, 0.16, 1.58), pageM, s * 0.54, 0.1, 0, half);
+      for (let k = 0; k < 3; k++) mesh(new T.BoxGeometry(0.5, 0.01, 0.06), rune, s * 0.55, 0.19, -0.4 + k * 0.4, half);
+      halves.push(half);
+    }
+    mesh(new T.CylinderGeometry(0.08, 0.08, 1.7, 8), trim, 0, 0.3, 0, g).rotation.x = Math.PI / 2;
+    anims.push((t) => halves.forEach((h, i) => (h.rotation.z = (i ? 1 : -1) * (0.18 + Math.sin(t * 3) * 0.05))));
+    return 0.48;
+  },
+  cauldron(g, trim, anims) {
+    const iron = std(0x2a2826, { metalness: 0.5, roughness: 0.5, flatShading: false });
+    const prof = [[0.55, 0], [0.95, 0.25], [1.05, 0.55], [0.95, 0.8], [0.88, 0.82]].map(([r, y]) => new T.Vector2(r, y));
+    const pot = mesh(new T.LatheGeometry(prof, 24), iron, 0, 0.1, 0, g); pot.material.side = T.DoubleSide;
+    const rim = mesh(new T.TorusGeometry(0.9, 0.07, 8, 24), trim, 0, 0.92, 0, g); rim.rotation.x = Math.PI / 2;
+    const brew = mesh(new T.CircleGeometry(0.88, 24), new T.MeshStandardMaterial({ color: 0x6aff7a, emissive: 0x2a9a3a, emissiveIntensity: 0.7 }), 0, 0.78, 0, g); brew.rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; mesh(new T.CylinderGeometry(0.07, 0.1, 0.25, 6), iron, Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55, g); }
+    const bub = []; for (let i = 0; i < 5; i++) bub.push(mesh(new T.SphereGeometry(0.07, 8, 6), new T.MeshStandardMaterial({ color: 0xaaffaa, emissive: 0x3a8a3a }), 0, 0, 0, g));
+    anims.push((t) => bub.forEach((b, i) => { const k = (t * 0.8 + i / 5) % 1; b.position.set(Math.sin(i * 2.1) * 0.5, 0.8 + k * 0.25, Math.cos(i * 1.7) * 0.5); b.scale.setScalar(1 - k); }));
+    return 0.62;
+  },
+  teacup(g, trim, anims) {
+    const china = new T.MeshStandardMaterial({ color: 0xf8f6f0, roughness: 0.25, side: T.DoubleSide, map: canvasTex(256, 64, (x, w, h) => { x.fillStyle = "#f8f6f0"; x.fillRect(0, 0, w, h); x.strokeStyle = "#3a6ac2"; x.lineWidth = 3; for (let i = 0; i < 8; i++) { x.beginPath(); x.arc(i * 32 + 16, 32, 10, 0, 7); x.stroke(); } }) });
+    mesh(new T.CylinderGeometry(1.3, 1.1, 0.08, 32), china, 0, 0.08, 0, g);
+    const prof = [[0.45, 0], [0.75, 0.15], [0.92, 0.5], [0.98, 0.72]].map(([r, y]) => new T.Vector2(r, y));
+    mesh(new T.LatheGeometry(prof, 28), china, 0, 0.12, 0, g);
+    const handle = mesh(new T.TorusGeometry(0.25, 0.06, 8, 16, Math.PI * 1.3), china, 1.05, 0.5, 0, g); handle.rotation.z = -Math.PI * 0.65;
+    mesh(new T.CircleGeometry(0.9, 24), new T.MeshStandardMaterial({ color: 0x9a5a2a, roughness: 0.2 }), 0, 0.72, 0, g).rotation.x = -Math.PI / 2;
+    mesh(new T.TorusGeometry(0.97, 0.03, 6, 28), trim, 0, 0.84, 0, g).rotation.x = Math.PI / 2;
+    return 0.6;
+  },
+  kart(g, trim, anims) {
+    const wood = std(0x8a5530), plank = std(0x6b4020), iron = std(0x4a4440, { metalness: 0.6 });
+    mesh(new T.BoxGeometry(1.4, 0.35, 2.2), wood, 0, 0.45, 0, g);
+    for (let k = 0; k < 4; k++) mesh(new T.BoxGeometry(1.45, 0.06, 0.05), plank, 0, 0.62, -0.9 + k * 0.6, g);
+    const wheels = [];
+    [[-0.78, 0.7, 0.3], [0.78, 0.7, 0.26], [-0.78, -0.7, 0.34], [0.78, -0.7, 0.3]].forEach(([x, z, r]) => { const w = mesh(new T.CylinderGeometry(r, r, 0.14, 10), iron, x, r, z, g); w.rotation.z = Math.PI / 2; wheels.push(w); });
+    for (let k = 0; k < 4; k++) { const sp = mesh(new T.ConeGeometry(0.07, 0.3, 5), iron, -0.45 + k * 0.3, 0.45, 1.25, g); sp.rotation.x = Math.PI / 2; }
+    mesh(new T.CylinderGeometry(0.03, 0.03, 1.4, 5), plank, -0.55, 1.2, -0.9, g);
+    const flag = mesh(new T.PlaneGeometry(0.6, 0.38), new T.MeshStandardMaterial({ color: 0xc4342a, side: T.DoubleSide }), -0.27, 1.7, -0.9, g);
+    const pipe = mesh(new T.CylinderGeometry(0.08, 0.1, 0.5, 8), iron, 0.5, 0.7, -1.15, g); pipe.rotation.x = -0.6;
+    anims.push((t, s) => { wheels.forEach((w) => (w.rotation.x = t * (2 + Math.abs(s.speed || 0) * 0.6))); flag.rotation.y = Math.sin(t * 7) * 0.4; });
+    return 0.66;
+  },
+  moth(g, trim, anims) {
+    const fuzz = std(0xe8e0c8, { flatShading: false, roughness: 1 });
+    const body = mesh(new T.CapsuleGeometry(0.32, 1.3, 6, 12), fuzz, 0, 0.4, 0, g); body.rotation.x = Math.PI / 2;
+    const wingTex = canvasTex(128, 128, (x, w, h) => { const gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "#d8e8ff"); gr.addColorStop(1, "#7a9ad8"); x.fillStyle = gr; x.beginPath(); x.ellipse(64, 64, 62, 46, 0, 0, 7); x.fill(); x.fillStyle = "#2a3a6a"; x.beginPath(); x.arc(70, 58, 14, 0, 7); x.fill(); x.fillStyle = "#ffe27a"; x.beginPath(); x.arc(70, 58, 6, 0, 7); x.fill(); });
+    const wingM = new T.MeshStandardMaterial({ map: wingTex, transparent: true, side: T.DoubleSide, roughness: 0.8 }), wings = [];
+    for (const s of [-1, 1]) for (const z of [0.25, -0.45]) { const pivot = new T.Group(); pivot.position.set(s * 0.25, 0.45, z); g.add(pivot); const w = new T.Mesh(new T.PlaneGeometry(1.7, 1.1), wingM); w.rotation.x = -Math.PI / 2; w.position.x = s * 0.85; pivot.add(w); pivot.userData.s = s; wings.push(pivot); }
+    for (const s of [-1, 1]) { const ant = mesh(new T.CylinderGeometry(0.02, 0.03, 0.8, 5), std(0x8a7a5a), s * 0.18, 0.75, 1.1, g); ant.rotation.set(0.8, 0, s * -0.4); }
+    anims.push((t) => wings.forEach((p, i) => (p.rotation.z = p.userData.s * (Math.sin(t * 9 + (i % 2) * 0.6) * 0.45))));
+    return 0.72;
+  },
+  bubble(g, trim, anims) {
+    const film = new T.MeshStandardMaterial({ color: 0xcff6ff, transparent: true, opacity: 0.22, roughness: 0.02, metalness: 0.3, depthWrite: false, side: T.DoubleSide });
+    const ball = mesh(new T.SphereGeometry(1.7, 32, 20), film, 0, 1.55, 0, g); ball.castShadow = false;
+    const sheen = mesh(new T.TorusGeometry(1.7, 0.025, 6, 48), new T.MeshBasicMaterial({ color: 0xff9ae8, transparent: true, opacity: 0.4 }), 0, 1.55, 0, g);
+    const small = []; for (let i = 0; i < 4; i++) small.push(mesh(new T.SphereGeometry(0.12 + i * 0.03, 12, 8), film, 0, 0, 0, g));
+    anims.push((t) => { ball.scale.set(1 + Math.sin(t * 3) * 0.03, 1 - Math.sin(t * 3) * 0.03, 1); sheen.rotation.set(t * 0.7, t, 0); small.forEach((b, i) => { const a = t * 1.2 + i * 1.6; b.position.set(Math.cos(a) * 1.75, 0.6 + Math.sin(t * 2 + i) * 0.3, Math.sin(a) * 1.75); }); });
+    return 0.4; // inside the bubble
+  },
+  hoard(g, trim, anims) {
+    const goldM = std(0xe8b030, { metalness: 0.55, roughness: 0.5, flatShading: false });
+    mesh(new T.CylinderGeometry(1.15, 1.2, 0.14, 28), std(0x6b4020), 0, 0.22, 0, g);
+    const pile = new T.InstancedMesh(new T.CylinderGeometry(0.13, 0.13, 0.03, 10), goldM, 90), d = new T.Object3D();
+    for (let i = 0; i < 90; i++) { const a = i * 2.4, r = Math.sqrt(i / 90) * 1.0, h = (1 - r) * 0.35; d.position.set(Math.cos(a) * r, 0.31 + h + (i % 3) * 0.02, Math.sin(a) * r); d.rotation.set((i % 5) * 0.3, 0, (i % 7) * 0.2); d.updateMatrix(); pile.setMatrixAt(i, d.matrix); }
+    g.add(pile);
+    for (const [x, z, c] of [[0.5, 0.3, 0xff3a5a], [-0.4, -0.5, 0x3ab0ff], [-0.6, 0.4, 0x3aff7a]]) mesh(new T.OctahedronGeometry(0.11), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4 }), x, 0.45, z, g);
+    return 0.66;
+  },
+  egg(g, trim, anims) {
+    const shellM = new T.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.6, side: T.DoubleSide, map: canvasTex(128, 128, (x, w, h) => { x.fillStyle = "#f2e6c8"; x.fillRect(0, 0, w, h); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${150 + Math.random() * 60},${50 + Math.random() * 40},30,.5)`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 0, 7); x.fill(); } }) });
+    const geo = new T.SphereGeometry(1.05, 24, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), pa = geo.attributes.position;
+    for (let i = 0; i < pa.count; i++) if (pa.getY(i) > -0.25) { const a = Math.atan2(pa.getZ(i), pa.getX(i)); pa.setY(i, pa.getY(i) + (Math.abs(Math.sin(a * 6)) - 0.5) * 0.25); }
+    geo.computeVertexNormals();
+    const shell = mesh(geo, shellM, 0, 0.95, 0, g); shell.scale.set(1, 1.15, 1.25);
+    const ember = mesh(new T.CircleGeometry(0.7, 20), new T.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.35 }), 0, 0.42, 0, g); ember.rotation.x = -Math.PI / 2;
+    anims.push((t) => (ember.material.opacity = 0.25 + Math.sin(t * 5) * 0.1));
+    return 0.5;
+  },
   skillet(g, trim, anims) {
     const iron = std(0x2b2826, { metalness: 0.6, roughness: 0.5 });
     mesh(new T.CylinderGeometry(1.15, 1.0, 0.16, 32), iron, 0, 0.26, 0, g);
@@ -322,14 +522,17 @@ const SIGNATURE = {
     return 0.46;
   },
   shell(g, trim, anims) {
-    const geo = new T.SphereGeometry(1.35, 40, 8, -Math.PI / 2, Math.PI, 0, Math.PI / 2), pa = geo.attributes.position;
-    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i), a = Math.atan2(x, z), k = 1 + Math.cos(a * 18) * 0.05; pa.setXYZ(i, x * k, pa.getY(i) * 0.22, z * k); }
-    geo.computeVertexNormals();
-    const shell = mesh(geo, std(0xf6cdc2, { flatShading: false, roughness: 0.4 }), 0, 0.22, -0.55, g);
-    shell.rotation.y = Math.PI;
-    mesh(new T.SphereGeometry(0.2, 16, 12), std(0xfff8f0, { metalness: 0.3, roughness: 0.15, flatShading: false }), 0, 0.42, 0.75, g);
-    mesh(new T.BoxGeometry(0.7, 0.18, 0.3), std(0xe8b0a6), 0, 0.26, 0.72, g);
-    return 0.5;
+    const half = () => { const geo = new T.SphereGeometry(1.3, 48, 10, 0, Math.PI * 2, 0, Math.PI / 2), pa = geo.attributes.position; // full 360° shell
+      for (let k = 0; k < pa.count; k++) { const x = pa.getX(k), z = pa.getZ(k), a = Math.atan2(x, z), r = 1 + Math.cos(a * 22) * 0.05; pa.setXYZ(k, x * r, pa.getY(k) * 0.32, z * r); }
+      geo.computeVertexNormals(); return geo; };
+    const shellM = std(0xd8807a, { flatShading: false, roughness: 0.65, side: T.DoubleSide }), inner = std(0xc8968a, { flatShading: false, roughness: 0.8, side: T.DoubleSide });
+    const bowl = mesh(half(), shellM, 0, 0.42, 0.25, g); bowl.scale.y = -1; bowl.rotation.y = Math.PI;
+    const lining = mesh(half(), inner, 0, 0.44, 0.25, g); lining.scale.set(0.96, -0.9, 0.96); lining.rotation.y = Math.PI;
+    const hinge = new T.Group(); hinge.position.set(0, 0.42, -0.9); g.add(hinge);
+    const top = mesh(half(), shellM, 0, 0, 1.15, hinge); top.rotation.y = Math.PI;
+    anims.push((t) => (hinge.rotation.x = -1.05 + Math.sin(t * 1.4) * 0.08));
+    mesh(new T.SphereGeometry(0.2, 18, 14), std(0xfff8f0, { metalness: 0.3, roughness: 0.12, flatShading: false }), 0, 0.42, 0.95, g);
+    return 0.42;
   },
   cloud(g, trim, anims) {
     const puff = std(0xf6fbff, { flatShading: false, roughness: 1, emissive: 0x6a7a90, emissiveIntensity: 0.25 }), puffs = [];
@@ -361,17 +564,17 @@ const SIGNATURE = {
     return 0.56;
   },
   coil(g, trim, anims) {
-    const copper = std(0xd8763a, { metalness: 0.8, roughness: 0.3, flatShading: false });
+    const copper = std(0xb8682e, { metalness: 0.45, roughness: 0.55, flatShading: false });
     const board = mesh(new T.BoxGeometry(1.5, 0.14, 2.8), copper, 0, 0.3, 0, g);
     board.geometry = new T.CapsuleGeometry(0.75, 1.3, 6, 16); board.rotation.x = Math.PI / 2; board.scale.set(1, 1, 0.18);
-    const bolt = new T.MeshBasicMaterial({ color: 0xfff27a }), arcs = [];
+    const bolt = new T.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.55 }), arcs = [];
     for (const x of [-0.55, 0.55]) {
       mesh(new T.CylinderGeometry(0.08, 0.12, 0.9, 10), copper, x, 0.8, -0.9, g);
       for (let k = 0; k < 4; k++) mesh(new T.TorusGeometry(0.14, 0.03, 6, 14), copper, x, 0.5 + k * 0.17, -0.9, g).rotation.x = Math.PI / 2;
-      mesh(new T.SphereGeometry(0.15, 12, 10), std(0xfff4c0, { emissive: 0xffe060, emissiveIntensity: 1.2 }), x, 1.3, -0.9, g);
+      mesh(new T.SphereGeometry(0.12, 12, 10), std(0xe8e0c0, { emissive: 0x8a7a30, emissiveIntensity: 0.35 }), x, 1.3, -0.9, g);
     }
-    for (let k = 0; k < 4; k++) { const a = mesh(new T.BoxGeometry(1.1 / 4 + 0.05, 0.04, 0.04), bolt, -0.41 + k * 0.275, 1.3 + (k % 2 ? 0.08 : -0.08), -0.9, g); a.rotation.z = k % 2 ? 0.3 : -0.3; arcs.push(a); }
-    anims.push((t) => { const on = Math.sin(t * 31) > 0.1; arcs.forEach((a) => (a.visible = on)); });
+    for (let k = 0; k < 4; k++) { const a = mesh(new T.BoxGeometry(1.1 / 4 + 0.05, 0.02, 0.02), bolt, -0.41 + k * 0.275, 1.3 + (k % 2 ? 0.08 : -0.08), -0.9, g); a.rotation.z = k % 2 ? 0.3 : -0.3; arcs.push(a); }
+    anims.push((t) => { const on = Math.sin(t * 31) > 0.55 && Math.sin(t * 7) > 0; arcs.forEach((a) => (a.visible = on)); });
     return 0.4;
   },
   leaf(g, trim, anims) {
@@ -385,13 +588,19 @@ const SIGNATURE = {
     return 0.36;
   },
   moon(g, trim, anims) {
-    const moon = mesh(new T.TorusGeometry(1.15, 0.32, 14, 36, Math.PI * 1.25), new T.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xd8b84a, emissiveIntensity: 0.6, roughness: 0.6 }), 0, 0.32, 1.15, g);
-    moon.rotation.set(-Math.PI / 2, 0, -Math.PI * 0.5 - Math.PI * 0.625);
-    moon.scale.set(1, 1, 0.45);
+    const r1 = 1.35, r2 = 1.12, d = 0.58, ix = (d * d + r1 * r1 - r2 * r2) / (2 * d), a0 = Math.acos(ix / r1), b0 = Math.atan2(Math.sqrt(r1 * r1 - ix * ix), ix - d);
+    const sh = new T.Shape(), N = 40;
+    for (let k = 0; k <= N; k++) { const a = a0 + (k / N) * (Math.PI * 2 - 2 * a0); k ? sh.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) : sh.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); }
+    for (let k = 0; k <= N; k++) { const a = Math.PI * 2 - b0 - (k / N) * (Math.PI * 2 - 2 * b0); sh.lineTo(d + Math.cos(a) * r2, Math.sin(a) * r2); }
+    const geo = new T.ExtrudeGeometry(sh, { depth: 0.32, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 3, curveSegments: 24 });
+    geo.translate(0.98, 0, 0); geo.rotateX(-Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const moonM = new T.MeshStandardMaterial({ color: 0xf2e2a8, emissive: 0x8a7030, emissiveIntensity: 0.22, roughness: 0.8 });
+    mesh(geo, moonM, 0, 0.12, 0, g);
+    for (const [x, z, r] of [[0.15, 0.05, 0.12], [-0.25, 0.25, 0.08], [0.35, 0.55, 0.07], [-0.3, -0.35, 0.09]]) { const c = mesh(new T.CircleGeometry(r, 14), std(0xe0c890), x, 0.57, z, g); c.rotation.x = -Math.PI / 2; }
     const stars = [];
-    for (let i = 0; i < 5; i++) { const st = mesh(new T.OctahedronGeometry(0.08), new T.MeshBasicMaterial({ color: 0xfff6c0 }), 0, 0, 0, g); stars.push(st); }
-    anims.push((t) => stars.forEach((st, i) => { const a = t * 0.8 + i * 1.26; st.position.set(Math.cos(a) * 1.5, 0.5 + Math.sin(t * 2 + i) * 0.2, Math.sin(a) * 1.5); st.rotation.y = t * 3; }));
-    return 0.5;
+    for (let k = 0; k < 5; k++) stars.push(mesh(new T.OctahedronGeometry(0.08), new T.MeshBasicMaterial({ color: 0xfff6c0 }), 0, 0, 0, g));
+    anims.push((t) => stars.forEach((st, k) => { const a = t * 0.8 + k * 1.26; st.position.set(Math.cos(a) * 1.6, 0.6 + Math.sin(t * 2 + k) * 0.2, Math.sin(a) * 1.6); st.rotation.y = t * 3; }));
+    return 0.56;
   },
 };
 function buildMount(id, trimColor, elColor, anims, u) {
@@ -553,23 +762,26 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
   const body = new T.Group(); body.name = "Animated spirit"; g.add(body);
   const bodyY = mount.top + 0.55 + R;
   body.position.y = bodyY;
-  const prof = el.shape(R), bodyMat = spiritMat(el.mat);
-  const shell = mesh(new T.Mesh(lathe(prof)).geometry, bodyMat, 0, 0, 0, body); shell.name = "Spirit body";
-  el.build(body, bodyMat, R, anims);
+  const prof = el.shape(R), bodyMat = el.solid ? std(el.solid, { flatShading: false, roughness: 0.55 }) : spiritMat(el.mat);
+  const shell = mesh(new T.Mesh(lathe(prof)).geometry, bodyMat, 0, 0, 0, body); shell.name = "Spirit body"; shell.visible = !el.hideShell;
+  el.build(body, bodyMat, R, anims, u);
   const face = buildFace(body, prof, R, el);
+  if (el.faceOffset) face.group.position.set(...el.faceOffset);
+  el.after?.(body, face.group, u);
   if (cosmetics.hat && cosmetics.hat !== "none") {
     const hat = buildHat(cosmetics.hat, metal, R * el.hat);
     body.add(hat);
     if (hat.userData.spin) anims.push((t) => (hat.rotation.y = t * hat.userData.spin));
   }
 
-  const limbMat = spiritMat({ ...el.mat, hmin: -0.25, hmax: 0.25, opacity: 1, wobble: 0 });
+  const limbMat = el.solid ? std(el.limb ?? el.solid, { flatShading: false, roughness: 0.55 }) : spiritMat({ ...el.mat, hmin: -0.25, hmax: 0.25, opacity: 1, wobble: 0 });
   const hands = [-1, 1].map((s) => {
-    const h = mitten(limbMat, s); h.name = s > 0 ? "right-hand" : "left-hand";
+    const h = (el.claws ? claw : mitten)(limbMat, s); h.name = s > 0 ? "right-hand" : "left-hand";
     h.userData.base = new T.Vector3(s * (R + 0.42), bodyY - R * 0.15, 0.15); h.position.copy(h.userData.base); g.add(h); return h;
   });
-  const feetMat = spiritMat({ top: el.mat.bottom, bottom: new T.Color(el.mat.bottom).multiplyScalar(0.5).getHex(), rim: el.mat.rim, hmin: -0.1, hmax: 0.1 });
-  const feet = [-1, 1].map((s) => { const f = shoe(feetMat); f.userData.base = new T.Vector3(s * 0.3, mount.top + 0.1, 0.05); f.position.copy(f.userData.base); g.add(f); return f; });
+  const feetMat = el.solid ? std(new T.Color(el.solid).multiplyScalar(0.6).getHex(), { flatShading: false }) : spiritMat({ top: el.mat.bottom, bottom: new T.Color(el.mat.bottom).multiplyScalar(0.5).getHex(), rim: el.mat.rim, hmin: -0.1, hmax: 0.1 });
+  const feet = [-1, 1].map((s) => { const f = shoe(feetMat); f.userData.base = new T.Vector3(s * 0.3, mount.top + 0.1, 0.05); f.position.copy(f.userData.base); f.visible = !el.noFeet; g.add(f); return f; });
+  u.noMouth = !!el.noMouth;
 
   const exhaust = new T.Group(); exhaust.position.set(0, mount.top + 0.25, -1.4); exhaust.visible = false; g.add(exhaust);
   const ex1 = mesh(new T.ConeGeometry(0.42, 1.8, 16, 1, true), new T.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0, 0, -0.8, exhaust);
@@ -583,6 +795,9 @@ export function createWisp(type = "fire", mountId = "shield", cosmetics = {}) {
   ward.position.y = bodyY; ward.visible = false; ward.name = "Ward bubble"; g.add(ward);
 
   Object.assign(u, { body, bodyY, hands, feet, board, exhaust, ward, anims, ...face, size: WISP_SIZES[type] || 1, element: type, phase: (type.length * 1.37) % 6.28, R, mountTop: mount.top });
+  // Performance: merge every part that never moves (≈50 meshes → ≈15 per wisp), keeping all animation intact.
+  const POSES = [{}, { boost: 1, drifting: true, driftSign: 1, attack: 0.4, speed: 30 }, { idle: "dance" }, { idle: "sleep" }, { idle: "chat", talk: true }, { stun: 1 }, { y: 1, trickSpin: 2 }, { idle: "cheer" }, { idle: "wave" }, { idle: "sit", mounted: false }, { drifting: true, driftSign: -1, speed: 20 }, { idle: "juggle" }, { talk: true }, { boost: 1 }];
+  u.foldStats = foldRig(g, (t, i) => animateWisp(g, t, POSES[i % POSES.length]));
   return g;
 }
 
@@ -625,6 +840,7 @@ export function animateWisp(g, time, s = {}) {
   u.smile.visible = !openMouth;
   u.open.scale.y = 0.8 + (talk ? Math.abs(Math.sin(t * 14)) * 0.5 : 0.3);
   u.smile.scale.set(idle === "sleep" ? 0.6 : 1, idle === "sleep" ? 0.3 : 1, 1);
+  if (u.noMouth) u.open.visible = u.smile.visible = false; // snouts and chest-mouths do the talking
 
   // Hands
   u.hands.forEach((h, i) => {

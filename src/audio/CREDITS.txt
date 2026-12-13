@@ -1,0 +1,5 @@
+Instrument samples: FluidR3_GM soundfont by Frank Wen, rendered by Benjamin Gleitzman (midi-js-soundfonts),
+licensed under Creative Commons Attribution 3.0 — https://creativecommons.org/licenses/by/3.0/us/
+https://github.com/gleitz/midi-js-soundfonts
+
+Also from FluidR3_GM (same license): clarinet and recorder (added in 0.30 to replace the harsher violin/fiddle leads).
