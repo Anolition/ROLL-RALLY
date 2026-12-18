@@ -9,7 +9,7 @@ async function serveApi(req, res) {
   await apiReady;
   const chunks = [];
   for await (const c of req) chunks.push(c);
-  const request = new Request("http://localhost" + req.url, { method: req.method, headers: { "content-type": req.headers["content-type"] || "application/json" }, body: ["GET", "HEAD", "OPTIONS"].includes(req.method) ? undefined : Buffer.concat(chunks) });
+  const request = new Request("http://localhost" + req.url, { method: req.method, headers: { "content-type": req.headers["content-type"] || "application/json", "x-rally-token": req.headers["x-rally-token"] || "" }, body: ["GET", "HEAD", "OPTIONS"].includes(req.method) ? undefined : Buffer.concat(chunks) });
   const response = await api.handle(request, api.store);
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));

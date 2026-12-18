@@ -7,7 +7,8 @@ export default {
     try {
       return await handleApi(request, new D1Store(env.DB));
     } catch (error) {
-      return new Response(JSON.stringify({ error: "Room service error", detail: String(error?.message || error) }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+      console.error(error); // details stay in the server log
+      return new Response(JSON.stringify({ error: "Room service error" }), { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
     }
   },
 };

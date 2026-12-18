@@ -24,7 +24,8 @@ export class RallyNet {
 
   async api(path, body) {
     const t0 = Date.now();
-    const res = await fetch(this.base + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+    const auth = this.token ? { "X-Rally-Token": this.token } : {};
+    const res = await fetch(this.base + path, body ? { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify(body) } : { headers: auth });
     const data = await res.json().catch(() => ({ error: "The room service sent a bad reply." }));
     if (!res.ok) throw new Error(data.error || `Room service error (${res.status})`);
     if (data.now) { const mid = (t0 + Date.now()) / 2, off = data.now - mid; this.offset = this.synced ? this.offset * 0.7 + off * 0.3 : off; this.synced = true; }
@@ -33,7 +34,7 @@ export class RallyNet {
   async host(me) { return this.enter(await this.api("/rooms", me)); }
   async join(code, me) { return this.enter(await this.api(`/rooms/${encodeURIComponent(code.toUpperCase())}/join`, me)); }
   enter(r) {
-    this.code = r.code; this.pid = r.pid; this.room = r.room; this.after = 0;
+    this.code = r.code; this.pid = r.pid; this.token = r.token; this.room = r.room; this.after = 0;
     this.closed = false;
     this.poll();
     return r;

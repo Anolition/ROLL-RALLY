@@ -9,7 +9,7 @@ const clean = (v, n = 24) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").t
 const id = (n = 12) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const code = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Rally-Token", "Access-Control-Max-Age": "86400" };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
 const fail = (error, status = 400) => json({ error }, status);
 
@@ -35,10 +35,11 @@ export async function handleApi(request, store) {
     await store.sweep(now - ROOM_TTL);
     let c = code();
     for (let i = 0; i < 6 && (await store.getRoom(c)); i++) c = code();
-    const pid = id(), room = { code: c, host: pid, course: COURSES.includes(body.course) ? body.course : "wildwood", phase: "lobby", start: 0, seed: Math.floor(Math.random() * 1e9), bots: 1, created: now, round: 0 };
+    // pid is public (other players see it); token is this player's private key and is only ever returned to them.
+    const pid = id(), token = id(24), room = { code: c, host: pid, course: COURSES.includes(body.course) ? body.course : "wildwood", phase: "lobby", start: 0, seed: Math.floor(Math.random() * 1e9), bots: 1, created: now, round: 0 };
     await store.putRoom(room);
-    await store.putPlayer(c, { pid, ...playerFrom(body), joined: now, seen: now });
-    return json({ code: c, pid, room });
+    await store.putPlayer(c, { pid, token, ...playerFrom(body), joined: now, seen: now });
+    return json({ code: c, pid, token, room });
   }
   const c = clean(parts[2], 4).toUpperCase(), action = parts[3] || "";
   const room = await store.getRoom(c);
@@ -49,13 +50,14 @@ export async function handleApi(request, store) {
     if (players.length >= MAX_PLAYERS) return fail("That room is full (6 riders).", 409);
     if (room.phase === "closed") return fail("That table has been closed. Ask your host for a new code.", 410);
     if (room.phase !== "lobby") return fail("That race already started. Ask the host to head back to the lobby.", 409);
-    const pid = id();
-    await store.putPlayer(c, { pid, ...playerFrom(body), joined: now, seen: now });
-    return json({ code: c, pid, room });
+    const pid = id(), token = id(24);
+    await store.putPlayer(c, { pid, token, ...playerFrom(body), joined: now, seen: now });
+    return json({ code: c, pid, token, room });
   }
   const pid = clean(url.searchParams.get("pid") || body.pid, 16);
   const me = pid && (await store.getPlayer(c, pid));
-  if (!me) return fail("You are not in this room.", 403);
+  const token = clean(request.headers.get("X-Rally-Token") || body.token, 32);
+  if (!me || !me.token || me.token !== token) return fail("You are not in this room.", 403);
 
   // GET /api/rooms/CODE?pid=&after= — lobby state + signals addressed to me (poll)
   if (!action && request.method === "GET") {

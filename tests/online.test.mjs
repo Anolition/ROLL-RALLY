@@ -1,7 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Race} from '../src/core.js';
-import {handleApi, MemStore} from '../worker/api.js';
+import {handleApi as rawApi, MemStore} from '../worker/api.js';
+
+// Each player's private token is remembered here and sent with their own requests, as the real client does.
+const tokens=new Map();
+async function handleApi(req,store){
+  const body=req.method==='POST'?await req.clone().json():{},pid=body.pid||new URL(req.url).searchParams.get('pid'),headers=new Headers(req.headers);
+  if(tokens.has(pid))headers.set('X-Rally-Token',tokens.get(pid));
+  const res=await rawApi(new Request(req,{headers}),store),data=await res.clone().json();
+  if(data.token)tokens.set(data.pid,data.token);
+  return res;
+}
 
 const roster=[{id:'you',name:'A',racer:'fire',mount:'skillet',kind:'local',slot:1},{id:'p:b',name:'B',racer:'ice',mount:'sled',kind:'remote',slot:0},{id:'ai0',name:'Mosswick',racer:'storm',mount:'shield',kind:'bot',slot:2}];
 test('online races use a shared grid, follow remote snapshots and forward spell effects to their owners',()=>{
@@ -55,4 +65,19 @@ test('when the host leaves, the table passes to the next rider instead of dying'
 test('booth seating: you plus 5 bots fills all six seats',async()=>{
   const src=(await import('node:fs')).readFileSync('src/app.js','utf8');
   assert.ok(/const want = Math\.min\(net\.room\.bots, 6 - seated\.length\); for \(let i = 0; i < want; i\+\+\)/.test(src),'the seat count is fixed before seating bots');
+});
+
+test('knowing another rider\'s public id is not enough to act as them',async()=>{
+  const store=new MemStore(),call=(path,body,token)=>rawApi(new Request('http://x'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json',...(token?{'X-Rally-Token':token}:{})},...(body?{body:JSON.stringify(body)}:{})}),store).then(async r=>({status:r.status,...await r.json()}));
+  const host=await call('/api/rooms',{name:'H'}),guest=await call(`/api/rooms/${host.code}/join`,{name:'G'}),room=`/api/rooms/${host.code}`;
+  const view=await call(`${room}?pid=${guest.pid}`,null,guest.token);
+  assert.equal(view.status,200);
+  for(const reply of [guest,view])assert.ok(!JSON.stringify(reply).includes(host.token),'the host token is never sent to a guest');
+  for(const token of [undefined,'',guest.token]){
+    assert.equal((await call(`${room}/update`,{pid:host.pid,course:'frost'},token)).status,403);
+    assert.equal((await call(`${room}/leave`,{pid:host.pid},token)).status,403);
+    assert.equal((await call(`${room}?pid=${host.pid}`,null,token)).status,403);
+  }
+  assert.equal((await call(`${room}/update`,{pid:host.pid,course:'frost'},host.token)).room.course,'frost');
+  assert.equal((await call(`${room}/leave`,{pid:host.pid,token:host.token})).status,200,'the page-close beacon can send the token in the body');
 });

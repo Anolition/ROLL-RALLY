@@ -159,7 +159,7 @@ async function leaveTable() {
 }
 addEventListener("pagehide", () => {
   if (!net?.code) return;
-  try { navigator.sendBeacon(`${net.base}/rooms/${net.code}/leave`, new Blob([JSON.stringify({ pid: net.pid })], { type: "text/plain" })); } catch { /* best effort */ }
+  try { navigator.sendBeacon(`${net.base}/rooms/${net.code}/leave`, new Blob([JSON.stringify({ pid: net.pid, token: net.token })], { type: "text/plain" })); } catch { /* best effort */ }
 });
 function renderTitles() {
   $("#title-options").innerHTML = TITLES.map((t) => {
